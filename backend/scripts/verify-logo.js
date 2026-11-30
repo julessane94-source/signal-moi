@@ -1,6 +1,8 @@
 const { Client } = require('pg');
 
-const url = 'postgresql://signal_moi_db_bqhw_user:YOwlsgv09ScniveqtI0ostBM7mHZmaKb@dpg-d80gj4vaqgkc73a3tq2g-a.frankfurt-postgres.render.com/signal_moi_db_bqhw';
+if (!process.env.DATABASE_URL) { console.error('DATABASE_URL est obligatoire.'); process.exit(1); }
+
+const url = process.env.DATABASE_URL;
 
 const client = new Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
 
