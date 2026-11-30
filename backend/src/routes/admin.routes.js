@@ -557,7 +557,7 @@ router.get('/signalements', authMiddleware, async (req, res) => {
       verification: buildVerificationInfo(r, filesBySignalement[r.id] || []),
       createdAt: r.created_at,
       updatedAt: r.updated_at,
-      author: r.est_anonyme ? null : {
+      author: {
         id: r.user_id,
         prenom: r.user_prenom,
         nom: r.user_nom,
