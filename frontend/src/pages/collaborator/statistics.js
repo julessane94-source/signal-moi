@@ -197,7 +197,7 @@ export default function CollaboratorStatistics() {
           {/* Header */}
           <div className="mb-8 rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm">
             <h1 className="text-4xl font-bold text-gray-900 mb-2">📊 Mes Statistiques</h1>
-            <p className="text-gray-600">Analyse des signalements par type, sexe et âge</p>
+            <p className="text-gray-600">Analyse des signalements par type et par statut</p>
           </div>
 
           {/* Bouton de téléchargement */}
@@ -249,8 +249,8 @@ export default function CollaboratorStatistics() {
                       <p className="text-3xl font-bold text-amber-600">{data.overview?.statusDistribution?.find(s => s.statut === 'en_cours')?.count || 0}</p>
                     </div>
                     <div className="rounded-xl border border-rose-100 bg-rose-50 p-4">
-                      <p className="text-sm text-gray-600">Urgents</p>
-                      <p className="text-3xl font-bold text-rose-600">{data.overview?.priorityDistribution?.find(p => p.priorite === 'urgente')?.count || 0}</p>
+                      <p className="text-sm text-gray-600">Transférés</p>
+                      <p className="text-3xl font-bold text-rose-600">{data.overview?.statusDistribution?.find(s => s.statut === 'transfere')?.count || 0}</p>
                     </div>
                   </div>
                 </div>
