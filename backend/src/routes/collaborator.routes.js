@@ -188,7 +188,7 @@ router.get('/signalements', authMiddleware, async (req, res) => {
         s.created_at, u.prenom, u.nom, u.email, u.telephone
       FROM signal_moi.signalements s
       LEFT JOIN signal_moi.users u ON u.id = s.user_id
-      WHERE s.statut != 'fermé'
+      WHERE COALESCE(s.statut, 'nouveau') NOT IN ('ferme', 'fermé', 'closed')
         AND EXISTS (
           SELECT 1 FROM signal_moi.collaborator_signalement_types cst
           WHERE cst.collaborator_id = $1 AND cst.type_code = s.type
