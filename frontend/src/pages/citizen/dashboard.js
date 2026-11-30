@@ -228,24 +228,36 @@ export default function CitizenDashboard() {
   ]
 
   const getStatusText = (statut) => ({
-    nouveau: 'Recu',
+    nouveau: 'Reçu',
     en_cours: 'En traitement',
-    traite: 'Traite',
-    transfere: 'Transfere'
-  }[statut] || 'Recu')
+    traite: 'Traité',
+    transfere: 'Transféré',
+    closed: 'Clôturé',
+    ferme: 'Clôturé',
+    'fermé': 'Clôturé',
+    fausse_alerte: 'Fausse alerte'
+  }[statut] || 'Reçu')
 
   const getStatusBadge = (statut) => {
     const statusMap = {
-      'nouveau': 'info',
-      'en_cours': 'warning',
-      'traite': 'success',
-      'transfere': 'primary'
+      nouveau: 'info',
+      en_cours: 'warning',
+      traite: 'success',
+      transfere: 'primary',
+      closed: 'secondary',
+      ferme: 'secondary',
+      'fermé': 'secondary',
+      fausse_alerte: 'danger'
     }
     const textMap = {
-      'nouveau': 'Nouveau',
-      'en_cours': 'En cours',
-      'traite': 'Traité',
-      'transfere': 'Transféré'
+      nouveau: 'Nouveau',
+      en_cours: 'En cours',
+      traite: 'Traité',
+      transfere: 'Transféré',
+      closed: 'Clôturé',
+      ferme: 'Clôturé',
+      'fermé': 'Clôturé',
+      fausse_alerte: 'Fausse alerte'
     }
     return <Badge variant={statusMap[statut] || 'info'}>{textMap[statut] || statut}</Badge>
   }
