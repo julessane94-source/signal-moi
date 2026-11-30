@@ -42,7 +42,7 @@ const Post = db.define('Post', {
   }
 }, {
   tableName: 'posts',
-  schema: process.env.DB_SCHEMA || 'public',
+  schema: process.env.DB_SCHEMA || 'signal_moi',
   underscored: true,
   timestamps: true
 });
