@@ -27,7 +27,10 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
          FROM signal_moi.signalements s
          WHERE s.id = $1
            AND (
-             s.assigned_to IS NULL
+             (s.assigned_to IS NULL AND EXISTS (
+               SELECT 1 FROM signal_moi.users current_user
+               WHERE current_user.id = $2 AND LOWER(current_user.role) = 'commissariat'
+             ))
              OR s.assigned_to = $2
              OR EXISTS (
                SELECT 1 FROM signal_moi.users station
@@ -342,7 +345,9 @@ router.get('/fichiers/:id', authMiddleware, async (req, res) => {
         if (isPoliceLikeRole(role)) {
             // Les dossiers sans affectation restent visibles dans la file
             // police ; leurs preuves suivent donc la meme autorisation.
-            if (!file.assigned_to || String(file.assigned_to) === String(req.user.id)) {
+            if (String(file.assigned_to || '') === String(req.user.id)) {
+                isAssignedPolice = true;
+            } else if (!file.assigned_to && role === 'commissariat') {
                 isAssignedPolice = true;
             } else {
                 const station = await db.query(
@@ -591,7 +596,10 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                                                      (SELECT CASE WHEN LOWER(me.role) = 'commissariat' THEN me.id
                                                        ELSE (SELECT c.id FROM signal_moi.users c WHERE LOWER(c.role) = 'commissariat' AND LOWER(COALESCE(c.quartier, '')) = LOWER(COALESCE(me.quartier, '')) LIMIT 1)
                                                      END FROM signal_moi.users me WHERE me.id = $1), $1::uuid)
-                      OR s.assigned_to IS NULL
+                      OR (s.assigned_to IS NULL AND EXISTS (
+                        SELECT 1 FROM signal_moi.users current_user
+                        WHERE current_user.id = $1 AND LOWER(current_user.role) = 'commissariat'
+                      ))
                     )`;
 
                     let result;
