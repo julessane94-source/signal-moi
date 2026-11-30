@@ -975,15 +975,19 @@ router.patch('/:id/statut', authMiddleware, async (req, res) => {
             global.io.to('admin_room').emit('signalement_status_updated', statusPayload);
             // Les mises à jour ne sont envoyées qu'aux collaborateurs habilités
             // pour la catégorie du dossier, jamais à toute la room collaborateur.
-            const recipients = await db.query(
-                `SELECT collaborator_id
-                 FROM signal_moi.collaborator_signalement_types
-                 WHERE type_code = $1`,
-                [updatedSignalement.type]
-            );
-            recipients.rows.forEach(({ collaborator_id }) => {
-                global.io.to(`user_${collaborator_id}`).emit('followed_case_update', statusPayload);
-            });
+            try {
+                const recipients = await db.query(
+                    `SELECT collaborator_id
+                     FROM signal_moi.collaborator_signalement_types
+                     WHERE type_code = $1`,
+                    [updatedSignalement.type]
+                );
+                recipients.rows.forEach(({ collaborator_id }) => {
+                    global.io.to(`user_${collaborator_id}`).emit('followed_case_update', statusPayload);
+                });
+            } catch (notificationError) {
+                console.warn('[PATCH /:id/statut] Notification collaborateurs indisponible:', notificationError.message);
+            }
         }
         res.json({ success: true, signalement: updatedSignalement });
     } catch (err) {
