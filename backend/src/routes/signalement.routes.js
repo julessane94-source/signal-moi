@@ -989,7 +989,8 @@ router.post('/:id/transfert', authMiddleware, async (req, res) => {
         const { police_id } = req.body;
 
         // Vérifier le rôle
-        if (req.user.role !== 'commissariat' && req.user.role !== 'collaborateur' && req.user.role !== 'admin') {
+        const role = normalizeRole(req.user.role);
+        if (!['commissariat', 'collaborateur', 'admin', 'administrateur'].includes(role)) {
             return res.status(403).json({ error: 'Accès refusé' });
         }
 
