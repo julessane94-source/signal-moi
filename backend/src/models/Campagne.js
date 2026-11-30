@@ -2,7 +2,7 @@
 
 const Campagne = {
     findAll: async () => {
-        const res = await db.query('SELECT * FROM campagnes WHERE est_active = true ORDER BY date_debut ASC');
+        const res = await db.query('SELECT * FROM campagnes WHERE est_actif = true ORDER BY date_debut ASC');
         return res.rows;
     },
     create: async (data) => {
