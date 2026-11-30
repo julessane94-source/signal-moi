@@ -53,6 +53,10 @@ const initializeDatabase = async () => {
 
   await sequelize.query(
     `ALTER TABLE signal_moi.fichiers
+       ADD COLUMN IF NOT EXISTS file_data BYTEA`
+  );
+  await sequelize.query(
+    `ALTER TABLE signal_moi.fichiers
        ADD COLUMN IF NOT EXISTS campagne_id UUID`
   );
   await sequelize.query(
