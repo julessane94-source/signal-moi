@@ -381,7 +381,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
             return res.status(404).json({ error: 'Signalement introuvable' });
         }
 
-        if (req.user.role !== 'admin' && req.user.id !== signalement.user_id) {
+        if (!['admin', 'administrateur'].includes(normalizeRole(req.user.role)) && String(req.user.id) !== String(signalement.user_id)) {
             return res.status(403).json({ error: 'Accès refusé' });
         }
 
@@ -656,6 +656,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                                                      SELECT 1 FROM signal_moi.collaborator_signalement_types cst
                                                      WHERE cst.collaborator_id = $2 AND cst.type_code = s.type
                                                    )
+                                                     AND COALESCE(s.statut, 'nouveau') NOT IN ('ferme', 'fermé', 'closed')
                                                    ORDER BY s.created_at DESC LIMIT $1`, [limit, req.user.id]);
                     
                     // Calculer les statistiques par type et localisation
@@ -699,7 +700,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                 }
 
                 // Si c'est un admin, retourner TOUS les signalements pour modération/suivi
-                if (req.user && req.user.role === 'admin') {
+                if (req.user && ['admin', 'administrateur'].includes(normalizeRole(req.user.role))) {
                     const result = await db.query(`SELECT s.id, s.user_id, s.titre, s.description, s.type, s.statut, s.localisation, s.latitude, s.longitude, s.created_at, s.updated_at, u.prenom AS user_prenom, u.nom AS user_nom, u.telephone AS user_telephone
                                                    FROM signal_moi.signalements s
                                                    LEFT JOIN signal_moi.users u ON u.id = s.user_id
@@ -737,7 +738,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
         router.get('/user/:userId', authMiddleware, async (req, res) => {
             const { userId } = req.params;
             // ? FIX: Emp�cher un utilisateur de voir les signalements d'un autre
-            if (userId !== req.user.id && req.user.role !== 'admin') {
+            if (String(userId) !== String(req.user.id) && !['admin', 'administrateur'].includes(normalizeRole(req.user.role))) {
                 return res.status(403).json({ error: 'Acc�s refus�' });
             }
             try {
