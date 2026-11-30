@@ -29,7 +29,7 @@ import {
 } from '@heroicons/react/24/outline'
 
 const normalizeRole = (role) => String(role || '').trim().toLowerCase()
-const canAccessPoliceDashboard = (role) => ['admin', 'administrateur', 'commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'].includes(normalizeRole(role))
+const canAccessPoliceDashboard = (role) => ['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'].includes(normalizeRole(role))
 const isCommissariatRole = (role) => normalizeRole(role) === 'commissariat'
 
 export default function PoliceDashboard() {
