@@ -359,6 +359,10 @@ export default function PoliceDashboard() {
   }
 
   const fetchPoliciers = async () => {
+    if (!isCommissariatRole(user?.role)) {
+      setPoliciers([])
+      return
+    }
     try {
       const token = localStorage.getItem('token')
       const endpoint = isCommissariatRole(user?.role) ? '/api/law-enforcement/agents' : '/api/signalements/policiers'
