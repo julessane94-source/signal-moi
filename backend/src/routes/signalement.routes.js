@@ -328,7 +328,7 @@ router.get('/fichiers/:id', authMiddleware, async (req, res) => {
     try {
         const result = await db.query(
             `SELECT f.id, f.nom_fichier, f.mime_type, f.taille, f.file_data, f.chemin,
-                    s.user_id, s.assigned_to, s.type
+                    s.id AS signalement_id, s.user_id, s.assigned_to, s.type
              FROM signal_moi.fichiers f
              JOIN signal_moi.signalements s ON s.id = f.signalement_id
              WHERE f.id = $1`,
@@ -352,25 +352,9 @@ router.get('/fichiers/:id', authMiddleware, async (req, res) => {
             isCollaboratorAuthorized = scope.rows.length > 0;
         }
         const isPrivileged = isAdmin || isCollaboratorAuthorized;
-        let isAssignedPolice = false;
-        if (isPoliceLikeRole(role)) {
-            // Les dossiers sans affectation restent visibles dans la file
-            // police ; leurs preuves suivent donc la meme autorisation.
-            if (String(file.assigned_to || '') === String(req.user.id)) {
-                isAssignedPolice = true;
-            } else if (!file.assigned_to && role === 'commissariat') {
-                isAssignedPolice = true;
-            } else {
-                const station = await db.query(
-                    `SELECT id FROM signal_moi.users
-                     WHERE LOWER(role) = 'commissariat'
-                       AND LOWER(COALESCE(quartier, '')) = LOWER(COALESCE($1, ''))
-                     LIMIT 1`,
-                    [req.user.quartier]
-                );
-                isAssignedPolice = String(file.assigned_to || '') === String(station.rows[0]?.id || '');
-            }
-        }
+        const isAssignedPolice = isPoliceLikeRole(role)
+            ? await assertPoliceSignalementAccess(file.signalement_id, req.user)
+            : false;
         if (!isOwner && !isPrivileged && !isAssignedPolice) {
             return res.status(403).json({ error: 'Accès à cette preuve refusé' });
         }
