@@ -1045,10 +1045,13 @@ router.post('/:id/transfert', authMiddleware, async (req, res) => {
         }
 
         // Vérifier que le police_id existe et est un officier police
-        const restrictToStation = normalizeRole(req.user.role) === 'commissariat';
+        if (!police_id) return res.status(400).json({ error: 'Un agent destinataire est requis.' });
+        const restrictToStation = role === 'commissariat';
         const policierResult = await db.query(
-            `SELECT id, prenom, nom, email FROM signal_moi.users 
-             WHERE id = $1 AND role = 'police' AND is_active = true
+            `SELECT id, prenom, nom, email FROM signal_moi.users
+             WHERE id = $1
+               AND LOWER(role) IN ('police', 'policier', 'gendarmerie', 'force_ordre')
+               AND is_active = true
                AND ($2::boolean = false OR LOWER(COALESCE(quartier, '')) = LOWER(COALESCE($3, '')))`,
             [police_id, restrictToStation, req.user.quartier || '']
         );
@@ -1084,12 +1087,16 @@ router.post('/:id/transfert', authMiddleware, async (req, res) => {
 
         // Mettre à jour l'attributaire si le champ existe, sinon faire un log
         // (le champ pour stocker l'assigné n'existe peut-être pas encore)
-        await db.query(
-            `UPDATE signal_moi.signalements 
-             SET assigned_to = $1, updated_at = NOW()
-             WHERE id = $2`,
+        const transferResult = await db.query(
+            `UPDATE signal_moi.signalements
+             SET assigned_to = $1, statut = 'transfere', updated_at = NOW()
+             WHERE id = $2
+             RETURNING id, statut`,
             [police_id, id]
         );
+        if (!transferResult.rows.length) {
+            return res.status(404).json({ error: 'Signalement non trouvé' });
+        }
 
         // Préparer les données pour la notification socket
         const notificationData = {
