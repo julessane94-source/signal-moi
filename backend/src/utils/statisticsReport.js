@@ -112,7 +112,9 @@ const getCompleteStatistics = async ({ scope = 'admin', userId = null } = {}) =>
       FROM signal_moi.users
     `) : Promise.resolve([]),
     queryRows(`SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE est_actif = true) AS actives FROM signal_moi.campagnes ${campaignFilter}`, campaignParams),
-    queryRows('SELECT COUNT(*) AS total FROM signal_moi.plaidoyers'),
+    scope === 'admin'
+      ? queryRows('SELECT COUNT(*) AS total FROM signal_moi.plaidoyers')
+      : Promise.resolve([]),
     queryRows(`SELECT titre, type, statut, localisation, created_at FROM signal_moi.signalements s ${collaboratorFilter} ORDER BY created_at DESC LIMIT 10`, signalementParams)
   ]);
 
