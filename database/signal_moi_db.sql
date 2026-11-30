@@ -547,7 +547,7 @@ INSERT INTO signatures_plaidoyers (id, plaidoyer_id, user_id, commentaire) VALUE
 
 -- Créer un utilisateur spécifique pour l'application
 DROP USER IF EXISTS 'signal_app'@'localhost';
-CREATE USER 'signal_app'@'localhost' IDENTIFIED BY 'Signal2024Secure!';
+CREATE USER 'signal_app'@'localhost' IDENTIFIED BY 'CHANGE_ME_BEFORE_USE';
 
 -- Octroyer les privilèges nécessaires
 GRANT SELECT, INSERT, UPDATE, DELETE ON signal_moi_db.* TO 'signal_app'@'localhost';
