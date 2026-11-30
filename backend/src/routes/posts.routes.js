@@ -8,7 +8,10 @@ const attachAuthors = async (posts) => {
   const items = (Array.isArray(posts) ? posts : [posts]).filter(Boolean);
   if (!items.length) return Array.isArray(posts) ? [] : null;
   const ids = [...new Set(items.map((post) => post.authorId).filter(Boolean))];
-  if (!ids.length) return items.map((post) => ({ ...post.toJSON(), author: null }));
+  if (!ids.length) {
+    const withoutAuthors = items.map((post) => ({ ...post.toJSON(), author: null }));
+    return Array.isArray(posts) ? withoutAuthors : withoutAuthors[0];
+  }
   const placeholders = ids.map((_, index) => `${index + 1}`).join(', ');
   const result = await db.query(
     `SELECT id, prenom, nom FROM signal_moi.users WHERE id IN (${placeholders})`,
