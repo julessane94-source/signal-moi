@@ -377,6 +377,17 @@ router.post('/follow', authMiddleware, async (req, res) => {
     const userId = req.user.id;
     const { caseId } = req.body;
     if (!caseId) return res.status(400).json({ error: 'caseId requis' });
+    const scope = await db.query(
+      `SELECT 1 FROM signal_moi.signalements s
+       WHERE s.id = $1 AND EXISTS (
+         SELECT 1 FROM signal_moi.collaborator_signalement_types cst
+         WHERE cst.collaborator_id = $2 AND cst.type_code = s.type
+       ) LIMIT 1`,
+      [caseId, userId]
+    );
+    if (!scope.rows.length) {
+      return res.status(403).json({ error: 'Ce dossier ne relève pas de vos catégories attribuées.' });
+    }
     await FollowedCase.add(userId, caseId);
     res.json({ success: true });
   } catch (err) {
