@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { dispatchLiveToStation } = require('../utils/policeDispatch');
 const { activeLiveSessions } = require('../utils/liveSessions');
-const mediaCacheHeader = 'public, max-age=31536000, immutable';
+const mediaCacheHeader = 'private, no-store';
 const publicListCacheHeader = 'public, max-age=30, stale-while-revalidate=120';
 const parseLimit = (value, fallback = 100, max = 500) => {
     const parsed = Number.parseInt(value, 10);
@@ -923,7 +923,7 @@ router.patch('/:id/statut', authMiddleware, async (req, res) => {
 
         // Vérifier le rôle
         const role = normalizeRole(req.user.role);
-        if (!['commissariat', 'police', 'collaborateur', 'admin', 'administrateur'].includes(role)) {
+        if (!['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre', 'collaborateur', 'admin', 'administrateur'].includes(role)) {
             return res.status(403).json({ error: 'Accès refusé' });
         }
 
@@ -973,7 +973,17 @@ router.patch('/:id/statut', authMiddleware, async (req, res) => {
                 global.io.to(`user_${updatedSignalement.user_id}`).emit('status_updated', statusPayload);
             }
             global.io.to('admin_room').emit('signalement_status_updated', statusPayload);
-            global.io.to('collaborateur_room').emit('followed_case_update', statusPayload);
+            // Les mises à jour ne sont envoyées qu'aux collaborateurs habilités
+            // pour la catégorie du dossier, jamais à toute la room collaborateur.
+            const recipients = await db.query(
+                `SELECT collaborator_id
+                 FROM signal_moi.collaborator_signalement_types
+                 WHERE type_code = $1`,
+                [updatedSignalement.type]
+            );
+            recipients.rows.forEach(({ collaborator_id }) => {
+                global.io.to(`user_${collaborator_id}`).emit('followed_case_update', statusPayload);
+            });
         }
         res.json({ success: true, signalement: updatedSignalement });
     } catch (err) {
