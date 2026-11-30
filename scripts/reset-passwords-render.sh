@@ -1,7 +1,10 @@
 #!/bin/bash
 # Script pour réinitialiser les mots de passe dans PostgreSQL Render
 
-DATABASE_URL="postgresql://signal_moi_db_bqhw_user:YOwlsgv09ScniveqtI0ostBM7mHZmaKb@dpg-d80gj4vaqgkc73a3tq2g-a.frankfurt-postgres.render.com/signal_moi_db_bqhw"
+if [ -z "$DATABASE_URL" ]; then
+  echo "Erreur: définissez DATABASE_URL dans l’environnement." >&2
+  exit 1
+fi
 
 echo "🔐 Réinitialisation des mots de passe en cours..."
 
@@ -10,7 +13,8 @@ node << 'NODEEOF'
 const { Client } = require('pg');
 const bcrypt = require('bcrypt');
 
-const databaseUrl = "postgresql://signal_moi_db_bqhw_user:YOwlsgv09ScniveqtI0ostBM7mHZmaKb@dpg-d80gj4vaqgkc73a3tq2g-a.frankfurt-postgres.render.com/signal_moi_db_bqhw";
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error('DATABASE_URL est obligatoire.');
 
 async function resetPasswords() {
     const client = new Client({
@@ -42,7 +46,8 @@ async function resetPasswords() {
             }
 
             // Hasher le mot de passe avec bcrypt
-            const plainPassword = user.password || 'Default123!';
+            if (!user.password) { skipped++; continue; }
+            const plainPassword = user.password;
             const hashedPassword = await bcrypt.hash(plainPassword, 10);
             
             // Mettre à jour l'utilisateur
