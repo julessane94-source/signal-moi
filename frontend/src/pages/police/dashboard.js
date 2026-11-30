@@ -499,15 +499,7 @@ export default function PoliceDashboard() {
       })
       if (!res.ok) throw new Error('Erreur transfere')
       
-      // Aussi mettre a jour le statut a 'transfere'
-      await fetch(`${API_BASE}/api/signalements/${signalId}/statut`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ statut: 'transfere' })
-      })
+      // Le backend affecte le destinataire et passe le dossier à « transféré » dans la même opération.
       
       toast.success('Dossier transfere avec succes')
       setShowTransferModal(false)
