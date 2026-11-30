@@ -1,8 +1,6 @@
--- Migration: Add image column to signalements table
--- Purpose: Support storing image URLs for reported issues
+-- Colonne image complémentaire pour les signalements (schéma PostgreSQL explicite).
+ALTER TABLE signal_moi.signalements
+  ADD COLUMN IF NOT EXISTS image VARCHAR(500);
 
-ALTER TABLE signalements 
-ADD COLUMN IF NOT EXISTS image VARCHAR(500);
-
--- Add index for better query performance
-CREATE INDEX IF NOT EXISTS idx_signalements_image ON signalements(image);
+CREATE INDEX IF NOT EXISTS idx_signalements_image
+  ON signal_moi.signalements(image);
