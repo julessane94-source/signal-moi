@@ -35,6 +35,7 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
              OR EXISTS (
                SELECT 1 FROM signal_moi.users station
                WHERE station.id = s.assigned_to
+                 AND station.is_active = true
                  AND LOWER(station.role) = 'commissariat'
                  AND LOWER(COALESCE(station.quartier, '')) = LOWER(COALESCE($3, ''))
              )
@@ -467,7 +468,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                 const result = await db.query(
                     `SELECT id, prenom, nom, email, telephone, ville, quartier
                      FROM signal_moi.users
-                     WHERE role = 'police'
+                     WHERE LOWER(role) IN ('police', 'policier', 'gendarmerie', 'force_ordre')
                        AND is_active = true
                        AND id <> $1
                        AND ($2::boolean = false OR LOWER(COALESCE(quartier, '')) = LOWER(COALESCE($3, '')))
