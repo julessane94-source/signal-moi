@@ -730,7 +730,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
 
                 // Si c'est un admin, retourner TOUS les signalements pour modération/suivi
                 if (req.user && ['admin', 'administrateur'].includes(normalizeRole(req.user.role))) {
-                    const result = await db.query(`SELECT s.id, s.user_id, s.titre, s.description, s.type, s.statut, s.localisation, s.latitude, s.longitude, s.created_at, s.updated_at, u.prenom AS user_prenom, u.nom AS user_nom, u.telephone AS user_telephone
+                    const result = await db.query(`SELECT s.id, s.user_id, s.titre, s.description, s.type, s.statut, s.est_anonyme, s.localisation, s.latitude, s.longitude, s.created_at, s.updated_at, u.prenom AS user_prenom, u.nom AS user_nom, u.telephone AS user_telephone
                                                    FROM signal_moi.signalements s
                                                    LEFT JOIN signal_moi.users u ON u.id = s.user_id
                                                    ORDER BY s.created_at DESC LIMIT $1`, [limit]);
@@ -740,6 +740,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                         description: r.description,
                         type: r.type,
                         statut: r.statut,
+                        estAnonyme: Boolean(r.est_anonyme),
                         localisation: r.localisation,
                         latitude: r.latitude !== null ? parseFloat(r.latitude) : null,
                         longitude: r.longitude !== null ? parseFloat(r.longitude) : null,
