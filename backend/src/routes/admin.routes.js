@@ -373,6 +373,23 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   const { prenom, nom, email, telephone, ville, quartier, role, is_active, stationLatitude, stationLongitude } = req.body;
   try {
+    if (role !== undefined) {
+      const normalizedRole = String(role).trim().toLowerCase();
+      const allowedRoles = ['admin', 'citoyen', 'collaborateur', ...policeRoles];
+      if (!allowedRoles.includes(normalizedRole)) return res.status(400).json({ error: 'Role non autorisé' });
+      const current = await db.query('SELECT role FROM signal_moi.users WHERE id = $1', [id]);
+      if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
+      const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
+      if (currentRole === 'admin' && normalizedRole !== 'admin') {
+        const count = await db.query("SELECT COUNT(*)::int AS total FROM signal_moi.users WHERE LOWER(role) IN ('admin', 'administrateur') AND is_active = true");
+        if (Number(count.rows[0]?.total || 0) <= 1) return res.status(409).json({ error: 'Impossible de retirer le rôle du dernier administrateur actif.' });
+      }
+      if (currentRole !== normalizedRole) {
+        await db.query('DELETE FROM signal_moi.collaborator_signalement_types WHERE collaborator_id = $1', [id]);
+        await db.query('DELETE FROM signal_moi.police_signalement_types WHERE recipient_id = $1', [id]);
+      }
+    }
+
     // Construire dynamiquement la clause SET
     const fields = [];
     const values = [];
@@ -403,18 +420,7 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
 });
 
 // DELETE /api/admin/users/:id - Supprime (ou d�sactive) un utilisateur
-router.delete('/users/:id', authMiddleware, async (req, res) => {
-  const { id } = req.params;
-  try {
-    // Ici on choisit de d�sactiver plut�t que supprimer physiquement
-    const result = await db.query('UPDATE signal_moi.users SET is_active = false WHERE id = $1 RETURNING id', [id]);
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Utilisateur introuvable' });
-    res.json({ success: true });
-  } catch (err) {
-    console.error('[ADMIN DELETE /users/:id] Erreur:', err);
-    res.status(500).json({ error: 'Erreur lors de la suppression', details: err.message });
-  }
-});
+// La désactivation est gérée par le handler protégé contre la suppression du dernier administrateur ci-dessous.
 
 // POST /api/admin/users/:id/reset-password - R�initialise le mot de passe d'un utilisateur
 router.post('/users/:id/reset-password', authMiddleware, async (req, res) => {
@@ -436,15 +442,27 @@ router.post('/users/:id/reset-password', authMiddleware, async (req, res) => {
 // PATCH /api/admin/users/:id/role - Change le r�le d'un utilisateur
 router.patch('/users/:id/role', authMiddleware, async (req, res) => {
   const { id } = req.params;
-  const { role } = req.body;
-  if (!role) return res.status(400).json({ error: 'Role requis' });
+  const nextRole = String(req.body?.role || '').trim().toLowerCase();
+  const allowedRoles = ['admin', 'citoyen', 'collaborateur', ...policeRoles];
+  if (!nextRole) return res.status(400).json({ error: 'Role requis' });
+  if (!allowedRoles.includes(nextRole)) return res.status(400).json({ error: 'Role non autorisé' });
   try {
-    const result = await db.query('UPDATE signal_moi.users SET role = $1 WHERE id = $2 RETURNING id, role', [role, id]);
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Utilisateur introuvable' });
+    const current = await db.query('SELECT id, role FROM signal_moi.users WHERE id = $1', [id]);
+    if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
+    const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
+    if (currentRole === 'admin' && nextRole !== 'admin') {
+      const count = await db.query("SELECT COUNT(*)::int AS total FROM signal_moi.users WHERE LOWER(role) IN ('admin', 'administrateur') AND is_active = true");
+      if (Number(count.rows[0]?.total || 0) <= 1) return res.status(409).json({ error: 'Impossible de retirer le rôle du dernier administrateur actif.' });
+    }
+    const result = await db.query('UPDATE signal_moi.users SET role = $1 WHERE id = $2 RETURNING id, role', [nextRole, id]);
+    if (currentRole !== nextRole) {
+      await db.query('DELETE FROM signal_moi.collaborator_signalement_types WHERE collaborator_id = $1', [id]);
+      await db.query('DELETE FROM signal_moi.police_signalement_types WHERE recipient_id = $1', [id]);
+    }
     res.json(result.rows[0]);
   } catch (err) {
     console.error('[ADMIN PATCH /users/:id/role] Erreur:', err);
-    res.status(500).json({ error: 'Erreur lors du changement de r�le', details: err.message });
+    res.status(500).json({ error: 'Erreur lors du changement de rôle', details: err.message });
   }
 });
 // PUT /api/admin/users/:id - Modifier les infos d'un utilisateur (admin)
