@@ -26,7 +26,8 @@ const initializeDatabase = async () => {
     // La page de suivi liste les collaborateurs abonnés à chaque dossier.
     path.join(databaseRoot, 'migrations/004_add_followed_cases.sql'),
     path.join(databaseRoot, 'migrations/013_create_missing_site_config_table.sql'),
-    path.join(databaseRoot, 'migrations/014_add_collaborator_signalement_types.sql')
+    path.join(databaseRoot, 'migrations/014_add_collaborator_signalement_types.sql'),
+    path.join(databaseRoot, 'migrations/020_create_posts_table.sql')
   ];
 
   for (const file of schemaFiles) {
