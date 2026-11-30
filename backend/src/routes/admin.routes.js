@@ -275,6 +275,11 @@ router.post('/users', authMiddleware, async (req, res) => {
     role: String(role || 'citoyen').trim() || 'citoyen'
   };
 
+  const allowedCreationRoles = ['admin', 'citoyen', 'collaborateur', 'commissariat'];
+  if (!allowedCreationRoles.includes(cleanedUser.role.toLowerCase())) {
+    return res.status(400).json({ error: 'Rôle non autorisé pour la création de compte.' });
+  }
+
   // Validation basique des champs obligatoires
   if (!cleanedUser.prenom || !cleanedUser.nom || !cleanedUser.email || !cleanedUser.telephone || !cleanedUser.password) {
     return res.status(400).json({ error: 'Tous les champs sont requis' });
@@ -390,6 +395,15 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
       }
     }
 
+    if (is_active === false) {
+      const current = await db.query('SELECT role FROM signal_moi.users WHERE id = $1', [id]);
+      if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
+      if (['admin', 'administrateur'].includes(String(current.rows[0].role || '').toLowerCase())) {
+        const count = await db.query("SELECT COUNT(*)::int AS total FROM signal_moi.users WHERE LOWER(role) IN ('admin', 'administrateur') AND is_active = true");
+        if (Number(count.rows[0]?.total || 0) <= 1) return res.status(409).json({ error: 'Impossible de désactiver le dernier administrateur actif.' });
+      }
+    }
+
     // Construire dynamiquement la clause SET
     const fields = [];
     const values = [];
@@ -472,12 +486,12 @@ router.delete('/users/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   try {
     // Vérifier que l'admin ne supprime pas le seul admin
-    const adminCheck = await db.query('SELECT COUNT(*) as count FROM signal_moi.users WHERE role = $1 AND is_active = true', ['admin']);
+    const adminCheck = await db.query('SELECT COUNT(*) as count FROM signal_moi.users WHERE LOWER(role) IN ('admin', 'administrateur') AND is_active = true', ['admin']);
     const activeAdmins = parseInt(adminCheck.rows[0].count || '0');
     
     const userCheck = await db.query('SELECT role FROM signal_moi.users WHERE id = $1', [id]);
     if (userCheck.rows.length === 0) return res.status(404).json({ error: 'Utilisateur introuvable' });
-    const isAdmin = userCheck.rows[0].role === 'admin';
+    const isAdmin = ['admin', 'administrateur'].includes(String(userCheck.rows[0].role || '').toLowerCase());
     
     if (isAdmin && activeAdmins <= 1) {
       return res.status(400).json({ error: 'Impossible de supprimer le dernier administrateur' });
