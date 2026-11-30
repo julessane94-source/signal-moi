@@ -649,7 +649,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
 
                 // Si c'est un collaborateur, retourner TOUS les signalements avec stats par catégorie/zone
                 if (req.user && normalizeRole(req.user.role) === 'collaborateur') {
-                    const result = await db.query(`SELECT s.id, s.user_id, s.titre, s.description, s.type, s.statut, s.localisation, s.latitude, s.longitude, s.created_at, s.updated_at, u.prenom AS user_prenom, u.nom AS user_nom, u.telephone AS user_telephone
+                    const result = await db.query(`SELECT s.id, s.user_id, s.titre, s.description, s.type, s.statut, s.localisation, s.latitude, s.longitude, s.est_anonyme, s.created_at, s.updated_at, u.prenom AS user_prenom, u.nom AS user_nom, u.telephone AS user_telephone
                                                    FROM signal_moi.signalements s
                                                    LEFT JOIN signal_moi.users u ON u.id = s.user_id
                                                    WHERE EXISTS (
@@ -680,7 +680,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                         longitude: r.longitude !== null ? parseFloat(r.longitude) : null,
                         createdAt: r.created_at,
                         updatedAt: r.updated_at,
-                        author: {
+                        author: r.est_anonyme ? null : {
                             id: r.user_id,
                             prenom: r.user_prenom,
                             nom: r.user_nom,
@@ -893,7 +893,8 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                 };
 
                 // Ajouter les infos de l'auteur que si: propriétaire, admin, police, collaborateur, ou anonyme
-                if (isOwner || isAdmin || isPolice || isCollaborateur) {
+                const canSeeAuthor = isOwner || isAdmin || isPolice || (isCollaborateur && !signalement.est_anonyme);
+                if (canSeeAuthor) {
                     response.user = {
                         id: signalement.user_id,
                         prenom: signalement.user_prenom,
