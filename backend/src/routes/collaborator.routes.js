@@ -113,6 +113,7 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
           SELECT 1 FROM signal_moi.collaborator_signalement_types cst
           WHERE cst.collaborator_id = $1 AND cst.type_code = s.type
         )
+          AND COALESCE(s.statut, 'nouveau') NOT IN ('ferme', 'fermé', 'closed')
       `, [userId]),
       db.query('SELECT COUNT(*) as count FROM signal_moi.campagnes WHERE created_by = $1', [userId]),
       getPendingNotificationCount(userId)
