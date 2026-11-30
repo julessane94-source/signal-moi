@@ -183,8 +183,8 @@ router.get('/signalements', authMiddleware, async (req, res) => {
   try {
     const result = await db.query(`
       SELECT 
-        s.id, s.titre, s.description, s.type, s.statut, 
-        s.localisation, s.latitude, s.longitude, 
+        s.id, s.titre, s.description, s.type, s.statut, s.est_anonyme,
+        s.localisation, s.latitude, s.longitude,
         s.created_at, u.prenom, u.nom, u.email, u.telephone
       FROM signal_moi.signalements s
       LEFT JOIN signal_moi.users u ON u.id = s.user_id
@@ -226,7 +226,7 @@ router.get('/signalements', authMiddleware, async (req, res) => {
       coordinates: { lat: s.latitude, lng: s.longitude },
       createdAt: s.created_at,
       fichiers: filesBySignalement[s.id] || [],
-      author: { prenom: s.prenom, nom: s.nom, email: s.email, telephone: s.telephone }
+      author: s.est_anonyme ? null : { prenom: s.prenom, nom: s.nom, email: s.email, telephone: s.telephone }
     }));
 
     console.log(`[COLLABORATOR GET /signalements] ${signalements.length} signalements`);
