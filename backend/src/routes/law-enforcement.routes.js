@@ -255,14 +255,12 @@ router.get('/alerts', authMiddleware, async (req, res) => {
 router.get('/agents', authMiddleware, async (req, res) => {
   try {
     const role = normalizeRole(req.user.role);
-    const commissariatName = req.user.quartier || req.query.commissariat || 'Commissariat central de Sedhiou';
-    const params = [];
-    let where = "WHERE LOWER(COALESCE(role, '')) IN ('police', 'policier', 'gendarmerie', 'force_ordre') AND is_active = true";
-
-    if (role === 'commissariat') {
-      params.push(commissariatName);
-      where += ` AND LOWER(COALESCE(quartier, '')) = LOWER($${params.length})`;
+    if (role !== 'commissariat') {
+      return res.status(403).json({ error: 'Seul le compte commissariat peut consulter la liste de ses agents.' });
     }
+    const commissariatName = req.user.quartier || 'Commissariat central de Sedhiou';
+    const params = [commissariatName];
+    const where = "WHERE LOWER(COALESCE(role, '')) IN ('police', 'policier', 'gendarmerie', 'force_ordre') AND is_active = true AND LOWER(COALESCE(quartier, '')) = LOWER($1)";
 
     const result = await db.query(
       `SELECT id, prenom, nom, email, telephone, ville, quartier, role, is_active
