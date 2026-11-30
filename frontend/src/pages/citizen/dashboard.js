@@ -244,9 +244,9 @@ export default function CitizenDashboard() {
       en_cours: 'warning',
       traite: 'success',
       transfere: 'primary',
-      closed: 'secondary',
-      ferme: 'secondary',
-      'fermé': 'secondary',
+      closed: 'gray',
+      ferme: 'gray',
+      'fermé': 'gray',
       fausse_alerte: 'danger'
     }
     const textMap = {
