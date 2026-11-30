@@ -4,8 +4,9 @@ const { authMiddleware } = require('../middlewares/auth')
 const db = require('../config/database')
 
 const checkAdminOrCollaborator = (req, res, next) => {
-  if (!req.user || !['admin', 'collaborateur'].includes(req.user.role)) {
-    return res.status(403).json({ error: 'Acces refuse - admin ou collaborateur requis' })
+  const role = String(req.user?.role || '').trim().toLowerCase()
+  if (!req.user || !['admin', 'administrateur'].includes(role)) {
+    return res.status(403).json({ error: 'Acces reserve a l administration. Utilisez les statistiques de votre espace pour les donnees de votre perimetre.' })
   }
   next()
 }
