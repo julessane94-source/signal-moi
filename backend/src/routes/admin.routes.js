@@ -147,8 +147,8 @@ const authMiddleware = async (req, res, next) => {
             [decoded.id]
         );
         const user = (userResult.rows || [])[0];
-        if (user && user.role === 'admin' && user.is_active !== false) {
-            req.user = { id: decoded.id, role: 'admin' };
+        if (user && ['admin', 'administrateur'].includes(String(user.role || '').trim().toLowerCase()) && user.is_active !== false) {
+            req.user = { id: user.id, role: 'admin' };
             return next();
         }
         
@@ -357,9 +357,6 @@ router.put('/users/:id/signalement-types', authMiddleware, async (req, res) => {
     if (role !== 'collaborateur' && !policeRoles.includes(role)) {
       return res.status(400).json({ error: 'Cet utilisateur ne peut pas recevoir de signalements' });
     }
-    if (role !== 'collaborateur' && !policeRoles.includes(role)) {
-      return res.status(400).json({ error: 'Cet utilisateur n’est pas un collaborateur' });
-    }
     if (!(await validateSignalementTypes(types))) {
       return res.status(400).json({ error: 'Un ou plusieurs types de signalement sont invalides' });
     }
@@ -451,38 +448,8 @@ router.patch('/users/:id/role', authMiddleware, async (req, res) => {
   }
 });
 // PUT /api/admin/users/:id - Modifier les infos d'un utilisateur (admin)
-router.put('/users/:id', authMiddleware, async (req, res) => {
-  const { id } = req.params;
-  const { prenom, nom, email, telephone, ville, quartier, role, is_active } = req.body;
-  try {
-    // Construire dynamiquement la clause SET
-    const fields = [];
-    const values = [];
-    if (prenom !== undefined) { fields.push(`prenom = $${fields.length + 1}`); values.push(prenom) }
-    if (nom !== undefined) { fields.push(`nom = $${fields.length + 1}`); values.push(nom) }
-    if (email !== undefined) { fields.push(`email = $${fields.length + 1}`); values.push(email) }
-    if (telephone !== undefined) { fields.push(`telephone = $${fields.length + 1}`); values.push(telephone) }
-    if (ville !== undefined) { fields.push(`ville = $${fields.length + 1}`); values.push(ville) }
-    if (quartier !== undefined) { fields.push(`quartier = $${fields.length + 1}`); values.push(quartier) }
-    if (role !== undefined) { fields.push(`role = $${fields.length + 1}`); values.push(role) }
-    if (is_active !== undefined) { fields.push(`is_active = $${fields.length + 1}`); values.push(is_active) }
+// Le handler PUT /users/:id principal ci-dessus couvre aussi les coordonnées du commissariat.
 
-    if (fields.length === 0) {
-      return res.status(400).json({ error: 'Aucun champ à mettre à jour' });
-    }
-
-    const query = `UPDATE signal_moi.users SET ${fields.join(', ')} WHERE id = $${fields.length + 1} RETURNING id, prenom, nom, email, telephone, ville, quartier, role, is_active`;
-    values.push(id);
-    const result = await db.query(query, values);
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Utilisateur introuvable' });
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error('[ADMIN PUT /users/:id] Erreur:', err);
-    res.status(500).json({ error: 'Erreur lors de la modification', details: err.message });
-  }
-});
-
-// DELETE /api/admin/users/:id - Supprimer (désactiver) un utilisateur
 router.delete('/users/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   try {
@@ -550,7 +517,7 @@ router.get('/signalements', authMiddleware, async (req, res) => {
       description: r.description,
       type: r.type,
       statut: r.statut,
-      estAnonyme: r.est_anonyme,
+      estAnonyme: Boolean(r.est_anonyme),
       localisation: r.localisation,
       latitude: r.latitude !== null ? parseFloat(r.latitude) : null,
       longitude: r.longitude !== null ? parseFloat(r.longitude) : null,
@@ -558,7 +525,7 @@ router.get('/signalements', authMiddleware, async (req, res) => {
       verification: buildVerificationInfo(r, filesBySignalement[r.id] || []),
       createdAt: r.created_at,
       updatedAt: r.updated_at,
-      author: {
+      author: r.est_anonyme ? null : {
         id: r.user_id,
         prenom: r.user_prenom,
         nom: r.user_nom,
