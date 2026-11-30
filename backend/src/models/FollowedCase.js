@@ -21,6 +21,12 @@ const FollowedCase = {
       FROM signal_moi.followed_cases fc
       LEFT JOIN signal_moi.signalements s ON s.id = fc.signalement_id
       WHERE fc.user_id = $1
+        AND EXISTS (
+          SELECT 1
+          FROM signal_moi.collaborator_signalement_types cst
+          WHERE cst.collaborator_id = fc.user_id
+            AND cst.type_code = s.type
+        )
       ORDER BY fc.created_at DESC
     `, [userId]);
     return res.rows;
