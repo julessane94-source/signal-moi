@@ -176,7 +176,11 @@ router.post('/', authMiddleware, async (req, res) => {
 // GET les plaidoyers signes par un utilisateur
 router.get('/signed/user/:userId', authMiddleware, async (req, res) => {
     const { userId } = req.params;
-    
+    const role = String(req.user?.role || '').trim().toLowerCase();
+    if (String(userId) !== String(req.user?.id) && !['admin', 'administrateur'].includes(role)) {
+        return res.status(403).json({ error: 'Vous ne pouvez consulter que vos propres signatures.' });
+    }
+
     try {
         const result = await db.query(`
             SELECT p.* FROM signal_moi.plaidoyers p
