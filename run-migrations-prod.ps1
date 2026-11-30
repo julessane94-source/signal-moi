@@ -7,15 +7,15 @@
 #>
 
 param(
-    [string]$DatabaseUrl = "postgresql://signal_moi_db_bqhw_user:YOwlsgv09ScniveqtI0ostBM7mHZmaKb@dpg-d80gj4vaqgkc73a3tq2g-a.frankfurt-postgres.render.com/signal_moi_db_bqhw"
+    [string]$DatabaseUrl = $env:DATABASE_URL
 )
 
 Write-Host "🔧 Exécution des migrations Signal-Moi..." -ForegroundColor Cyan
 
 # Définir la variable d'environnement
+if ([string]::IsNullOrWhiteSpace($DatabaseUrl)) { throw 'Définissez DATABASE_URL avant de lancer ce script.' }
 $env:DATABASE_URL = $DatabaseUrl
-
-Write-Host "📡 Base de données: $($DatabaseUrl.Split('@')[1])" -ForegroundColor Yellow
+Write-Host "📡 DATABASE_URL configurée." -ForegroundColor Yellow
 
 # Exécuter le script de migration
 try {
