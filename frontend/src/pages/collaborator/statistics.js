@@ -95,18 +95,23 @@ export default function CollaboratorStatistics() {
         return payload
       }
 
-      const [overview, byType, byGender, byAge] = await Promise.all([
-        apiGet(`${API_BASE}/api/statistics/overview`, { success: true, totalSignalements: 0, statusDistribution: [], topTypes: [], priorityDistribution: [], monthlyTrend: [] }),
-        apiGet(`${API_BASE}/api/statistics/by-type`, { success: true, data: [] }),
-        apiGet(`${API_BASE}/api/statistics/by-gender`, { success: true, data: [] }),
-        apiGet(`${API_BASE}/api/statistics/by-age`, { success: true, data: [] })
-      ])
+      const scopedStats = await apiGet(`${API_BASE}/api/collaborator/statistics`, null)
+      if (!scopedStats) {
+        throw new Error('Les statistiques de votre périmètre ne sont pas disponibles.')
+      }
 
+      const byStatus = Object.entries(scopedStats.byStatus || {}).map(([statut, count]) => ({ statut, count }))
+      const byType = Object.entries(scopedStats.byType || {}).map(([type, count]) => ({ type, count }))
       setData({
-        overview: overview,
-        byType: byType.data || [],
-        byGender: byGender.data || [],
-        byAge: byAge.data || []
+        overview: {
+          totalSignalements: scopedStats.totals?.signalements || 0,
+          statusDistribution: byStatus,
+          priorityDistribution: [],
+          monthlyTrend: scopedStats.byMonth || []
+        },
+        byType,
+        byGender: [],
+        byAge: []
       })
     } catch (error) {
       console.error('Erreur:', error)
