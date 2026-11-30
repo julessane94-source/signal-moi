@@ -54,7 +54,10 @@ const getUrgencyLevel = (type, description) => {
 // Tous les commissariats voient les nouveaux dossiers. Une fois pris en
 // charge, un dossier devient visible uniquement au commissariat responsable.
 const assignedCaseCondition = (signalementAlias = 's') => `(
-  ${signalementAlias}.assigned_to IS NULL
+  (${signalementAlias}.assigned_to IS NULL AND EXISTS (
+    SELECT 1 FROM signal_moi.users current_user
+    WHERE current_user.id = $1 AND LOWER(current_user.role) = 'commissariat'
+  ))
   OR ${signalementAlias}.assigned_to = $1
   OR ($2 <> '' AND EXISTS (
     SELECT 1 FROM signal_moi.users station
@@ -165,7 +168,7 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
         u.prenom, u.nom, u.telephone, u.email
       FROM signal_moi.signalements s
       LEFT JOIN signal_moi.users u ON u.id = s.user_id
-      WHERE COALESCE(LOWER(s.statut), 'nouveau') NOT IN ('fermé', 'ferme')
+      WHERE COALESCE(LOWER(s.statut), 'nouveau') NOT IN ('fermé', 'ferme', 'closed', 'traite', 'intervention_terminee', 'fausse_alerte')
         AND ${assignedCaseCondition('s')}
       ORDER BY s.created_at DESC
       LIMIT 20
@@ -529,7 +532,7 @@ router.get('/history', authMiddleware, async (req, res) => {
         u.prenom, u.nom
       FROM signal_moi.signalements s
       LEFT JOIN signal_moi.users u ON u.id = s.user_id
-      WHERE s.statut IN ('intervention_terminee', 'fausse_alerte')
+      WHERE s.statut IN ('intervention_terminee', 'traite', 'fausse_alerte', 'closed', 'ferme', 'fermé')
         AND ${assignedCaseCondition('s')}
       ORDER BY s.updated_at DESC
       LIMIT 50
