@@ -62,6 +62,7 @@ const assignedCaseCondition = (signalementAlias = 's') => `(
   OR ($2 <> '' AND EXISTS (
     SELECT 1 FROM signal_moi.users station
     WHERE station.id = ${signalementAlias}.assigned_to
+      AND station.is_active = true
       AND LOWER(station.role) = 'commissariat'
       AND LOWER(COALESCE(station.quartier, '')) = LOWER($2)
   ))
