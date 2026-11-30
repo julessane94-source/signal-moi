@@ -1,7 +1,12 @@
 const { Pool } = require('pg');
 
+if (!process.env.DATABASE_URL) {
+  console.error('DATABASE_URL est obligatoire. Configurez-la dans votre environnement.');
+  process.exit(1);
+}
+
 const pool = new Pool({
-    connectionString: 'postgresql://signal_moi_db_bqhw_user:YOwlsgv09ScniveqtI0ostBM7mHZmaKb@dpg-d80gj4vaqgkc73a3tq2g-a.frankfurt-postgres.render.com/signal_moi_db_bqhw',
+    connectionString: process.env.DATABASE_URL,
     ssl: { rejectUnauthorized: false }
 });
 
@@ -13,8 +18,7 @@ pool.query('SELECT id, email, password FROM users WHERE email = $1', ['collab@te
             const user = res.rows[0];
             console.log('User ID:', user.id);
             console.log('Email:', user.email);
-            console.log('Password Hash:', user.password);
-            console.log('Password Hash Length:', user.password ? user.password.length : 0);
+            console.log('Password hash present:', Boolean(user.password));
         } else {
             console.log('User not found');
         }
