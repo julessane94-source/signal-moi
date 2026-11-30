@@ -60,7 +60,17 @@ const rowsToObject = (rows, keyField, valueField = 'count') => rows.reduce((acc,
 }, {});
 
 const getCompleteStatistics = async ({ scope = 'admin', userId = null } = {}) => {
-  const collaboratorFilter = scope === 'collaborator' ? "WHERE s.statut != 'ferme' AND s.statut != 'fermé'" : '';
+  if (scope === 'collaborator' && !userId) {
+    throw new Error('userId requis pour les statistiques collaborateur');
+  }
+  const collaboratorFilter = scope === 'collaborator'
+    ? `WHERE EXISTS (
+        SELECT 1 FROM signal_moi.collaborator_signalement_types cst
+        WHERE cst.collaborator_id = $1 AND cst.type_code = s.type
+      )
+      AND COALESCE(s.statut, 'nouveau') NOT IN ('ferme', 'fermé', 'closed')`
+    : '';
+  const signalementParams = scope === 'collaborator' ? [userId] : [];
   const campaignFilter = scope === 'collaborator' ? 'WHERE created_by = $1' : '';
   const campaignParams = scope === 'collaborator' ? [userId] : [];
 
@@ -89,11 +99,11 @@ const getCompleteStatistics = async ({ scope = 'admin', userId = null } = {}) =>
         COUNT(*) FILTER (WHERE est_anonyme = true) AS anonymes
       FROM signal_moi.signalements s
       ${collaboratorFilter}
-    `),
-    queryRows(`SELECT COALESCE(statut, 'non_renseigne') AS statut, COUNT(*) AS count FROM signal_moi.signalements s ${collaboratorFilter} GROUP BY statut ORDER BY count DESC`),
-    queryRows(`SELECT COALESCE(type, 'non_renseigne') AS type, COUNT(*) AS count FROM signal_moi.signalements s ${collaboratorFilter} GROUP BY type ORDER BY count DESC`),
-    queryRows(`SELECT COALESCE(NULLIF(split_part(localisation, ',', 1), ''), 'Zone inconnue') AS zone, COUNT(*) AS count FROM signal_moi.signalements s ${collaboratorFilter} GROUP BY zone ORDER BY count DESC LIMIT 20`),
-    queryRows(`SELECT TO_CHAR(date_trunc('month', created_at), 'YYYY-MM') AS month, COUNT(*) AS count FROM signal_moi.signalements s ${collaboratorFilter} GROUP BY month ORDER BY month DESC LIMIT 12`),
+    `, signalementParams),
+    queryRows(`SELECT COALESCE(statut, 'non_renseigne') AS statut, COUNT(*) AS count FROM signal_moi.signalements s ${collaboratorFilter} GROUP BY statut ORDER BY count DESC`, signalementParams),
+    queryRows(`SELECT COALESCE(type, 'non_renseigne') AS type, COUNT(*) AS count FROM signal_moi.signalements s ${collaboratorFilter} GROUP BY type ORDER BY count DESC`, signalementParams),
+    queryRows(`SELECT COALESCE(NULLIF(split_part(localisation, ',', 1), ''), 'Zone inconnue') AS zone, COUNT(*) AS count FROM signal_moi.signalements s ${collaboratorFilter} GROUP BY zone ORDER BY count DESC LIMIT 20`, signalementParams),
+    queryRows(`SELECT TO_CHAR(date_trunc('month', created_at), 'YYYY-MM') AS month, COUNT(*) AS count FROM signal_moi.signalements s ${collaboratorFilter} GROUP BY month ORDER BY month DESC LIMIT 12`, signalementParams),
     scope === 'admin' ? queryRows("SELECT COALESCE(role, 'non_renseigne') AS role, COUNT(*) AS count FROM signal_moi.users GROUP BY role ORDER BY count DESC") : Promise.resolve([]),
     scope === 'admin' ? queryRows(`
       SELECT
@@ -103,7 +113,7 @@ const getCompleteStatistics = async ({ scope = 'admin', userId = null } = {}) =>
     `) : Promise.resolve([]),
     queryRows(`SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE est_actif = true) AS actives FROM signal_moi.campagnes ${campaignFilter}`, campaignParams),
     queryRows('SELECT COUNT(*) AS total FROM signal_moi.plaidoyers'),
-    queryRows(`SELECT titre, type, statut, localisation, created_at FROM signal_moi.signalements s ${collaboratorFilter} ORDER BY created_at DESC LIMIT 10`)
+    queryRows(`SELECT titre, type, statut, localisation, created_at FROM signal_moi.signalements s ${collaboratorFilter} ORDER BY created_at DESC LIMIT 10`, signalementParams)
   ]);
 
   const totals = totalsRows[0] || {};
