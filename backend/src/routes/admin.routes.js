@@ -385,7 +385,7 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
       const current = await db.query('SELECT role FROM signal_moi.users WHERE id = $1', [id]);
       if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
       const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
-      if (currentRole === 'admin' && normalizedRole !== 'admin') {
+      if (['admin', 'administrateur'].includes(currentRole) && normalizedRole !== 'admin') {
         const count = await db.query("SELECT COUNT(*)::int AS total FROM signal_moi.users WHERE LOWER(role) IN ('admin', 'administrateur') AND is_active = true");
         if (Number(count.rows[0]?.total || 0) <= 1) return res.status(409).json({ error: 'Impossible de retirer le rôle du dernier administrateur actif.' });
       }
@@ -464,7 +464,7 @@ router.patch('/users/:id/role', authMiddleware, async (req, res) => {
     const current = await db.query('SELECT id, role FROM signal_moi.users WHERE id = $1', [id]);
     if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
     const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
-    if (currentRole === 'admin' && nextRole !== 'admin') {
+    if (['admin', 'administrateur'].includes(currentRole) && nextRole !== 'admin') {
       const count = await db.query("SELECT COUNT(*)::int AS total FROM signal_moi.users WHERE LOWER(role) IN ('admin', 'administrateur') AND is_active = true");
       if (Number(count.rows[0]?.total || 0) <= 1) return res.status(409).json({ error: 'Impossible de retirer le rôle du dernier administrateur actif.' });
     }
@@ -486,7 +486,7 @@ router.delete('/users/:id', authMiddleware, async (req, res) => {
   const { id } = req.params;
   try {
     // Vérifier que l'admin ne supprime pas le seul admin
-    const adminCheck = await db.query('SELECT COUNT(*) as count FROM signal_moi.users WHERE LOWER(role) IN ('admin', 'administrateur') AND is_active = true', ['admin']);
+    const adminCheck = await db.query("SELECT COUNT(*) AS count FROM signal_moi.users WHERE LOWER(role) IN ('admin', 'administrateur') AND is_active = true");
     const activeAdmins = parseInt(adminCheck.rows[0].count || '0');
     
     const userCheck = await db.query('SELECT role FROM signal_moi.users WHERE id = $1', [id]);
