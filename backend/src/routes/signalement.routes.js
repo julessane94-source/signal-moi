@@ -307,7 +307,17 @@ router.get('/fichiers/:id', authMiddleware, async (req, res) => {
 
         const role = normalizeRole(req.user.role);
         const isOwner = String(file.user_id) === String(req.user.id);
-        const isPrivileged = ['admin', 'administrateur', 'collaborateur'].includes(role);
+        const isAdmin = ['admin', 'administrateur'].includes(role);
+        let isCollaboratorAuthorized = false;
+        if (role === 'collaborateur') {
+            const scope = await db.query(
+                `SELECT 1 FROM signal_moi.collaborator_signalement_types
+                 WHERE collaborator_id = $1 AND type_code = $2 LIMIT 1`,
+                [req.user.id, file.type]
+            );
+            isCollaboratorAuthorized = scope.rows.length > 0;
+        }
+        const isPrivileged = isAdmin || isCollaboratorAuthorized;
         let isAssignedPolice = false;
         if (isPoliceLikeRole(role)) {
             // Les dossiers sans affectation restent visibles dans la file
@@ -638,11 +648,15 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                 }
 
                 // Si c'est un collaborateur, retourner TOUS les signalements avec stats par catégorie/zone
-                if (req.user && req.user.role === 'collaborateur') {
+                if (req.user && normalizeRole(req.user.role) === 'collaborateur') {
                     const result = await db.query(`SELECT s.id, s.user_id, s.titre, s.description, s.type, s.statut, s.localisation, s.latitude, s.longitude, s.created_at, s.updated_at, u.prenom AS user_prenom, u.nom AS user_nom, u.telephone AS user_telephone
                                                    FROM signal_moi.signalements s
                                                    LEFT JOIN signal_moi.users u ON u.id = s.user_id
-                                                   ORDER BY s.created_at DESC LIMIT $1`, [limit]);
+                                                   WHERE EXISTS (
+                                                     SELECT 1 FROM signal_moi.collaborator_signalement_types cst
+                                                     WHERE cst.collaborator_id = $2 AND cst.type_code = s.type
+                                                   )
+                                                   ORDER BY s.created_at DESC LIMIT $1`, [limit, req.user.id]);
                     
                     // Calculer les statistiques par type et localisation
                     const statsByType = {};
@@ -775,9 +789,19 @@ router.delete('/:id', authMiddleware, async (req, res) => {
 
                 const signalement = signalementResult.rows[0];
                 const isOwner = req.user && req.user.id === signalement.user_id;
-                const isAdmin = req.user && req.user.role === 'admin';
+                const isAdmin = req.user && ['admin', 'administrateur'].includes(normalizeRole(req.user.role));
                 const isPolice = req.user && ['commissariat', 'police'].includes(req.user.role);
-                const isCollaborateur = req.user && req.user.role === 'collaborateur';
+                const isCollaborateur = req.user && normalizeRole(req.user.role) === 'collaborateur';
+                if (isCollaborateur) {
+                    const scope = await db.query(
+                        `SELECT 1 FROM signal_moi.collaborator_signalement_types
+                         WHERE collaborator_id = $1 AND type_code = $2 LIMIT 1`,
+                        [req.user.id, signalement.type]
+                    );
+                    if (!scope.rows.length) {
+                        return res.status(403).json({ error: 'Ce signalement ne relève pas de vos catégories attribuées.' });
+                    }
+                }
 
                 console.log(`[GET /:id] Accès: isOwner=${isOwner}, isAdmin=${isAdmin}, isPolice=${isPolice}, isCollaborateur=${isCollaborateur}, estAnonyme=${signalement.est_anonyme}`);
 
@@ -896,7 +920,8 @@ router.patch('/:id/statut', authMiddleware, async (req, res) => {
         const { statut } = req.body;
 
         // Vérifier le rôle
-        if (req.user.role !== 'commissariat' && req.user.role !== 'police' && req.user.role !== 'collaborateur' && req.user.role !== 'admin') {
+        const role = normalizeRole(req.user.role);
+        if (!['commissariat', 'police', 'collaborateur', 'admin', 'administrateur'].includes(role)) {
             return res.status(403).json({ error: 'Accès refusé' });
         }
 
@@ -906,8 +931,22 @@ router.patch('/:id/statut', authMiddleware, async (req, res) => {
             return res.status(400).json({ error: 'Statut invalide' });
         }
 
+        if (role === 'collaborateur') {
+            const scope = await db.query(
+                `SELECT 1 FROM signal_moi.signalements s
+                 WHERE s.id = $1 AND EXISTS (
+                   SELECT 1 FROM signal_moi.collaborator_signalement_types cst
+                   WHERE cst.collaborator_id = $2 AND cst.type_code = s.type
+                 ) LIMIT 1`,
+                [id, req.user.id]
+            );
+            if (!scope.rows.length) {
+                return res.status(403).json({ error: 'Vous ne pouvez modifier que les signalements de vos catégories attribuées.' });
+            }
+        }
+
         const result = await db.query(
-            `UPDATE signal_moi.signalements 
+            `UPDATE signal_moi.signalements
              SET statut = $1, updated_at = NOW()
              WHERE id = $2
              RETURNING *`,
@@ -967,7 +1006,8 @@ router.post('/:id/transfert', authMiddleware, async (req, res) => {
 
         const policier = policierResult.rows[0];
 
-        // Vérifier que le signalement existe
+        // Vérifier que le signalement existe et, pour un collaborateur,
+        // qu'il appartient à l'une de ses catégories attribuées.
         const signalementResult = await db.query(
             `SELECT * FROM signal_moi.signalements WHERE id = $1`,
             [id]
@@ -978,6 +1018,16 @@ router.post('/:id/transfert', authMiddleware, async (req, res) => {
         }
 
         const signalement = signalementResult.rows[0];
+        if (normalizeRole(req.user.role) === 'collaborateur') {
+            const scope = await db.query(
+                `SELECT 1 FROM signal_moi.collaborator_signalement_types
+                 WHERE collaborator_id = $1 AND type_code = $2 LIMIT 1`,
+                [req.user.id, signalement.type]
+            );
+            if (!scope.rows.length) {
+                return res.status(403).json({ error: 'Ce signalement ne relève pas de vos catégories attribuées.' });
+            }
+        }
 
         // Mettre à jour l'attributaire si le champ existe, sinon faire un log
         // (le champ pour stocker l'assigné n'existe peut-être pas encore)
