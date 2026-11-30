@@ -21,6 +21,26 @@ const parseLimit = (value, fallback = 100, max = 500) => {
 
 const normalizeRole = (role) => String(role || '').trim().toLowerCase();
 const isPoliceLikeRole = (role) => ['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'].includes(normalizeRole(role));
+const assertPoliceSignalementAccess = async (signalementId, user) => {
+    const result = await db.query(
+        `SELECT 1
+         FROM signal_moi.signalements s
+         WHERE s.id = $1
+           AND (
+             s.assigned_to IS NULL
+             OR s.assigned_to = $2
+             OR EXISTS (
+               SELECT 1 FROM signal_moi.users station
+               WHERE station.id = s.assigned_to
+                 AND LOWER(station.role) = 'commissariat'
+                 AND LOWER(COALESCE(station.quartier, '')) = LOWER(COALESCE($3, ''))
+             )
+           )
+         LIMIT 1`,
+        [signalementId, user.id, String(user.quartier || '').trim()]
+    );
+    return result.rows.length > 0;
+};
 const canViewLiveSessions = (role) => ['admin', 'administrateur'].includes(normalizeRole(role)) || isPoliceLikeRole(role);
 const canAccessLiveSession = (user, session) => {
     const role = normalizeRole(user?.role);
@@ -793,6 +813,9 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                 const isOwner = req.user && req.user.id === signalement.user_id;
                 const isAdmin = req.user && ['admin', 'administrateur'].includes(normalizeRole(req.user.role));
                 const isPolice = req.user && isPoliceLikeRole(req.user.role);
+                if (isPolice && !await assertPoliceSignalementAccess(id, req.user)) {
+                    return res.status(403).json({ error: 'Ce dossier ne relève pas de votre commissariat ou de votre affectation.' });
+                }
                 const isCollaborateur = req.user && normalizeRole(req.user.role) === 'collaborateur';
                 if (isCollaborateur) {
                     const scope = await db.query(
@@ -929,9 +952,17 @@ router.patch('/:id/statut', authMiddleware, async (req, res) => {
         }
 
         // Valider le statut
-        const statuts_valides = ['nouveau', 'en_cours', 'traite', 'transfere', 'closed', 'fausse_alerte'];
+        const statuts_valides = ['nouveau', 'en_cours', 'sur_place', 'intervention_terminee', 'traite', 'transfere', 'closed', 'fausse_alerte'];
         if (!statuts_valides.includes(statut)) {
             return res.status(400).json({ error: 'Statut invalide' });
+        }
+        if (isPoliceLikeRole(role)) {
+            if (!['nouveau', 'en_cours', 'sur_place', 'intervention_terminee', 'traite', 'fausse_alerte'].includes(statut)) {
+                return res.status(403).json({ error: 'Ce statut est réservé à l’administration ou au transfert par le commissariat.' });
+            }
+            if (!await assertPoliceSignalementAccess(id, req.user)) {
+                return res.status(403).json({ error: 'Vous ne pouvez modifier que les dossiers relevant de votre commissariat ou de votre affectation.' });
+            }
         }
 
         if (role === 'collaborateur') {
