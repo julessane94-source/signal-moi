@@ -7,7 +7,18 @@ const path = require('path');
 const sequelize = require('./database');
 
 const initializeDatabase = async () => {
-  const databaseRoot = path.resolve(__dirname, '../../database');
+  // Le dépôt local garde database/ à la racine, tandis que le Dockerfile
+  // copie ce dossier dans /app/database après avoir aplati backend/ dans /app.
+  const databaseCandidates = [
+    path.resolve(__dirname, '../../../database'),
+    path.resolve(__dirname, '../../database')
+  ];
+  const databaseRoot = databaseCandidates.find((candidate) =>
+    fs.existsSync(path.join(candidate, 'init_postgres.sql'))
+  );
+  if (!databaseRoot) {
+    throw new Error('Dossier database/ introuvable (racine du dépôt ou image Docker).');
+  }
   const schemaFiles = [
     path.join(databaseRoot, 'init_postgres.sql'),
     // La table signalement_types est requise par la migration 014.
