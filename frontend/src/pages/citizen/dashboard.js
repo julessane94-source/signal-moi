@@ -476,6 +476,8 @@ export default function CitizenDashboard() {
                               s.statut === 'traite' ? 'bg-emerald-600' :
                               s.statut === 'en_cours' ? 'bg-amber-600' :
                               s.statut === 'transfere' ? 'bg-indigo-600' :
+                              ['closed', 'ferme', 'fermé'].includes(s.statut) ? 'bg-slate-600' :
+                              s.statut === 'fausse_alerte' ? 'bg-red-700' :
                               'bg-slate-900'
                             }`}>
                               <p className="text-xs font-bold uppercase tracking-wide opacity-80">Suivi personnel</p>
@@ -483,6 +485,8 @@ export default function CitizenDashboard() {
                                 {s.statut === 'traite' ? 'Résolu' :
                                  s.statut === 'en_cours' ? 'En traitement' :
                                  s.statut === 'transfere' ? 'Transféré' :
+                                 ['closed', 'ferme', 'fermé'].includes(s.statut) ? 'Clôturé' :
+                                 s.statut === 'fausse_alerte' ? 'Fausse alerte' :
                                  'Reçu'}
                               </p>
                               <p className="mt-2 text-sm opacity-90">
