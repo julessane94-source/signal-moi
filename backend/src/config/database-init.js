@@ -19,16 +19,28 @@ const initializeDatabase = async () => {
   if (!databaseRoot) {
     throw new Error('Dossier database/ introuvable (racine du dépôt ou image Docker).');
   }
+  // Migrations PostgreSQL vérifiées et ré-exécutables sans effet destructif.
+  // Les migrations 017 (reconstruction de user_id) et 019 (désaffectation
+  // de dossiers existants) restent volontairement hors du démarrage automatique.
   const schemaFiles = [
-    path.join(databaseRoot, 'init_postgres.sql'),
-    // La table signalement_types est requise par la migration 014.
-    path.join(databaseRoot, 'migrations/002_add_image_to_signalements.sql'),
-    // La page de suivi liste les collaborateurs abonnés à chaque dossier.
-    path.join(databaseRoot, 'migrations/004_add_followed_cases.sql'),
-    path.join(databaseRoot, 'migrations/013_create_missing_site_config_table.sql'),
-    path.join(databaseRoot, 'migrations/014_add_collaborator_signalement_types.sql'),
-    path.join(databaseRoot, 'migrations/020_create_posts_table.sql')
-  ];
+    'init_postgres.sql',
+    'migrations/002_add_image_to_signalements.sql',
+    'migrations/003_add_citoyenne_type.sql',
+    'migrations/004_add_followed_cases.sql',
+    'migrations/005_add_campagnes_inscriptions.sql',
+    'migrations/006_add_contact_messages.sql',
+    'migrations/008_add_image_column.sql',
+    'migrations/009_add_image_column_campagnes.sql',
+    'migrations/010_add_assigned_to_column.sql',
+    'migrations/011_add_collaborators_and_anonymous_signatures.sql',
+    'migrations/012_add_logo_data_to_site_config.sql',
+    'migrations/013_create_missing_site_config_table.sql',
+    'migrations/014_add_collaborator_signalement_types.sql',
+    'migrations/015_add_police_dispatch_settings.sql',
+    'migrations/016_sync_signalement_types.sql',
+    'migrations/018_add_emergency_live_types_for_police.sql',
+    'migrations/020_create_posts_table.sql'
+  ].map((relativePath) => path.join(databaseRoot, relativePath));
 
   for (const file of schemaFiles) {
     if (!fs.existsSync(file)) {
