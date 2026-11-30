@@ -242,30 +242,6 @@ try {
     console.error('❌ Failed to ensure uploads directories exist:', err.message);
 }
 
-const ensureDbSchema = async () => {
-    try {
-        await db.query(`
-            ALTER TABLE signal_moi.fichiers
-            ADD COLUMN IF NOT EXISTS file_data BYTEA
-        `);
-        await db.query(`
-            ALTER TABLE signal_moi.fichiers
-            ADD COLUMN IF NOT EXISTS campagne_id UUID
-        `);
-        await db.query(`
-            ALTER TABLE signal_moi.fichiers
-            ALTER COLUMN signalement_id DROP NOT NULL
-        `);
-        await db.query(`
-            CREATE INDEX IF NOT EXISTS idx_fichiers_campagne ON signal_moi.fichiers(campagne_id)
-        `);
-        console.log('✅ Schéma signal_moi.fichiers vérifié ou ajusté');
-    } catch (err) {
-        console.warn('⚠️ Impossible de garantir le schéma signal_moi.fichiers:', err.message);
-    }
-};
-ensureDbSchema();
-
 // 404 Handler
 app.use((req, res) => {
     res.status(404).json({ 
