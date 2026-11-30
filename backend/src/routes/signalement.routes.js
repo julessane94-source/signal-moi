@@ -434,11 +434,12 @@ router.delete('/:id', authMiddleware, async (req, res) => {
         // GET g�n�rique: signalements selon le r�le / utilisateur
         router.get('/policiers', authMiddleware, async (req, res) => {
             try {
-                if (!['commissariat', 'police', 'admin', 'collaborateur'].includes(req.user.role)) {
+                const role = normalizeRole(req.user.role);
+                if (!['commissariat', 'police', 'policier', 'admin', 'administrateur', 'collaborateur'].includes(role)) {
                     return res.status(403).json({ error: 'Acces refuse' });
                 }
 
-                const restrictToStation = normalizeRole(req.user.role) === 'commissariat';
+                const restrictToStation = role === 'commissariat';
                 const result = await db.query(
                     `SELECT id, prenom, nom, email, telephone, ville, quartier
                      FROM signal_moi.users
