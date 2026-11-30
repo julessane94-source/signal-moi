@@ -65,8 +65,9 @@ const authMiddleware = async (req, res, next) => {
             [decoded.id]
         );
         const user = (userResult.rows || [])[0];
-        if (user && user.role === 'collaborateur' && user.is_active !== false) {
-            req.user = { id: decoded.id, role: 'collaborateur' };
+        const normalizedRole = String(user?.role || '').trim().toLowerCase();
+        if (user && ['collaborateur', 'collaborator'].includes(normalizedRole) && user.is_active !== false) {
+            req.user = { id: user.id, role: 'collaborateur' };
             return next();
         }
         
