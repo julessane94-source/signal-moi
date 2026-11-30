@@ -5,6 +5,8 @@ import { Button, Card, FormField, Input, Modal, DataTable, StatBox, Badge, Empty
 import { motion } from 'framer-motion'
 import { toast } from 'react-toastify'
 import { API_BASE } from '../../config/api'
+
+const isAdminRole = (role) => ['admin', 'administrateur'].includes(String(role || '').trim().toLowerCase())
 import AuthenticatedProof from '../../components/common/AuthenticatedProof'
 import {
   UsersIcon as Users,
@@ -142,16 +144,16 @@ export default function AdminDashboard() {
     if (normalized === 'police') return 'Agent de commissariat'
     if (normalized === 'gendarmerie') return 'Agent de gendarmerie'
     if (normalized === 'collaborateur') return 'Collaborateur'
-    if (normalized === 'admin') return 'Admin'
+    if (['admin', 'administrateur'].includes(normalized)) return 'Administrateur'
     return 'Citoyen'
   }
   const [completeStats, setCompleteStats] = useState(null)
 
   useEffect(() => {
-    if (!loading && (!user || user.role !== 'admin')) {
+    if (!loading && (!user || !isAdminRole(user.role))) {
       window.location.href = '/'
     }
-    if (!loading && user?.role === 'admin') {
+    if (!loading && isAdminRole(user?.role)) {
       fetchUsers()
       fetchSignalementTypes()
       fetchSiteConfig()
