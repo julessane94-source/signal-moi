@@ -6,7 +6,7 @@ const db = require('../config/database')
 const checkAdminOrCollaborator = (req, res, next) => {
   const role = String(req.user?.role || '').trim().toLowerCase()
   if (!req.user || !['admin', 'administrateur'].includes(role)) {
-    return res.status(403).json({ error: 'Acces reserve a l administration. Utilisez les statistiques de votre espace pour les donnees de votre perimetre.' })
+    return res.status(403).json({ error: 'Acces reserve a l administration. Les collaborateurs doivent utiliser les statistiques de leur espace.' })
   }
   next()
 }
