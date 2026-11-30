@@ -570,21 +570,36 @@ export default function PoliceDashboard() {
   }
 
   const getStatusVariant = (statut) => {
+    if (['traite', 'intervention_terminee'].includes(statut)) return 'success'
+    if (['closed', 'ferme', 'fermé'].includes(statut)) return 'gray'
     switch(statut) {
       case 'nouveau': return 'warning'
       case 'en_cours': return 'info'
-      case 'traite': return 'success'
+      case 'sur_place': return 'primary'
       case 'transfere': return 'primary'
       case 'fausse_alerte': return 'danger'
       default: return 'gray'
     }
   }
 
+  const getStatusLabel = (statut) => ({
+    nouveau: 'Nouveau',
+    en_cours: 'En cours',
+    sur_place: 'Sur place',
+    intervention_terminee: 'Intervention terminée',
+    traite: 'Traité',
+    transfere: 'Transféré',
+    closed: 'Clôturé',
+    ferme: 'Clôturé',
+    'fermé': 'Clôturé',
+    fausse_alerte: 'Fausse alerte'
+  }[statut] || statut || 'Nouveau')
+
   const stats = {
     total: signalements.length,
     nouveaux: signalements.filter(s => s.statut === 'nouveau').length,
-    enCours: signalements.filter(s => s.statut === 'en_cours').length,
-    traites: signalements.filter(s => s.statut === 'traite').length
+    enCours: signalements.filter(s => s.statut === 'en_cours' || s.statut === 'sur_place').length,
+    traites: signalements.filter(s => ['traite', 'intervention_terminee'].includes(s.statut)).length
   }
 
   const topSignal = filter === 'archives' ? null : getHighestPrioriteSignalement()
@@ -1289,7 +1304,7 @@ export default function PoliceDashboard() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
                           <Badge variant={getStatusVariant(s.statut)}>
-                            {s.statut || 'Nouveau'}
+                            {getStatusLabel(s.statut)}
                           </Badge>
                           <Badge variant={getPriorityColor(s.priorite)}>
                             {s.priorite || 'Normal'}
@@ -1402,7 +1417,7 @@ export default function PoliceDashboard() {
             {/* Statut, Priorite, Type */}
             <div className="flex flex-wrap gap-2">
               <Badge variant={getStatusVariant(selectedSignal.statut)}>
-                Status: {selectedSignal.statut}
+                Statut : {getStatusLabel(selectedSignal.statut)}
               </Badge>
               <Badge variant={getPriorityColor(selectedSignal.priorite)}>
                 Priorite: {selectedSignal.priorite || 'Normal'}
