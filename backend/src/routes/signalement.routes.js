@@ -174,19 +174,23 @@ const buildVerificationInfo = (signalement, fichiers = []) => {
 };
 
 // Middleware d'authentification optionnelle
-const optionalAuthMiddleware = (req, res, next) => {
+const optionalAuthMiddleware = async (req, res, next) => {
     const token = req.headers.authorization?.replace('Bearer ', '');
-    if (!token) {
-        return next();
-    }
+    if (!token) return next();
+
     try {
         if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not configured');
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded;
+        const result = await db.query(
+            'SELECT id, role, is_active, quartier FROM signal_moi.users WHERE id = $1',
+            [decoded.id]
+        );
+        const user = result.rows[0];
+        if (user && user.is_active !== false) req.user = user;
     } catch (err) {
-        // Ignorer le token invalide ; continuer sans utilisateur
+        // Un jeton invalide ou un compte désactivé ne donne aucun accès privé.
     }
-    next();
+    return next();
 };
 
 router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMultiple('fichiers', 5), validateUploadedMedia, async (req, res) => {
