@@ -65,6 +65,18 @@ const assignedCaseCondition = (signalementAlias = 's') => `(
       AND LOWER(station.role) = 'commissariat'
       AND LOWER(COALESCE(station.quartier, '')) = LOWER($2)
   ))
+)
+AND (
+  ${signalementAlias}.assigned_to IS NULL
+  OR NOT EXISTS (
+    SELECT 1 FROM signal_moi.police_signalement_types pst
+    WHERE pst.recipient_id = ${signalementAlias}.assigned_to
+  )
+  OR EXISTS (
+    SELECT 1 FROM signal_moi.police_signalement_types pst
+    WHERE pst.recipient_id = ${signalementAlias}.assigned_to
+      AND pst.type_code = ${signalementAlias}.type
+  )
 )`;
 
 const assertAssignedCaseAccess = async (caseId, user) => {
@@ -408,7 +420,7 @@ router.get('/case/:id', authMiddleware, async (req, res) => {
         canRespond: ['nouveau', 'en_cours'].includes(s.statut),
         canUpdateStatus: true,
         canContact: true,
-        canTransfer: true
+        canTransfer: normalizeRole(req.user.role) === 'commissariat'
       }
     };
 
@@ -472,7 +484,7 @@ router.put('/case/:id/status', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'Accès à ce dossier refusé' });
     }
 
-    const validStatus = ['nouveau', 'en_cours', 'sur_place', 'intervention_terminee', 'fausse_alerte'];
+    const validStatus = ['nouveau', 'en_cours', 'sur_place', 'intervention_terminee', 'traite', 'fausse_alerte'];
     if (!validStatus.includes(statut)) {
       return res.status(400).json({ error: 'Statut invalide' });
     }
