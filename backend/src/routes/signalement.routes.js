@@ -791,7 +791,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                 const signalement = signalementResult.rows[0];
                 const isOwner = req.user && req.user.id === signalement.user_id;
                 const isAdmin = req.user && ['admin', 'administrateur'].includes(normalizeRole(req.user.role));
-                const isPolice = req.user && ['commissariat', 'police'].includes(req.user.role);
+                const isPolice = req.user && isPoliceLikeRole(req.user.role);
                 const isCollaborateur = req.user && normalizeRole(req.user.role) === 'collaborateur';
                 if (isCollaborateur) {
                     const scope = await db.query(
