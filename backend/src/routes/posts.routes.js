@@ -1,7 +1,26 @@
 const express = require('express');
 const router = express.Router();
 const { authMiddleware, roleMiddleware } = require('../middlewares/auth');
-const { Post, User } = require('../models');
+const { Post } = require('../models');
+const db = require('../config/database');
+
+const attachAuthors = async (posts) => {
+  const items = (Array.isArray(posts) ? posts : [posts]).filter(Boolean);
+  if (!items.length) return Array.isArray(posts) ? [] : null;
+  const ids = [...new Set(items.map((post) => post.authorId).filter(Boolean))];
+  if (!ids.length) return items.map((post) => ({ ...post.toJSON(), author: null }));
+  const placeholders = ids.map((_, index) => `${index + 1}`).join(', ');
+  const result = await db.query(
+    `SELECT id, prenom, nom FROM signal_moi.users WHERE id IN (${placeholders})`,
+    ids
+  );
+  const authors = new Map(result.rows.map((author) => [String(author.id), author]));
+  const enriched = items.map((post) => ({
+    ...post.toJSON(),
+    author: authors.get(String(post.authorId)) || null
+  }));
+  return Array.isArray(posts) ? enriched : enriched[0];
+};
 const { uploadSingle } = require('../middlewares/upload');
 const { Op } = require('sequelize');
 
@@ -16,11 +35,10 @@ router.get('/', async (req, res) => {
   try {
     const posts = await Post.findAll({
       where: { published: true },
-      attributes: ['id','title','slug','excerpt','featured_image','published_at'],
-      include: [{ model: User, as: 'author', attributes: ['id','prenom','nom'] }],
+      attributes: ['id','title','slug','excerpt','featured_image','published_at','authorId'],
       order: [['published_at','DESC']]
     });
-    res.json({ success: true, data: posts });
+    res.json({ success: true, data: await attachAuthors(posts) });
   } catch (err) {
     console.error('Posts list error', err);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -30,10 +48,10 @@ router.get('/', async (req, res) => {
 // Get post by slug
 router.get('/:slug', async (req, res) => {
   try {
-    const post = await Post.findOne({ where: { slug: req.params.slug }, include: [{ model: User, as: 'author', attributes: ['id','prenom','nom'] }] });
+    const post = await Post.findOne({ where: { slug: req.params.slug } });
     if (!post) return res.status(404).json({ error: 'Post non trouvé' });
     if (!post.published) return res.status(403).json({ error: 'Post non publié' });
-    res.json({ success: true, data: post });
+    res.json({ success: true, data: await attachAuthors(post) });
   } catch (err) {
     console.error('Get post error', err);
     res.status(500).json({ error: 'Erreur serveur' });
