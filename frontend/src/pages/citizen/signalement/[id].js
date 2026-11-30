@@ -19,6 +19,8 @@ const formatStatus = (status) => {
     transfere: 'Transféré',
     traite: 'Traité',
     closed: 'Clôturé',
+    ferme: 'Clôturé',
+    'fermé': 'Clôturé',
     sur_place: 'Police sur place',
     intervention_terminee: 'Intervention terminée',
     fausse_alerte: 'Fausse alerte'
