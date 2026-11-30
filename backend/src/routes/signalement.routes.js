@@ -455,11 +455,11 @@ router.delete('/:id', authMiddleware, async (req, res) => {
         router.get('/policiers', authMiddleware, async (req, res) => {
             try {
                 const role = normalizeRole(req.user.role);
-                if (!['commissariat', 'police', 'policier', 'admin', 'administrateur', 'collaborateur'].includes(role)) {
-                    return res.status(403).json({ error: 'Acces refuse' });
+                if (role !== 'commissariat') {
+                    return res.status(403).json({ error: 'Seul le compte commissariat peut consulter la liste de ses agents.' });
                 }
 
-                const restrictToStation = role === 'commissariat';
+                const restrictToStation = true;
                 const result = await db.query(
                     `SELECT id, prenom, nom, email, telephone, ville, quartier
                      FROM signal_moi.users
