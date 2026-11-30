@@ -26,7 +26,7 @@ console.log('Using DATABASE_URL:', process.env.DATABASE_URL.replace(/:(.*)@/, ':
     console.log('Syncing models into schema', schema, '... this may take a moment')
 
     // Sync models individually into the target schema to avoid altering existing public tables
-    const order = ['User','Campagne','Signalement','Fichier','Message','InscriptionCampagne']
+    const order = ['User','Campagne','Signalement','Fichier','Message','InscriptionCampagne','Post']
     for (const name of order) {
       const model = models[name]
       if (!model) {
