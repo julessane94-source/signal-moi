@@ -47,6 +47,8 @@ export default function Home() {
   const [showInstallButton, setShowInstallButton] = useState(false)
   const [showIOSInstallHelp, setShowIOSInstallHelp] = useState(false)
   const [isIOSSafari, setIsIOSSafari] = useState(false)
+  const [locationStatus, setLocationStatus] = useState('idle')
+  const [locationMessage, setLocationMessage] = useState('')
 
   const [collaboratorCampaigns, setCollaboratorCampaigns] = useState([])
 
@@ -133,6 +135,30 @@ export default function Home() {
     }
   }
 
+  const requestHomepageLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationStatus('error')
+      setLocationMessage('La géolocalisation n’est pas disponible sur ce navigateur.')
+      return
+    }
+    setLocationStatus('loading')
+    setLocationMessage('Demande d’autorisation en cours…')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        try {
+          window.localStorage.setItem('signal_moi_last_location', JSON.stringify({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy, capturedAt: new Date().toISOString() }))
+        } catch (error) { console.warn('Position non mémorisée:', error) }
+        setLocationStatus('success')
+        setLocationMessage('Localisation autorisée sur cet appareil. Vous pourrez choisir de la joindre à un signalement.')
+      },
+      (error) => {
+        setLocationStatus('error')
+        setLocationMessage(error.code === 1 ? 'Autorisation refusée. Activez la localisation pour ce site dans les paramètres du navigateur, puis réessayez.' : error.code === 3 ? 'La recherche GPS a pris trop de temps. Réessayez dans un endroit dégagé.' : 'Position indisponible. Vérifiez le GPS de votre téléphone puis réessayez.')
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 }
+    )
+  }
+
   const handleInstall = async () => {
     if (!deferredPrompt) return
     deferredPrompt.prompt()
@@ -167,7 +193,7 @@ export default function Home() {
         <section className="page-hero-animated relative overflow-hidden bg-slate-950 text-white">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,.28),transparent_48%),linear-gradient(125deg,#020617_0%,#0f2928_58%,#064e3b_100%)]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,6,23,0.28)_0%,rgba(2,6,23,0.06)_100%)]" />
-          <div className="home-container relative py-14 sm:py-16 lg:py-24">
+          <div className="home-container relative py-12 sm:py-16 lg:py-20">
             <div className="grid min-w-0 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)] lg:gap-16">
               <div className="hero-copy-enter min-w-0 max-w-3xl">
                 <div className="inline-flex max-w-full items-center gap-3 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-50 backdrop-blur sm:px-4 sm:text-xs sm:tracking-[0.2em]">
@@ -200,6 +226,13 @@ export default function Home() {
                   </button>
                 )}
 
+                <div className="mt-6 max-w-2xl rounded-2xl border border-emerald-300/25 bg-emerald-300/10 p-4 backdrop-blur-sm">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0"><p className="text-sm font-bold text-white">📍 Localisation GPS</p><p className="mt-1 text-xs leading-5 text-slate-300">Autorisez votre téléphone à partager votre position uniquement lorsque vous le décidez.</p></div>
+                    <button type="button" onClick={requestHomepageLocation} disabled={locationStatus === 'loading'} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-bold text-emerald-900 transition hover:bg-emerald-50 disabled:opacity-60">{locationStatus === 'loading' ? 'Recherche…' : locationStatus === 'success' ? 'Actualiser ma position' : 'Activer ma position'}</button>
+                  </div>
+                  {locationMessage && <p role="status" aria-live="polite" className={`mt-3 text-xs leading-5 ${locationStatus === 'success' ? 'text-emerald-200' : 'text-amber-200'}`}>{locationMessage}</p>}
+                </div>
                 <div className="mt-10 grid max-w-2xl grid-cols-1 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.08] backdrop-blur sm:grid-cols-3">
                   {localStats.map((item) => (
                     <div key={item.label} className="min-w-0 border-white/10 p-4 sm:border-r last:border-0">
@@ -282,7 +315,7 @@ export default function Home() {
               </div>
               <div className="flex flex-col gap-3 sm:flex-row md:justify-end">
                 {!isIOSSafari && <a
-                  href="/downloads/signal-moi.apk?v=20260819-1410"
+                  href="https://github.com/julessane94-source/signal-moi/releases/download/android-v0.1.18/signal-moi.apk"
                   download
                   className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-emerald-300 bg-emerald-400 px-6 py-3 font-bold text-slate-950 shadow-sm transition hover:bg-emerald-300 sm:w-auto"
                 >
