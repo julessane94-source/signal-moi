@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 export default function DownloadApp() {
   const [deferredPrompt, setDeferredPrompt] = useState(null)
   const [showInstallButton, setShowInstallButton] = useState(false)
-  const [apkAvailable, setApkAvailable] = useState(false)
+  const apkUrl = 'https://github.com/julessane94-source/signal-moi/releases/download/android-v0.1.18/signal-moi.apk'
 
   useEffect(() => {
     const onBeforeInstallPrompt = (event) => {
@@ -16,9 +16,6 @@ export default function DownloadApp() {
 
     window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt)
 
-    fetch('/downloads/signal-moi.apk', { method: 'HEAD' })
-      .then((response) => setApkAvailable(response.ok))
-      .catch(() => setApkAvailable(false))
 
     return () => window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
   }, [])
@@ -67,22 +64,15 @@ export default function DownloadApp() {
                   Utilisez le menu du navigateur pour installer
                 </span>
               )}
-              {apkAvailable ? (
-                <a
-href="/downloads/signal-moi.apk?v=20260819-1410"
-                  download
-                  className="min-h-[52px] border border-slate-300 bg-white px-7 py-3 font-bold text-slate-900 transition hover:bg-slate-100"
-                >
-                  Télécharger APK Android
-                </a>
-              ) : (
-                <span className="min-h-[52px] border border-slate-200 bg-slate-100 px-7 py-3 font-bold text-slate-500">
-                  APK Android bientôt disponible
-                </span>
-              )}
+              <a
+                href={apkUrl}
+                className="min-h-[52px] border border-slate-300 bg-white px-7 py-3 font-bold text-slate-900 transition hover:bg-slate-100"
+              >
+                Télécharger APK Android (v0.1.18)
+              </a>
             </div>
             <p className="mt-3 text-xs text-slate-500">
-              Si le fichier APK n'est pas encore publié, utilisez l'installation web depuis Chrome ou Safari.
+              L’installation Android peut demander l’autorisation d’installer des applications provenant de cette source. Vérifiez que le fichier provient bien de Signal-Moi.
             </p>
           </section>
 
