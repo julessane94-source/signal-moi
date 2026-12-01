@@ -2,11 +2,14 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Head from 'next/head'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useAuth } from '../context/AuthContext'
 import { API_BASE } from '../config/api'
 import BlogCard from '../components/BlogCard'
-import Chatbot from '../components/Chatbot'
+import { fetchSiteConfig } from '../config/siteConfig'
+
+const Chatbot = dynamic(() => import('../components/Chatbot'), { ssr: false, loading: () => null })
 
 export default function Home() {
 
@@ -114,9 +117,8 @@ export default function Home() {
 
   const fetchConfig = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/auth/site-config`)
-      if (res.ok) {
-        const data = await res.json()
+      const data = await fetchSiteConfig()
+      if (data) {
         const parsedHomePage = typeof data.home_page === 'string' ? JSON.parse(data.home_page) : (data.home_page || {})
         const homePage = {
           ...parsedHomePage,
@@ -281,7 +283,11 @@ export default function Home() {
                       >›</button>
                     </div>
                   ) : (
-                    <iframe title="Carte de Sédhiou" src="https://www.openstreetmap.org/export/embed.html?bbox=-15.62%2C12.66%2C-15.49%2C12.75&layer=mapnik&marker=12.7081%2C-15.5569" className="h-[420px] w-full rounded-[1.45rem]" style={{ border: 0 }} />
+                    <div className="flex h-[340px] w-full flex-col items-center justify-center rounded-[1.45rem] bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,.22),transparent_58%),linear-gradient(145deg,#0f172a,#064e3b)] text-center text-white sm:h-[440px]">
+                      <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-3xl" aria-hidden="true">📍</span>
+                      <p className="text-lg font-bold">Sédhiou, Sénégal</p>
+                      <p className="mt-2 max-w-xs px-5 text-sm text-emerald-100/80">La communauté Signal-Moi agit sur le terrain.</p>
+                    </div>
                   )}
                 </div>
                 {slideshowImages.length > 0 && (
