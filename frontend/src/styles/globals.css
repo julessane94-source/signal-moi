@@ -1242,3 +1242,56 @@ select {
   .dashboard-compact nav[aria-label] { display: flex; overflow-x: auto; }
   .dashboard-compact nav[aria-label] a { flex: 1 0 auto; }
 }
+
+
+/* Tableaux de bord : grilles compactes sur téléphones, sans écraser les très petits écrans. */
+.dashboard-compact .dashboard-metrics-grid > *,
+.dashboard-compact .dashboard-actions-grid > * {
+  min-width: 0;
+}
+@media (min-width: 360px) and (max-width: 640px) {
+  .dashboard-compact .dashboard-metrics-grid,
+  .dashboard-compact .dashboard-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem;
+  }
+  .dashboard-compact .dashboard-metrics-grid > * {
+    min-width: 0;
+  }
+  .dashboard-compact .dashboard-actions-grid > a > div {
+    min-height: 0;
+    height: 100%;
+    padding: .8rem;
+    border-radius: 1rem;
+  }
+  .dashboard-compact .dashboard-actions-grid > a > div > div:first-child {
+    margin-bottom: .65rem;
+  }
+  .dashboard-compact .dashboard-actions-grid > a > div > div:first-child > span {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: .8rem;
+  }
+  .dashboard-compact .dashboard-actions-grid > a > div > p:first-of-type {
+    font-size: .95rem;
+    line-height: 1.2;
+  }
+  .dashboard-compact .dashboard-actions-grid > a > div > p:last-of-type {
+    font-size: .7rem;
+    line-height: 1.3;
+  }
+  .dashboard-compact .dashboard-metrics-grid .dashboard-stat-card,
+  .dashboard-compact .dashboard-metrics-grid .police-overview-card {
+    padding: .75rem;
+  }
+  .dashboard-compact .dashboard-metrics-grid .dashboard-stat-card p.text-2xl,
+  .dashboard-compact .dashboard-metrics-grid .dashboard-stat-card p.text-3xl {
+    font-size: 1.25rem;
+  }
+}
+@media (max-width: 359px) {
+  .dashboard-compact .dashboard-metrics-grid,
+  .dashboard-compact .dashboard-actions-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
