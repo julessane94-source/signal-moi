@@ -10,7 +10,6 @@ import EmergencyButtons from '../components/common/EmergencyButtons'
 import Footer from '../components/common/Footer'
 // Charger le chatbot uniquement sur les pages qui l'affichent.
 // Il ne doit pas alourdir le JavaScript initial de toutes les pages.
-const Chatbot = dynamic(() => import('../components/Chatbot'), { ssr: false, loading: () => null })
 import PageReveal from '../components/common/PageReveal'
 import FirstUseNotificationPrompt from '../components/common/FirstUseNotificationPrompt'
 import FirstUseLocationPrompt from '../components/common/FirstUseLocationPrompt'
@@ -18,6 +17,10 @@ import Head from 'next/head'
 import '../styles/globals.css'
 import '../styles/modern-interface.css'
 import 'react-toastify/dist/ReactToastify.css'
+
+// Charger le chatbot uniquement sur les pages qui l'affichent.
+// Il ne doit pas alourdir le JavaScript initial de toutes les pages.
+const Chatbot = dynamic(() => import('../components/Chatbot'), { ssr: false, loading: () => null })
 
 function MyApp({ Component, pageProps }) {
   const router = useRouter()
