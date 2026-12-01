@@ -367,7 +367,27 @@ export default function NewSignalement() {
     }
 
     return new Promise((resolve) => {
-      navigator.geolocation.getCurrentPosition(async (pos) => {
+      let completed = false
+      const finishWithError = (err) => {
+        if (completed) return
+        completed = true
+        let message = 'Impossible de récupérer votre position. Vérifiez que la localisation du téléphone est activée, puis réessayez.'
+        if (err.code === 1) {
+          message = 'Autorisation refusée. Autorisez la localisation pour Signal-Moi dans les paramètres du navigateur ou choisissez le point sur la carte.'
+        } else if (err.code === 2) {
+          message = 'Position GPS indisponible pour le moment. Vous pouvez choisir le lieu sur la carte ou saisir une adresse.'
+        } else if (err.code === 3) {
+          message = 'Le GPS est trop lent à répondre. Vous pouvez choisir le lieu sur la carte ou saisir une adresse ; le direct et l’envoi du signalement restent possibles.'
+        }
+        setGeoError(message)
+        setGpsLoading(false)
+        toast.error(message)
+        resolve(null)
+      }
+
+      const acceptPosition = async (pos) => {
+        if (completed) return
+        completed = true
         const lat = pos.coords.latitude
         const lng = pos.coords.longitude
         const coordsLabel = `GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)}`
@@ -389,27 +409,27 @@ export default function NewSignalement() {
           longitude: lng
         }))
         setGpsLoading(false)
-        // Si un direct est en cours, la position rejoint la session sans attendre.
         emitLiveLocation({ latitude: lat, longitude: lng, localisation })
         toast.success('Position GPS récupérée. Vérifiez le point sur la carte.')
         resolve({ latitude: lat, longitude: lng, localisation })
-      }, (err) => {
-        let message = 'Impossible de récupérer votre position. Vérifiez que le GPS de votre téléphone est activé, puis réessayez.'
-        if (err.code === 1) {
-          message = 'Autorisation refusée. Dans les paramètres du navigateur, ouvrez les autorisations du site Signal-Moi et autorisez la localisation, puis réessayez.'
-        } else if (err.code === 2) {
-          message = 'Position indisponible. Activez la localisation du téléphone et vérifiez le signal GPS.'
-        } else if (err.code === 3) {
-          message = 'La recherche GPS a dépassé le délai. Rapprochez-vous d’un endroit dégagé et réessayez, ou choisissez le point sur la carte.'
+      }
+
+      // Première tentative précise, avec délai court. Si elle expire, on relance
+      // une recherche moins exigeante qui accepte aussi une position récente en cache.
+      navigator.geolocation.getCurrentPosition(acceptPosition, (firstError) => {
+        if (firstError.code === 1) {
+          finishWithError(firstError)
+          return
         }
-        setGeoError(message)
-        setGpsLoading(false)
-        toast.error(message)
-        resolve(null)
+        navigator.geolocation.getCurrentPosition(acceptPosition, finishWithError, {
+          enableHighAccuracy: false,
+          timeout: 20000,
+          maximumAge: 120000
+        })
       }, {
         enableHighAccuracy: true,
-        timeout: 20000,
-        maximumAge: 0
+        timeout: 10000,
+        maximumAge: 60000
       })
     })
   }
