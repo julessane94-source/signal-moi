@@ -306,11 +306,6 @@ export default function CollaboratorDashboard() {
                 <a href="#dossiers-prioritaires" className="rounded-2xl bg-emerald-500 px-5 py-3 text-center font-bold text-slate-950 shadow-lg transition hover:bg-emerald-400">
                     Voir les dossiers
                 </a>
-                <Link href="/collaborator/statistics">
-                  <button className="rounded-2xl border border-white/20 bg-white/10 px-5 py-3 font-bold text-white transition hover:bg-white/15">
-                    Statistiques
-                  </button>
-                </Link>
               </div>
             </div>
           </motion.div>
@@ -367,62 +362,7 @@ export default function CollaboratorDashboard() {
             })}
           </motion.div>
 
-          {/* === STATISTIQUES PRINCIPALES === */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ staggerChildren: 0.1 }}
-            className="hidden"
-          >
-            {[
-              {
-                label: 'Signalements assignés',
-                value: stats.totalSignalements || 0,
-                icon: DocumentText,
-                gradient: 'from-blue-500 to-blue-600',
-                bgColor: 'bg-blue-50',
-                textColor: 'text-blue-600'
-              },
-              {
-                label: 'Mes campagnes',
-                value: stats.totalCampaigns || 0,
-                icon: Sparkles,
-                gradient: 'from-emerald-500 to-emerald-600',
-                bgColor: 'bg-emerald-50',
-                textColor: 'text-emerald-600'
-              },
-              {
-                label: 'Notifications en attente',
-                value: stats.pendingNotifications || 0,
-                icon: ExclamationTriangle,
-                gradient: 'from-amber-500 to-amber-600',
-                bgColor: 'bg-amber-50',
-                textColor: 'text-amber-600'
-              }
-            ].map((stat, idx) => {
-              const IconComponent = stat.icon;
-              return (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-500 mb-2">{stat.label}</p>
-                    <p className={`text-4xl font-black ${stat.textColor}`}>{stat.value}</p>
-                  </div>
-                  <div className={`p-4 rounded-2xl bg-gradient-to-br ${stat.gradient} text-white`}>
-                    <IconComponent className="h-8 w-8" />
-                  </div>
-                </div>
-              </motion.div>
-              );
-            })}
-          </motion.div>
-
+          {/* Les indicateurs principaux sont affichés une seule fois dans les cartes du haut. */}
           {completeStats && (
             <details className="mb-12 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 font-black text-slate-950 marker:content-none">
@@ -570,15 +510,7 @@ export default function CollaboratorDashboard() {
               >
                 Stats Excel
               </motion.button>
-              <Link href="/collaborator/statistics">
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="rounded-2xl border border-slate-200 bg-white px-5 py-3 font-bold text-slate-800 transition hover:bg-slate-100"
-                >
-                  Statistiques avancees
-                </motion.button>
-              </Link>
+              <Link href="/collaborator/statistics" className="inline-flex items-center rounded-2xl border border-slate-200 bg-white px-5 py-3 font-bold text-slate-800 transition hover:bg-slate-100">Statistiques avancées</Link>
               </div>
             </div>
           </motion.div>
