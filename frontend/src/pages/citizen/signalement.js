@@ -389,6 +389,8 @@ export default function NewSignalement() {
           longitude: lng
         }))
         setGpsLoading(false)
+        // Si un direct est en cours, la position rejoint la session sans attendre.
+        emitLiveLocation({ latitude: lat, longitude: lng, localisation })
         toast.success('Position GPS récupérée. Vérifiez le point sur la carte.')
         resolve({ latitude: lat, longitude: lng, localisation })
       }, (err) => {
@@ -491,7 +493,7 @@ export default function NewSignalement() {
     }))
     setIsTypePickerOpen(false)
     setShowVideoPrompt(true)
-    getAutomaticLocation({ silent: true })
+    // Le direct démarre sans attendre la géolocalisation.
     startVideoRecording({ type, title })
   }
 
@@ -729,10 +731,11 @@ export default function NewSignalement() {
         localisation: formData.localisation || null
       })
 
-      if (latitude === null || longitude === null || !formData.localisation) {
-        getAutomaticLocation({ silent: true }).then(emitLiveLocation)
-      } else {
-        emitLiveLocation({ latitude, longitude, localisation: formData.localisation })
+      // La localisation est facultative pour le démarrage et la transmission du direct.
+      // Si elle est déjà connue, on la transmet immédiatement ; sinon le bouton GPS
+      // pourra l'envoyer plus tard sans interrompre la vidéo.
+      if (latitude !== null && longitude !== null) {
+        emitLiveLocation({ latitude, longitude, localisation: formData.localisation || `GPS: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}` })
       }
 
       recorder.ondataavailable = (event) => {
@@ -865,9 +868,15 @@ export default function NewSignalement() {
       let localisationValue = formData.localisation.trim()
       let latitudeValue = latitude
       let longitudeValue = longitude
+      const includesLiveVideo = files.some((file) => /^preuve-video-\\d+\\.(webm|mp4)$/i.test(String(file.name || '')))
 
       // Une estimation par IP ne doit jamais être enregistrée comme lieu réel.
       if (isApproximateLocation(localisationValue)) localisationValue = ''
+
+      if (!localisationValue && includesLiveVideo) {
+        // Ne jamais bloquer l'envoi d'une preuve urgente pour une absence de GPS.
+        localisationValue = 'Localisation à préciser (GPS non disponible)'
+      }
 
       if (!localisationValue) {
         toast.error('Choisissez le point exact sur la carte ou saisissez un quartier et une ville avant l’envoi.')
@@ -1219,15 +1228,23 @@ export default function NewSignalement() {
           </form>
         </div>
       </div>
+      {!showVideoPrompt && ['recording', 'saving', 'saved'].includes(recordingState) && (
+        <button type="button" onClick={() => setShowVideoPrompt(true)} className="fixed bottom-5 right-5 z-40 rounded-full bg-red-600 px-5 py-3 text-sm font-black text-white shadow-xl shadow-red-900/30 transition hover:bg-red-700">
+          {recordingState === 'recording' ? '● Direct en cours · Ouvrir' : recordingState === 'saving' ? 'Sauvegarde vidéo…' : 'Voir la vidéo enregistrée'}
+        </button>
+      )}
       {showVideoPrompt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 px-4 backdrop-blur-sm">
           <div className="w-full max-w-2xl overflow-hidden rounded-[2rem] bg-white shadow-2xl">
             <div className="border-b border-slate-200 bg-slate-950 p-5 text-white sm:p-6">
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-red-300">Preuve video</p>
-              <h2 className="mt-2 text-2xl font-black">Filmer ce qui se passe</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-300">
-                La camera envoie le live a la police et sauvegarde une preuve de 3 minutes maximum.
-              </p>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-red-300">Preuve video</p>
+                  <h2 className="mt-2 text-2xl font-black">Filmer ce qui se passe</h2>
+                  <p className="mt-2 text-sm leading-6 text-slate-300">La camera envoie le live a la police et sauvegarde une preuve de 3 minutes maximum.</p>
+                </div>
+                <button type="button" onClick={() => setShowVideoPrompt(false)} className="shrink-0 rounded-xl border border-white/20 px-3 py-2 text-sm font-bold text-white transition hover:bg-white/10" aria-label="Fermer le panneau du direct">Fermer ✕</button>
+              </div>
             </div>
 
             <div className="p-5 sm:p-6">
@@ -1243,6 +1260,7 @@ export default function NewSignalement() {
                 )}
               </div>
 
+              {recordingState === 'recording' && zoomCapabilities && (
               {recordingState === 'recording' && zoomCapabilities && (
                 <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3">
                   <div className="flex items-center justify-between gap-3">
