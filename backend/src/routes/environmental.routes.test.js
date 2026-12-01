@@ -1,4 +1,4 @@
-const { validateReport, canManage } = require('./environmental.routes');
+const { validateReport, canManage } = require('../utils/environmental.validation');
 
 describe('Signal-Moi Vert report validation', () => {
   const valid = {
