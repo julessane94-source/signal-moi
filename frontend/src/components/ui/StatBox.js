@@ -19,12 +19,12 @@ export default function StatBox({
   return (
     <motion.div
       whileHover={{ y: -4 }}
-      className="bg-white rounded-xl shadow-md p-6 overflow-hidden relative"
+      className="dashboard-stat-card bg-white rounded-xl shadow-sm p-4 overflow-hidden relative border border-slate-200/70"
     >
-      <div className={`absolute top-0 right-0 w-20 h-20 ${colors[color]} rounded-full opacity-10 -mr-10 -mt-10`}></div>
+      <div className={`absolute top-0 right-0 w-14 h-14 ${colors[color]} rounded-full opacity-10 -mr-7 -mt-7`}></div>
       
       <div className="relative z-10">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-3">
           <h3 className="text-gray-600 text-sm font-medium">{title}</h3>
           {Icon && (
             <div className={`p-2 rounded-lg ${colors[color]} bg-opacity-10`}>
@@ -34,7 +34,7 @@ export default function StatBox({
         </div>
         
         <div className="flex items-baseline justify-between">
-          <p className="text-3xl font-bold text-gray-900">{value}</p>
+          <p className="text-2xl font-bold text-gray-900">{value}</p>
           {change && (
             <p className={`text-sm font-semibold ${trend === 'up' ? 'text-green-600' : 'text-red-600'}`}>
               {trend === 'up' ? '↑' : '↓'} {change}
