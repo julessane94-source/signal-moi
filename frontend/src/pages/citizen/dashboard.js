@@ -41,35 +41,10 @@ export default function CitizenDashboard() {
     }
   }, [authLoading, user])
 
-  useEffect(() => {
-    if (!authLoading && user) {
-      const timer = setTimeout(() => {
-        requestCitizenLocation({ silent: true })
-      }, 700)
-
-      if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
-        navigator.permissions.query({ name: 'geolocation' }).then((status) => {
-          if (status.state === 'denied') {
-            setLocationStatus('denied')
-          }
-          status.onchange = () => {
-            if (status.state === 'granted' || status.state === 'prompt') {
-              requestCitizenLocation({ silent: true })
-            } else if (status.state === 'denied') {
-              setLocationStatus('denied')
-            }
-          }
-        }).catch(() => {})
-      }
-
-      return () => clearTimeout(timer)
-    }
-  }, [authLoading, user?.id])
-
-  const requestCitizenLocation = ({ silent = false } = {}) => {
+  const requestCitizenLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setLocationStatus('unsupported')
-      if (!silent) toast.error('Votre navigateur ne prend pas en charge la localisation GPS')
+      toast.error('Votre navigateur ne prend pas en charge la localisation GPS')
       return
     }
 
@@ -83,12 +58,10 @@ export default function CitizenDashboard() {
       }
       localStorage.setItem('signal_moi_last_location', JSON.stringify(payload))
       setLocationStatus('granted')
-      if (!silent) toast.success('Position GPS partagee avec Signal-Moi')
+      toast.success('Position GPS enregistrée sur cet appareil. Elle pourra être réutilisée dans votre prochain signalement.')
     }, (error) => {
       setLocationStatus(error.code === 1 ? 'denied' : 'failed')
-      if (!silent) {
-        toast.info('Autorisez la localisation dans les parametres du navigateur, puis cliquez encore sur Partager ma position')
-      }
+      toast.info('Autorisez la localisation dans les paramètres du navigateur, puis réessayez.')
     }, {
       enableHighAccuracy: true,
       timeout: 25000,
