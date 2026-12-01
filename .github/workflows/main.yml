@@ -121,6 +121,26 @@ jobs:
         working-directory: mobile/android
         run: bash ./gradlew --no-daemon assembleRelease
 
+      - name: Launch APK in Android emulator and check startup
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            adb logcat -c
+            adb shell monkey -p sn.signalmoi.mobile -c android.intent.category.LAUNCHER 1
+            sleep 25
+            if ! adb shell pidof sn.signalmoi.mobile >/dev/null; then
+              echo "Signal-Moi process exited after launch. Android logcat follows:"
+              adb logcat -d -t 2000
+              exit 1
+            fi
+            echo "Signal-Moi remained running after launch."
+            adb logcat -d -t 300 | grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|signal-moi" || true
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
