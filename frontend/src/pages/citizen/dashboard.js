@@ -289,10 +289,8 @@ export default function CitizenDashboard() {
         <div className="min-h-screen pt-16 flex items-center justify-center">
           <div className="text-center">
             <p className="text-red-500 mb-4">Erreur : Veuillez vous reconnecter</p>
-            <Link href="/login">
-              <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg">
-                Aller à la connexion
-              </button>
+            <Link href="/login" className="inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-white transition hover:bg-indigo-700">
+              Aller à la connexion
             </Link>
           </div>
         </div>
