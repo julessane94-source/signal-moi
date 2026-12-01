@@ -38,29 +38,11 @@ const nextConfig = {
   },
   async headers() {
     return [
-      // Home page: no-cache
       {
-        source: '/',
+        // Laisser Next.js/Vercel appliquer le cache natif des pages statiques
+        // et conserver les réponses privées pour les routes dynamiques.
+        source: '/:path*',
         headers: [
-          {
-            key: 'Cache-Control',
-            value: 'no-cache, no-store, must-revalidate',
-          },
-          {
-            key: 'Permissions-Policy',
-            value: 'geolocation=(self), microphone=(self), camera=(self)',
-          },
-        ],
-      },
-      // Apply no-cache to all non-static, non-api routes (pages rendered by Next)
-      {
-        // negative lookahead to exclude _next and api paths
-        source: '/((?!_next/|api/).*)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'no-cache, no-store, must-revalidate',
-          },
           {
             key: 'Permissions-Policy',
             value: 'geolocation=(self), microphone=(self), camera=(self)',
