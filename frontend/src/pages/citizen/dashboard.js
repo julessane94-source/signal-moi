@@ -327,40 +327,14 @@ export default function CitizenDashboard() {
             </div>
           </section>
 
-          <section className="mb-8">
-            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <section className="mb-7 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm font-bold uppercase tracking-wide text-emerald-700">Signalement simple</p>
-                <h2 className="text-2xl font-black text-slate-950">Choisir un problème</h2>
+                <h2 className="text-lg font-black text-slate-950">Un autre problème à signaler ?</h2>
+                <p className="mt-1 text-sm text-slate-600">Décrivez la situation en quelques mots. Vous pourrez ajouter une photo ou votre position.</p>
               </div>
-              <Link href="/citizen/signalement" className="inline-flex items-center gap-2 text-sm font-bold text-emerald-700 hover:text-emerald-900">
-                Voir tous les types <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-            <div className="dashboard-actions-grid grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {quickActions.map((action) => {
-                const content = (
-                  <div className={`group min-h-36 rounded-2xl border p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-xl ${action.tone}`}>
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/70 text-xl shadow-sm">
-                        {action.icon}
-                      </span>
-                      <ArrowRight className="h-5 w-5 opacity-70 transition group-hover:translate-x-1" />
-                    </div>
-                    <p className="text-lg font-black leading-tight">{action.title}</p>
-                    <p className="mt-1 text-xs font-semibold opacity-80">{action.text}</p>
-                  </div>
-                )
-
-                return <Link key={action.title} href={action.href}>{content}</Link>
-              })}
-              <Link href="/citizen/signalement" className="group min-h-36 rounded-2xl border border-dashed border-emerald-300 bg-emerald-50 p-4 shadow-sm transition hover:-translate-y-1 hover:border-emerald-500 hover:shadow-xl">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-xl shadow-sm">＋</span>
-                  <ArrowRight className="h-5 w-5 text-emerald-700 transition group-hover:translate-x-1" />
-                </div>
-                <p className="text-lg font-black leading-tight text-emerald-950">Autre problème</p>
-                <p className="mt-1 text-xs font-semibold text-emerald-800">Ouvrir le formulaire complet</p>
+              <Link href="/citizen/signalement" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-black text-emerald-900 transition hover:bg-emerald-100">
+                Faire un signalement
               </Link>
             </div>
           </section>
