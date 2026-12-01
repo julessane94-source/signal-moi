@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Head from 'next/head'
@@ -59,8 +59,8 @@ export default function Home() {
 
   const localStats = [
     { label: 'Zone pilote', value: 'Sédhiou' },
-    { label: 'Signalement', value: '24h/24' },
-    { label: 'Preuves', value: 'Photo vidéo' }
+    { label: 'Disponibilité', value: 'À tout moment' },
+    { label: 'Éléments', value: 'Photo & vidéo' }
   ]
 
   const actionCards = [
@@ -166,19 +166,8 @@ export default function Home() {
 
       <main className="home-page min-h-screen overflow-x-hidden bg-slate-50 pt-16">
         <section className="page-hero-animated relative overflow-hidden bg-slate-950 text-white">
-          {slideshowImages.length > 0 && (
-            <Image
-              key={`hero-bg-${slideIndex}`}
-              src={getImageUrl(slideshowImages[slideIndex], { preferApi: true })}
-              alt=""
-              fill
-              sizes="100vw"
-              className="object-cover opacity-75"
-              priority={slideIndex === 0}
-            />
-          )}
-          <div className="absolute inset-0 bg-slate-950/35" />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,6,23,0.88)_0%,rgba(2,6,23,0.58)_48%,rgba(2,6,23,0.22)_100%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,.28),transparent_48%),linear-gradient(125deg,#020617_0%,#0f2928_58%,#064e3b_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,6,23,0.28)_0%,rgba(2,6,23,0.06)_100%)]" />
           <div className="home-container relative py-14 sm:py-16 lg:py-24">
             <div className="grid min-w-0 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)] lg:gap-16">
               <div className="hero-copy-enter min-w-0 max-w-3xl">
@@ -194,11 +183,11 @@ export default function Home() {
                 </p>
 
                 <div className="mt-9 flex max-w-full flex-col gap-3 sm:flex-row sm:flex-wrap">
-                  <Link href={user ? "/citizen/signalement" : "/login"} className="min-w-0">
-                  <Button className="w-full rounded-2xl bg-emerald-400 px-7 py-3 font-bold text-slate-950 shadow-lg shadow-emerald-400/20 hover:bg-emerald-300 transition sm:w-auto" size="md">Faire un signalement</Button>
+                  <Link href={user ? "/citizen/signalement" : "/login"} className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-emerald-400 px-7 py-3 text-center font-bold text-slate-950 shadow-lg shadow-emerald-400/20 transition hover:-translate-y-0.5 hover:bg-emerald-300 sm:w-auto">
+                    Faire un signalement <span aria-hidden="true" className="ml-2">↗</span>
                   </Link>
-                  <Link href="/signalements" className="min-w-0">
-                    <Button className="w-full rounded-2xl border border-white/25 bg-white/10 px-7 py-3 font-semibold text-white hover:bg-white/15 transition sm:w-auto" size="md">Voir les signalements</Button>
+                  <Link href="/signalements" className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-white/25 bg-white/10 px-7 py-3 text-center font-semibold text-white transition hover:bg-white/15 sm:w-auto">
+                    Consulter les signalements
                   </Link>
                 </div>
 
@@ -316,6 +305,11 @@ export default function Home() {
 
         <section className="home-section border-b border-slate-200 bg-white">
           <div className="home-container">
+            <div className="mb-8 max-w-2xl">
+              <p className="home-eyebrow text-emerald-700">Accès à la plateforme</p>
+              <h2 className="home-title mt-3">Un espace adapté à chaque acteur</h2>
+              <p className="home-copy mt-3">Les citoyens contribuent au signalement. Les équipes habilitées assurent le traitement et le suivi depuis leurs espaces sécurisés.</p>
+            </div>
             <div className="card-stagger grid gap-5 md:grid-cols-3">
               {actionCards.map((item, index) => (
                 item.restricted ? (
@@ -340,8 +334,8 @@ export default function Home() {
           <div className="home-container">
             <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
               <div className="min-w-0">
-                <p className="home-eyebrow text-emerald-700">Pourquoi Signal-Moi</p>
-                <h2 className="home-title mt-3">Une plateforme structurée pour agir localement.</h2>
+                <p className="home-eyebrow text-emerald-700">Une démarche collective</p>
+                <h2 className="home-title mt-3">De l’alerte à l’action, dans un même parcours.</h2>
                 <p className="home-copy mt-4">Chaque signalement rassemble les informations utiles: description, localisation, pièces jointes et suivi. Les équipes peuvent alors prioriser sans perdre de temps.</p>
               </div>
               <div className="card-stagger grid min-w-0 gap-4 md:grid-cols-3">
@@ -361,7 +355,7 @@ export default function Home() {
           <div className="home-container">
             <div className="grid min-w-0 gap-8 lg:grid-cols-2">
               <div className="home-panel min-w-0 border-slate-200 p-6 sm:p-8">
-                <p className="home-eyebrow text-slate-500">Parcours citoyen</p>
+                <p className="home-eyebrow text-slate-500">Simple et guidé</p>
                 <h2 className="home-title mt-3 text-2xl">Signaler en moins de quelques minutes</h2>
                 <div className="mt-6 space-y-4">
                   {['Choisir le type d’incident', 'Décrire ce qui se passe', 'Ajouter une photo, vidéo ou un live', 'Confirmer la localisation à Sédhiou', 'Suivre le traitement du dossier'].map((step, index) => (
@@ -389,9 +383,10 @@ export default function Home() {
         {/* Blog */}
         <section className="home-section bg-slate-50">
           <div className="home-container">
-            <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div className="min-w-0">
-                <h2 className="home-title text-2xl">Blog Signal-Moi</h2>
+                <p className="home-eyebrow text-emerald-700">Ressources & actualités</p>
+                <h2 className="home-title mt-2">Le journal de Signal-Moi</h2>
                 <p className="home-copy mt-1 text-sm">Actualités, guides pratiques et témoignages de notre communauté</p>
               </div>
               <div className="flex min-w-0 flex-col gap-2 text-sm text-gray-500 sm:flex-row sm:items-center">
@@ -464,8 +459,8 @@ export default function Home() {
             <p className="mx-auto mb-8 mt-4 max-w-2xl text-base leading-7 text-emerald-50 sm:text-lg">Des milliers de citoyens engagés améliorent déjà leur quartier ensemble.</p>
 
             <div className="flex flex-col gap-4 md:flex-row md:justify-center">
-              <Link href={user ? "/citizen/dashboard" : "/register"} className="min-w-0">
-                <button className="w-full rounded-xl bg-white px-6 py-3 font-semibold text-teal-600 transition hover:bg-gray-100 md:w-auto">{user ? "✓ Aller au dashboard" : "👥 Rejoindre maintenant"}</button>
+              <Link href={user ? "/citizen/dashboard" : "/register"} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-white px-6 py-3 font-semibold text-teal-700 transition hover:bg-emerald-50 md:w-auto">
+                {user ? "Accéder à mon espace" : "Rejoindre Signal-Moi"} <span aria-hidden="true" className="ml-2">→</span>
               </Link>
             </div>
           </div>
