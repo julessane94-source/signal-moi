@@ -268,25 +268,8 @@ export default function PoliceDashboard() {
         chunks.push({ sequence, chunk: data.chunk })
         chunks.sort((a, b) => a.sequence - b.sequence)
 
-        // Reconstruire au plus une fois par seconde evite de saccader le
-        // lecteur tout en conservant un decalage tres court avec le citoyen.
-        if (!livePlaybackBuildTimersRef.current[data.sessionId]) {
-          livePlaybackBuildTimersRef.current[data.sessionId] = setTimeout(() => {
-            livePlaybackBuildTimersRef.current[data.sessionId] = null
-            const orderedChunks = liveVideoChunksRef.current[data.sessionId] || []
-            Promise.all(orderedChunks.map((item) => dataUrlToBlob(item.chunk)))
-              .then((blobs) => {
-                const mimeType = data.mimeType || blobs[0]?.type || 'video/webm'
-                const playbackBlob = new Blob(blobs, { type: mimeType })
-                const playbackUrl = URL.createObjectURL(playbackBlob)
-                setLivePlaybackUrls(prev => {
-                  if (prev[data.sessionId]) URL.revokeObjectURL(prev[data.sessionId])
-                  return { ...prev, [data.sessionId]: playbackUrl }
-                })
-              })
-              .catch((error) => console.warn('Lecture live impossible:', error))
-          }, 650)
-        }
+        // Les fragments MediaRecorder ne constituent pas chacun une vidéo autonome.
+        // On les assemble une seule fois, après réception du signal d'arrêt.
         setLiveRecordings(prev => ({
           ...prev,
           [data.sessionId]: {
@@ -301,7 +284,7 @@ export default function PoliceDashboard() {
         }))
       }
 
-      const handleLiveRecordingStopped = (data) => {
+      const handleLiveRecordingStopped = async (data) => {
         if (!data.sessionId) return
         setLiveRecordings(prev => ({
           ...prev,
@@ -312,6 +295,26 @@ export default function PoliceDashboard() {
             status: 'stopped'
           }
         }))
+
+        // Le citoyen attend la file d'envoi des fragments avant d'émettre l'arrêt.
+        // On peut donc reconstruire un fichier complet et lisible à ce moment.
+        try {
+          const orderedChunks = [...(liveVideoChunksRef.current[data.sessionId] || [])]
+            .sort((a, b) => a.sequence - b.sequence)
+          if (!orderedChunks.length) return
+          const blobs = await Promise.all(orderedChunks.map((item) => dataUrlToBlob(item.chunk)))
+          const mimeType = data.mimeType || blobs.find((blob) => blob.type)?.type || 'video/webm'
+          const playbackBlob = new Blob(blobs, { type: mimeType })
+          if (!playbackBlob.size) return
+          const playbackUrl = URL.createObjectURL(playbackBlob)
+          setLivePlaybackUrls(prev => {
+            if (prev[data.sessionId]) URL.revokeObjectURL(prev[data.sessionId])
+            return { ...prev, [data.sessionId]: playbackUrl }
+          })
+        } catch (error) {
+          console.error('Reconstruction de la vidéo du direct impossible:', error)
+          toast.error('La vidéo reçue ne peut pas encore être assemblée. Réessayez de télécharger les fragments.')
+        }
       }
 
       socket.on('connect', handleConnect)
@@ -679,7 +682,8 @@ export default function PoliceDashboard() {
       document.body.appendChild(a)
       a.click()
       a.remove()
-      URL.revokeObjectURL(url)
+      // Laisser au navigateur le temps de démarrer le téléchargement, notamment sur mobile.
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000)
       toast.success('Video live complete enregistree sur cet ordinateur')
     } catch (error) {
       console.error('Erreur enregistrement video live:', error)
@@ -1591,12 +1595,9 @@ export default function PoliceDashboard() {
                   controls
                   playsInline
                   onLoadedMetadata={(event) => {
-                    const video = event.currentTarget
-                    if (Number.isFinite(video.duration) && video.duration > 1) {
-                      video.currentTime = Math.max(0, video.duration - 1)
-                    }
-                    video.play().catch(() => {})
+                    event.currentTarget.play().catch(() => {})
                   }}
+                  onError={() => toast.error('Lecture impossible sur ce navigateur. Téléchargez la vidéo ou ouvrez-la avec un lecteur compatible WebM.')}
                   className="h-[28rem] w-full bg-black object-contain"
                 />
               ) : activeLive.frame ? (
