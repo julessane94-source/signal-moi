@@ -514,9 +514,9 @@ export default function NewSignalement() {
       description: prev.description || SIMPLE_DESCRIPTIONS[type] || `Je signale: ${label}`
     }))
     setIsTypePickerOpen(false)
+    // Ouvrir le panneau ne doit jamais activer la caméra.
+    // Le citoyen doit appuyer explicitement sur « Filmer maintenant ».
     setShowVideoPrompt(true)
-    // Le direct démarre sans attendre la géolocalisation.
-    startVideoRecording({ type, title })
   }
 
   useEffect(() => {
@@ -1255,9 +1255,16 @@ export default function NewSignalement() {
         </div>
       </div>
       {!showVideoPrompt && ['recording', 'saving', 'saved'].includes(recordingState) && (
-        <button type="button" onClick={() => setShowVideoPrompt(true)} className="fixed bottom-5 right-5 z-40 rounded-full bg-red-600 px-5 py-3 text-sm font-black text-white shadow-xl shadow-red-900/30 transition hover:bg-red-700">
-          {recordingState === 'recording' ? '● Direct en cours · Ouvrir' : recordingState === 'saving' ? 'Sauvegarde vidéo…' : 'Voir la vidéo enregistrée'}
-        </button>
+        <div className="fixed bottom-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col gap-2 sm:flex-row">
+          <button type="button" onClick={() => setShowVideoPrompt(true)} className="rounded-full bg-slate-900 px-5 py-3 text-sm font-black text-white shadow-xl transition hover:bg-slate-700">
+            {recordingState === 'recording' ? '● Direct en cours · Ouvrir' : recordingState === 'saving' ? 'Sauvegarde vidéo…' : 'Voir la vidéo enregistrée'}
+          </button>
+          {recordingState === 'recording' && (
+            <button type="button" onClick={stopVideoRecording} className="rounded-full bg-red-600 px-5 py-3 text-sm font-black text-white shadow-xl transition hover:bg-red-700">
+              ■ Arrêter le direct
+            </button>
+          )}
+        </div>
       )}
       {showVideoPrompt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 px-4 backdrop-blur-sm">
