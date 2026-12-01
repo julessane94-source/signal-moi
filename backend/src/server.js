@@ -13,7 +13,10 @@ const { securityHeaders, authLimiter } = require('./middlewares/security');
 
 // Refuser un démarrage de production incomplet : aucun secret ne doit avoir de repli.
 console.log('🔍 Vérification des variables d\'environnement...');
-const requiredEnvVars = ['DATABASE_URL', 'JWT_SECRET'];
+const requiredEnvVars = ['JWT_SECRET'];
+if (!process.env.SIGNAL_MOI_DATABASE_URL && !process.env.DATABASE_URL) {
+    throw new Error("Variable d'environnement requise absente: SIGNAL_MOI_DATABASE_URL ou DATABASE_URL");
+}
 requiredEnvVars.forEach(varName => {
     if (!process.env[varName]) {
         if (process.env.NODE_ENV === 'production') {
