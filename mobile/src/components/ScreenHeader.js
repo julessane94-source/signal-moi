@@ -1,9 +1,11 @@
 import React from 'react'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet, Text, View } from 'react-native'
 import { COLORS } from '../config/env'
 import AppLogo from './AppLogo'
 
 export default function ScreenHeader({ title, subtitle, right }) {
+  const insets = useSafeAreaInsets()
   return (
     <View style={styles.header}>
       <AppLogo />
@@ -22,8 +24,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 20,
-    paddingTop: 52,
-    paddingBottom: 17,
+    paddingTop: Math.max(insets.top, 8) + 10,
+    paddingBottom: 14,
+    minHeight: 76,
     backgroundColor: '#f7fbfa',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(217, 231, 227, 0.75)'
@@ -33,7 +36,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.ink,
-    fontSize: 23,
+    fontSize: 21,
     fontWeight: '900'
   },
   subtitle: {
