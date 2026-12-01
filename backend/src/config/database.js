@@ -42,11 +42,17 @@ const query = async (sql, params = []) => {
             }
         }
 
-        const results = await originalQuery(sql, {
-            bind: params,
+        // Les blocs PostgreSQL DO $ ... $ ne doivent pas être envoyés
+        // en protocole préparé lorsqu'ils ne contiennent aucun paramètre.
+        // Sinon PostgreSQL interprète le délimiteur $ comme un marqueur bind.
+        const queryOptions = {
             type: queryType,
             raw: true
-        });
+        };
+        if (Array.isArray(params) && params.length > 0) {
+            queryOptions.bind = params;
+        }
+        const results = await originalQuery(sql, queryOptions);
 
         return {
             rows: Array.isArray(results) ? results : (results ? [results] : [])
