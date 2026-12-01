@@ -1,6 +1,7 @@
 import React from 'react'
 import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { COLORS } from '../../config/env'
 import AppLogo from '../../components/AppLogo'
 import PrimaryButton from '../../components/PrimaryButton'
@@ -15,9 +16,10 @@ const roleCards = [
 ]
 
 export default function PublicHomeScreen({ navigation }) {
+  const insets = useSafeAreaInsets()
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <ImageBackground source={heroImage} resizeMode="contain" style={styles.hero} imageStyle={styles.heroImage}>
+      <ImageBackground source={heroImage} resizeMode="cover" style={[styles.hero, { marginTop: Math.max(insets.top, 8) + 8 }]} imageStyle={styles.heroImage}>
         <View style={styles.overlay}>
           <View style={styles.brandRow}>
             <AppLogo size={58} />
@@ -90,7 +92,8 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
     padding: 20,
-    backgroundColor: 'rgba(8, 31, 27, 0.12)'
+    paddingTop: 24,
+    backgroundColor: 'rgba(8, 31, 27, 0.28)'
   },
   brandRow: {
     flexDirection: 'row',
