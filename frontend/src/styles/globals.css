@@ -1078,3 +1078,71 @@ select {
 @media (prefers-reduced-motion: reduce) {
   .home-page .hero-slideshow img, .home-page .home-panel { transition: none; }
 }
+
+
+/* Espaces utilisateurs : densite visuelle harmonisee (desktop et mobile). */
+.dashboard-compact {
+  --dashboard-gutter: clamp(1rem, 2.2vw, 1.75rem);
+  color: #0f172a;
+}
+.dashboard-compact > .max-w-7xl {
+  width: min(100% - (var(--dashboard-gutter) * 2), 80rem);
+  margin-inline: auto;
+}
+.dashboard-compact .rounded-\\[2rem\\] {
+  border-radius: 1.25rem;
+}
+.dashboard-compact .rounded-\\[1.75rem\\],
+.dashboard-compact .rounded-\\[1.5rem\\],
+.dashboard-compact .rounded-3xl {
+  border-radius: 1rem;
+}
+.dashboard-compact .p-8 { padding: 1.25rem; }
+.dashboard-compact .p-6 { padding: 1rem; }
+.dashboard-compact .p-5 { padding: .875rem; }
+.dashboard-compact .p-4 { padding: .75rem; }
+.dashboard-compact .px-6 { padding-inline: 1rem; }
+.dashboard-compact .py-5 { padding-block: .75rem; }
+.dashboard-compact .gap-8 { gap: 1.25rem; }
+.dashboard-compact .gap-7 { gap: 1rem; }
+.dashboard-compact .gap-6 { gap: 1rem; }
+.dashboard-compact .mb-12 { margin-bottom: 2rem; }
+.dashboard-compact .mb-8 { margin-bottom: 1.5rem; }
+.dashboard-compact .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; }
+.dashboard-compact .text-5xl { font-size: 2.25rem; line-height: 1.1; }
+.dashboard-compact .text-4xl { font-size: 1.875rem; line-height: 1.15; }
+.dashboard-compact .text-3xl { font-size: 1.625rem; line-height: 1.2; }
+.dashboard-compact .text-2xl { font-size: 1.25rem; line-height: 1.3; }
+.dashboard-compact .text-xl { font-size: 1.125rem; line-height: 1.35; }
+.dashboard-compact [class~="w-32"],
+.dashboard-compact [class~="h-32"] { width: 4.5rem; height: 4.5rem; }
+.dashboard-compact .police-stats-grid > * { border-radius: 1rem; }
+.dashboard-compact nav[aria-label] a { padding: .75rem 1rem; border-radius: .875rem; }
+.dashboard-compact button,
+.dashboard-compact a[class*="bg-"] { line-height: 1.35; }
+
+@media (min-width: 1024px) {
+  .dashboard-compact .p-8 { padding: 1.5rem; }
+  .dashboard-compact .lg\\:p-8 { padding: 1.5rem; }
+}
+
+@media (max-width: 640px) {
+  .dashboard-compact { padding-top: 5.25rem; padding-bottom: 1.5rem; }
+  .dashboard-compact > .max-w-7xl {
+    width: calc(100% - 1.25rem);
+  }
+  .dashboard-compact .text-5xl { font-size: 1.75rem; }
+  .dashboard-compact .text-4xl { font-size: 1.5rem; }
+  .dashboard-compact .text-3xl { font-size: 1.375rem; }
+  .dashboard-compact .text-2xl { font-size: 1.125rem; }
+  .dashboard-compact .p-8,
+  .dashboard-compact .lg\\:p-8 { padding: 1rem; }
+  .dashboard-compact .p-6 { padding: .875rem; }
+  .dashboard-compact .p-5 { padding: .75rem; }
+  .dashboard-compact .gap-6,
+  .dashboard-compact .gap-7,
+  .dashboard-compact .gap-8 { gap: .75rem; }
+  .dashboard-compact .mb-8 { margin-bottom: 1.125rem; }
+  .dashboard-compact .mb-12 { margin-bottom: 1.5rem; }
+  .dashboard-compact .rounded-\\[2rem\\] { border-radius: 1rem; }
+}
