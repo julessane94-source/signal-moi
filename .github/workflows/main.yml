@@ -131,7 +131,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            adb install -r app/build/outputs/apk/release/app-release.apk
+            adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
             adb logcat -c
             adb shell monkey -p sn.signalmoi.mobile -c android.intent.category.LAUNCHER 1
             sleep 25
