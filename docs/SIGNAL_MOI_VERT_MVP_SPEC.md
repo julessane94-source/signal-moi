@@ -1,0 +1,209 @@
+# Signal-Moi Vert — spécification fonctionnelle et technique du MVP
+
+> Statut : document de cadrage à valider avant tout développement fonctionnel ou déploiement.  
+> Projet suivi dans [l’issue #27](https://github.com/julessane94-source/signal-moi/issues/27).
+
+## 1. Vision
+
+Faire évoluer Signal-Moi en une plateforme commune organisée autour de trois dimensions complémentaires, sans créer trois applications indépendantes :
+
+1. **Signal-Moi Citoyen** : signalements citoyens, dialogue local et suivi des préoccupations.
+2. **Signal-Moi Vert** : veille environnementale communautaire, alertes vérifiées et suivi des actions de terrain.
+3. **Observatoire territorial** : indicateurs, cartographie et rapports d’aide à la décision pour les acteurs autorisés.
+
+Le MVP porte d’abord sur Signal-Moi Vert. Les deux autres dimensions continuent de fonctionner sur leur socle actuel.
+
+## 2. Principes non négociables
+
+- Préserver les parcours existants de signalement citoyen, le direct vidéo, le GPS, les preuves et le traitement par les services compétents.
+- Ajouter les fonctions environnementales de manière additive et isolée ; aucune suppression ou refonte du parcours citoyen dans ce chantier.
+- Ne pas présenter Signal-Moi comme un service officiel d’urgence ou comme une garantie d’intervention. Les numéros et procédures officielles restent prioritaires et visibles.
+- Prévoir une utilisation avec connexion faible ou intermittente.
+- Limiter l’accès aux données personnelles, aux coordonnées précises et aux preuves selon les rôles.
+- Faire vérifier les alertes par une personne habilitée avant leur diffusion institutionnelle ou leur qualification comme incident confirmé.
+- Ne jamais exposer publiquement l’identité d’un déclarant ou les coordonnées sensibles d’une zone.
+
+## 3. Périmètre fonctionnel du MVP
+
+### 3.1 Déclaration environnementale
+
+Un utilisateur autorisé peut créer une alerte avec :
+
+- catégorie et sous-catégorie ;
+- description factuelle ;
+- date et heure de constat ;
+- commune/localité, position GPS et précision disponible ;
+- photos ou autres preuves autorisées ;
+- niveau de priorité indicatif, non assimilé à une décision officielle ;
+- état de synchronisation et identifiant de suivi.
+
+Catégories initiales proposées, à confirmer avec les acteurs locaux pendant le diagnostic :
+
+- feux de brousse et fumées ;
+- déboisement et dégradation des terres ;
+- déchets et pollution ;
+- eau et ressources naturelles ;
+- biodiversité et atteintes aux habitats ;
+- reboisement et restauration ;
+- résilience climatique et autres observations environnementales.
+
+### 3.2 Circuit de traitement
+
+États proposés :
+
+1. **Brouillon** : déclaration locale non envoyée.
+2. **En attente de synchronisation** : enregistrée sur l’appareil, transfert non confirmé.
+3. **Reçue** : enregistrée par le serveur.
+4. **À vérifier** : en attente de contrôle par un relais habilité.
+5. **Vérifiée** ou **non confirmée** : résultat du contrôle documenté.
+6. **Transmise** : adressée au service ou partenaire compétent.
+7. **En cours de traitement** : action signalée par le service/partenaire.
+8. **Résolue** ou **clôturée sans suite** : motif et éléments de clôture enregistrés.
+
+Chaque transition doit conserver l’auteur habilité, la date, le commentaire et, si nécessaire, une preuve. Les rôles autorisés à effectuer chaque transition seront définis dans la matrice d’accès.
+
+### 3.3 Relais locaux et Ambassadeurs verts
+
+Fonctions du premier périmètre :
+
+- consulter les alertes de leur zone d’affectation ;
+- vérifier les informations et demander un complément ;
+- consigner les constats de terrain ;
+- transmettre aux services/partenaires préalablement identifiés ;
+- enregistrer les campagnes de sensibilisation et activités communautaires.
+
+Pour le suivi des plantations, enregistrer au minimum : site, date, espèce, quantité plantée, responsable, méthode de comptage et dates de suivi. Les suivis distinguent plants vivants, morts, non retrouvés et non contrôlés. Un taux de survie ne doit être calculé que si le dénominateur et la méthode de contrôle sont connus.
+
+### 3.4 Observatoire territorial — première version
+
+Tableau de bord réservé aux rôles autorisés, comprenant :
+
+- volumes d’alertes par catégorie, période et commune ;
+- états des alertes et évolution dans le temps ;
+- délais entre déclaration, vérification, transmission et clôture ;
+- activités des Ambassadeurs verts ;
+- résultats des campagnes et suivis de plantations ;
+- export de rapports périodiques avec date d’extraction, périmètre, définitions et limites des données.
+
+La carte publique, si elle est envisagée ultérieurement, devra agréger ou flouter les positions sensibles. Les coordonnées précises restent réservées aux personnes habilitées.
+
+## 4. Rôles et permissions à formaliser
+
+| Rôle proposé | Accès minimal |
+|---|---|
+| Citoyen / déclarant | Créer ses alertes, consulter leur état et les réponses qui lui sont destinées |
+| Ambassadeur vert | Déclarer des observations et consulter les dossiers de sa zone |
+| Relais vérificateur | Vérifier, demander des compléments et documenter les constats |
+| Service/partenaire destinataire | Consulter les dossiers qui lui sont transmis et renseigner les actions |
+| Coordinateur territorial | Suivre les alertes et activités de son périmètre |
+| Administrateur plateforme | Gérer les rôles, catégories, paramètres et accès |
+| Observateur autorisé | Consulter les tableaux de bord et rapports agrégés |
+
+Cette matrice est une proposition : elle doit être adaptée aux institutions réellement engagées. Le rôle administrateur technique ne donne pas automatiquement accès à toutes les preuves personnelles sans nécessité opérationnelle et journalisation.
+
+## 5. Fonctionnement en connectivité faible
+
+- Enregistrer les formulaires non envoyés dans une file locale persistante.
+- Afficher explicitement les états « enregistré sur cet appareil », « en attente », « envoyé » et « échec ».
+- Reprendre les envois lorsque le réseau revient, sans créer de doublons.
+- Utiliser un identifiant client unique/idempotent pour chaque déclaration et chaque pièce jointe.
+- Compresser les images avant transfert, sans dégrader les éléments nécessaires à la vérification ; conserver l’original si les règles de preuve l’exigent.
+- Permettre de consulter les informations déjà synchronisées et les brouillons locaux.
+- Ne jamais afficher « transmis » ou « reçu par le service » avant confirmation réelle du serveur ou du destinataire.
+
+Les contraintes de stockage local, de chiffrement et de durée de conservation devront être vérifiées selon les capacités réelles des applications web et mobile.
+
+## 6. Architecture cible et stratégie d’intégration
+
+Le README du dépôt décrit actuellement un backend Node.js/Express avec Sequelize et PostgreSQL, un frontend Next.js/React, une application Expo/React Native et des migrations SQL. Le MVP doit réutiliser ce socle.
+
+Approche recommandée :
+
+- isoler les fonctions Vert dans un module métier et des routes/API dédiées ;
+- réutiliser l’authentification et les mécanismes de pièces jointes seulement après audit de leur comportement et de leurs permissions ;
+- ajouter des tables/migrations versionnées, sans réinitialiser ni écraser les données existantes ;
+- garder des contrats API explicites et documentés ;
+- intégrer les écrans Vert dans la navigation existante sans modifier le parcours citoyen ;
+- préparer les tableaux de bord à partir de données validées et historisées.
+
+**Avant toute migration**, l’équipe doit inspecter les modèles Sequelize, routes, middleware d’autorisation, système de fichiers/preuves, synchronisation mobile, migrations déjà appliquées et stratégie de sauvegarde. Les noms de tables et modèles ne sont volontairement pas présumés dans ce document.
+
+## 7. Données, sécurité et gouvernance
+
+Avant le pilote, documenter :
+
+- responsable du traitement et finalités ;
+- base juridique/consentement selon les cas et information des personnes ;
+- données strictement nécessaires ;
+- règles d’accès par rôle et territoire ;
+- journalisation des consultations et changements sensibles ;
+- durée de conservation et procédure de suppression/archivage ;
+- sauvegarde, restauration et gestion des incidents ;
+- procédure de correction d’une alerte erronée ;
+- protocole de partage avec autorités et partenaires ;
+- protection des personnes qui signalent des faits sensibles.
+
+Les photos peuvent contenir des visages, plaques, coordonnées ou métadonnées : prévoir contrôle d’accès, règles de publication et suppression des métadonnées non nécessaires. Les alertes publiques ne doivent pas révéler des personnes exposées à un risque.
+
+## 8. Phasage proposé
+
+### Phase 0 — Diagnostic participatif (6 semaines)
+
+- cartographier les acteurs, services compétents et circuits d’alerte ;
+- conduire des consultations communautaires ;
+- recenser les risques environnementaux et les zones sensibles ;
+- définir les catégories et niveaux de priorité locaux ;
+- sélectionner les trois communes pilotes à partir de critères transparents et des résultats du diagnostic ;
+- confirmer les relais, Ambassadeurs verts et partenaires ;
+- valider les indicateurs, règles de données et protocoles d’escalade.
+
+Les trois communes ne sont donc pas choisies à l’avance dans le code ou le présent document.
+
+### Phase 1 — MVP Signal-Moi Vert
+
+- matrice des rôles et périmètres ;
+- création et suivi d’alertes ;
+- vérification et transmission ;
+- pièces jointes et historique ;
+- file hors-ligne / reprise de synchronisation ;
+- notifications non sensibles ;
+- formation initiale et accompagnement des relais.
+
+### Phase 2 — Observatoire et évaluation
+
+- tableaux de bord et rapports agrégés ;
+- cartographie à accès contrôlé ;
+- mesure des délais et des résultats ;
+- évaluation de la qualité des données et de l’adoption ;
+- corrections avant toute extension territoriale.
+
+Horizon indicatif global : 24 mois, à confirmer selon financement, disponibilité des partenaires et résultats du diagnostic.
+
+## 9. Critères d’acceptation du MVP
+
+Le MVP ne sera considéré comme prêt au pilote que si :
+
+1. un citoyen peut créer une alerte environnementale sans perdre l’accès au parcours de signalement citoyen existant ;
+2. une alerte hors-ligne est conservée, puis synchronisée une seule fois après retour du réseau ;
+3. chaque état et chaque action sont horodatés et attribués à un rôle autorisé ;
+4. un relais peut vérifier ou marquer une alerte non confirmée avec justification ;
+5. une transmission n’est marquée comme effectuée qu’après confirmation ;
+6. un destinataire autorisé peut consigner une action et joindre un compte rendu ;
+7. un utilisateur non autorisé ne peut pas consulter les preuves ou positions précises ;
+8. le tableau de bord calcule les indicateurs à partir des événements réellement enregistrés ;
+9. les tests de non-régression confirment que signalements citoyens, GPS, direct vidéo, preuves et flux Police continuent de fonctionner ;
+10. les sauvegardes et la procédure de restauration sont vérifiées avant toute migration de production.
+
+## 10. Décisions à prendre après le diagnostic
+
+- liste définitive des catégories environnementales ;
+- institutions et services destinataires, avec leurs points focaux ;
+- critères de sélection des trois communes ;
+- personnes habilitées à vérifier et à clôturer ;
+- indicateurs prioritaires de l’Observatoire ;
+- règles de conservation, consentement et publication des données ;
+- modalités de gestion des alertes urgentes et renvoi vers les procédures officielles.
+
+## 11. Prochaine étape technique
+
+Réaliser un audit ciblé du dépôt et produire une matrice « existant / réutilisable / à créer » pour les modèles, routes, permissions, pièces jointes, synchronisation mobile et tests. Aucun changement de base de production, déploiement ou remplacement d’un parcours existant ne doit être entrepris avant validation de cette matrice et des tests de non-régression.
