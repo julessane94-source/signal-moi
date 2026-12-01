@@ -42,6 +42,7 @@ const lawEnforcementRoutes = require('./routes/law-enforcement.routes');
 const statisticsRoutes = require('./routes/statistics');
 const postsRoutes = require('./routes/posts.routes');
 const accountRoutes = require('./routes/account');
+const environmentalRoutes = require('./routes/environmental.routes');
 
 const app = express();
 // Render termine TLS et transmet l'IP client via un seul proxy de confiance.
@@ -117,6 +118,7 @@ app.use('/api/collaborator', collaboratorRoutes); // Dashboard collaborateur (ON
 app.use('/api/law-enforcement', lawEnforcementRoutes); // Dashboard police/gendarmerie
 app.use('/api/statistics', statisticsRoutes); // Statistiques pour admin et collaborateur
 app.use('/api/posts', postsRoutes); // Blog posts
+app.use('/api/environmental', environmentalRoutes.router); // Registre Signal-Moi Vert, indépendant du circuit Police
 
 // Debug routes (dev only)
 if (process.env.NODE_ENV === 'development') {
