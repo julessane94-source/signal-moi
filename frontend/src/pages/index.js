@@ -5,7 +5,6 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useAuth } from '../context/AuthContext'
 import { API_BASE } from '../config/api'
-import { Button } from '../components/ui'
 import BlogCard from '../components/BlogCard'
 import Chatbot from '../components/Chatbot'
 
@@ -419,9 +418,7 @@ export default function Home() {
             <div className="mt-8 text-center">
               <p className="text-sm text-gray-600">Recevez nos Actualités — Abonnez-vous à notre newsletter pour rester informé des dernières actualités et guides</p>
               <div className="mt-4 flex justify-center">
-                <Link href="/newsletter">
-                  <Button size="md" className="bg-emerald-600 text-white px-6 py-2 rounded-full font-semibold hover:bg-emerald-700">S'abonner</Button>
-                </Link>
+                <Link href="/newsletter" className="inline-flex min-h-11 items-center justify-center rounded-full bg-emerald-600 px-6 py-2 font-semibold text-white transition hover:bg-emerald-700">S'abonner</Link>
               </div>
             </div>
           </div>
