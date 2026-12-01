@@ -314,24 +314,16 @@ export default function CitizenDashboard() {
             </div>
           </motion.div>
 
-          <section className="mb-6 rounded-[1.75rem] border border-orange-200 bg-gradient-to-r from-orange-50 via-white to-red-50 p-5 shadow-sm sm:p-6">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <section className="mb-6 rounded-3xl border border-red-200 bg-gradient-to-r from-red-50 via-white to-orange-50 p-5 shadow-sm">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div className="flex items-center gap-2 text-orange-700">
-                  <ExclamationTriangle className="h-5 w-5" />
-                  <p className="text-xs font-black uppercase tracking-[0.16em]">Besoin d’aide immédiate</p>
-                </div>
-                <h2 className="mt-2 text-2xl font-black text-slate-950">Alerte urgente</h2>
-                <p className="mt-1 text-sm leading-6 text-slate-600">Ouvre le direct vidéo avec votre position.</p>
+                <p className="text-xs font-black uppercase tracking-wider text-red-700">Besoin d’aide immédiate ?</p>
+                <h2 className="mt-1 text-xl font-black text-slate-950">Transmettre une situation en direct</h2>
+                <p className="mt-1 text-sm text-slate-600">La police peut suivre le direct et recevoir le signalement associé.</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Link href="/citizen/signalement?type=violence">
-                  <span className="flex min-h-14 items-center justify-center rounded-2xl bg-red-600 px-5 py-3 text-center text-sm font-black text-white shadow-lg shadow-red-600/20 transition hover:-translate-y-0.5 hover:bg-red-700">Je suis en danger</span>
-                </Link>
-                <Link href="/citizen/signalement?type=accident">
-                  <span className="flex min-h-14 items-center justify-center rounded-2xl bg-orange-500 px-5 py-3 text-center text-sm font-black text-white shadow-lg shadow-orange-500/20 transition hover:-translate-y-0.5 hover:bg-orange-600">Accident ou blessure</span>
-                </Link>
-              </div>
+              <Link href="/citizen/signalement?direct=1" className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-red-600 px-7 py-4 text-base font-black text-white shadow-lg shadow-red-600/20 transition hover:bg-red-700">
+                Faire un direct
+              </Link>
             </div>
           </section>
 
