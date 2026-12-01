@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { useState, useEffect } from 'react'
-import { API_BASE } from '../../config/api'
+import { fetchSiteConfig } from '../../config/siteConfig'
 import {
   EnvelopeIcon as Envelope,
   PhoneIcon as Phone,
@@ -106,9 +106,8 @@ export default function Footer() {
 
   const fetchConfig = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/auth/site-config`)
-      if (res.ok) {
-        const data = await res.json()
+      const data = await fetchSiteConfig()
+      if (data) {
         setContactInfo(prev => ({
           ...prev,
           contactEmail: data.contactEmail || prev.contactEmail,
