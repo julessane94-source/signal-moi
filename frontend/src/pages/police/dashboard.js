@@ -1164,9 +1164,9 @@ export default function PoliceDashboard() {
                       <div className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">
                         <p className="font-semibold">Localisation</p>
                         <p>{live.localisation || 'Localisation en cours de recuperation...'}</p>
-                        {live.latitude && live.longitude && (
+                        {live.latitude !== null && live.latitude !== undefined && live.longitude !== null && live.longitude !== undefined && Number.isFinite(Number(live.latitude)) && Number.isFinite(Number(live.longitude)) && (
                           <p className="mt-1 text-xs text-indigo-700">
-                            GPS: {parseFloat(live.latitude).toFixed(5)}, {parseFloat(live.longitude).toFixed(5)}
+                            GPS: {Number(live.latitude).toFixed(5)}, {Number(live.longitude).toFixed(5)}
                           </p>
                         )}
                         <p className="mt-2 text-xs font-semibold text-indigo-700">
@@ -1181,13 +1181,15 @@ export default function PoliceDashboard() {
                           variant="secondary"
                           icon={MapPin}
                           onClick={() => {
-                            if (live.latitude && live.longitude) {
-                              window.open(`https://www.google.com/maps/?q=${live.latitude},${live.longitude}`, '_blank')
-                            } else if (live.localisation) {
-                              window.open(`https://www.google.com/maps/search/${encodeURIComponent(live.localisation)}`, '_blank')
+                            const hasCoordinates = live.latitude !== null && live.latitude !== undefined && live.longitude !== null && live.longitude !== undefined && Number.isFinite(Number(live.latitude)) && Number.isFinite(Number(live.longitude))
+                            const query = hasCoordinates ? String(Number(live.latitude)) + ',' + String(Number(live.longitude)) : String(live.localisation || '').trim()
+                            if (!query) {
+                              toast.info('La position du citoyen n’a pas encore été reçue. Demandez-lui de réessayer le GPS ou de placer le point sur la carte.')
+                              return
                             }
+                            window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query), '_blank', 'noopener,noreferrer')
                           }}
-                          disabled={!live.latitude && !live.longitude && !live.localisation}
+                          disabled={!(live.latitude !== null && live.latitude !== undefined && live.longitude !== null && live.longitude !== undefined && Number.isFinite(Number(live.latitude)) && Number.isFinite(Number(live.longitude))) && !String(live.localisation || '').trim()}
                         >
                           Localiser
                         </Button>
