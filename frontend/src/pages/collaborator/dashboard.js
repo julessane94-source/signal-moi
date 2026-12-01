@@ -278,7 +278,7 @@ export default function CollaboratorDashboard() {
         <title>Espace Collaborateur - Signal-Moi</title>
       </Head>
       
-      <div className="min-h-screen bg-slate-50 pt-24 pb-16">
+      <div className="dashboard-compact min-h-screen bg-slate-50 pt-16 pb-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* === HEADER AVEC SALUTATION === */}
