@@ -8,9 +8,23 @@ export default function FirstUseLocationPrompt() {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    if (window.localStorage.getItem(PROMPT_KEY)) return
-    const timer = window.setTimeout(() => setVisible(true), 1100)
-    return () => window.clearTimeout(timer)
+    let active = true
+    const showPrompt = () => {
+      if (active && !window.localStorage.getItem(PROMPT_KEY)) setVisible(true)
+    }
+    // Respect a previously accepted permission; otherwise ask once after the page settles.
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({ name: 'geolocation' }).then((permission) => {
+        if (!active) return
+        if (permission.state === 'granted') window.localStorage.setItem(PROMPT_KEY, '1')
+        else if (permission.state === 'denied') showPrompt()
+        else window.setTimeout(showPrompt, 1100)
+      }).catch(() => window.setTimeout(showPrompt, 1100))
+    } else {
+      const timer = window.setTimeout(showPrompt, 1100)
+      return () => { active = false; window.clearTimeout(timer) }
+    }
+    return () => { active = false }
   }, [])
 
   const dismiss = () => {
@@ -45,7 +59,7 @@ export default function FirstUseLocationPrompt() {
       (error) => {
         setLoading(false)
         if (error.code === 1) {
-          setMessage('Autorisation refusée. Vous pouvez l’activer plus tard dans les paramètres du navigateur. La plateforme reste utilisable sans GPS.')
+          setMessage('Autorisation refusée. Sur Android, ouvrez les informations du site dans le navigateur, puis Autorisations > Position > Autoriser. Revenez ensuite ici et réessayez. La plateforme reste utilisable sans GPS.')
         } else if (error.code === 3) {
           setMessage('La recherche GPS a pris trop de temps. Réessayez dans un endroit dégagé ou choisissez le lieu sur la carte.')
         } else {
