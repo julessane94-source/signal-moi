@@ -55,6 +55,9 @@ export default function SignalementDetail() {
   const [signedPetitionIds, setSignedPetitionIds] = useState([])
   const [currentUser, setCurrentUser] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [evidenceFiles, setEvidenceFiles] = useState([])
+  const [uploadingEvidence, setUploadingEvidence] = useState(false)
+  const [evidenceMessage, setEvidenceMessage] = useState('')
 
   useEffect(() => {
     if (!id) return
@@ -201,6 +204,45 @@ export default function SignalementDetail() {
       alert('Impossible de supprimer le signalement : ' + (e.message || 'Erreur'))
     } finally {
       setDeleting(false)
+    }
+  }
+
+  const handleAddEvidence = async (event) => {
+    event.preventDefault()
+    setEvidenceMessage('')
+    if (!evidenceFiles.length) {
+      setEvidenceMessage('Sélectionnez au moins un fichier avant de continuer.')
+      return
+    }
+    if (evidenceFiles.length > 5) {
+      setEvidenceMessage('Vous pouvez ajouter cinq fichiers au maximum par envoi.')
+      return
+    }
+
+    const token = localStorage.getItem('token')
+    if (!token) {
+      setEvidenceMessage('Votre session a expiré. Reconnectez-vous pour ajouter une preuve.')
+      return
+    }
+
+    setUploadingEvidence(true)
+    try {
+      const formData = new FormData()
+      evidenceFiles.forEach((file) => formData.append('fichiers', file))
+      const response = await fetch(`${API_BASE}/api/signalements/${signal.id}/fichiers`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error || 'Échec de l’ajout des preuves.')
+      setEvidenceFiles([])
+      setEvidenceMessage('Preuves ajoutées au dossier avec succès.')
+      await fetchSignal()
+    } catch (error) {
+      setEvidenceMessage(error.message || 'Impossible d’ajouter les preuves.')
+    } finally {
+      setUploadingEvidence(false)
     }
   }
 
@@ -420,6 +462,33 @@ export default function SignalementDetail() {
                   })}
                 </div>
               </div>
+            )}
+
+            {currentUser && signal.user && String(currentUser.id) === String(signal.user.id) && (
+              <section className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                <h3 className="font-bold text-emerald-950">Ajouter une preuve à ce dossier</h3>
+                <p className="mt-1 text-sm text-emerald-900">Vous pouvez joindre des photos, vidéos ou fichiers audio après l’envoi initial. Cinq fichiers maximum par envoi.</p>
+                <form onSubmit={handleAddEvidence} className="mt-4 space-y-3">
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.rtf,.txt,.csv"
+                    onChange={(event) => setEvidenceFiles(Array.from(event.target.files || []))}
+                    className="block w-full rounded-xl border border-emerald-200 bg-white p-3 text-sm"
+                  />
+                  {evidenceFiles.length > 0 && (
+                    <p className="text-sm font-semibold text-emerald-900">{evidenceFiles.length} fichier(s) sélectionné(s)</p>
+                  )}
+                  {evidenceMessage && <p role="status" className="text-sm font-semibold text-emerald-900">{evidenceMessage}</p>}
+                  <button
+                    type="submit"
+                    disabled={uploadingEvidence || evidenceFiles.length === 0}
+                    className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {uploadingEvidence ? 'Ajout en cours…' : 'Ajouter les preuves'}
+                  </button>
+                </form>
+              </section>
             )}
 
             <div className="flex gap-3 mt-4 mb-4">

@@ -327,6 +327,79 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
     }
 });
 
+
+/**
+ * Ajouter des preuves à un dossier déjà créé.
+ * Seul le citoyen propriétaire du dossier peut joindre de nouveaux fichiers.
+ */
+router.post('/:id/fichiers', authMiddleware, uploadLimiter, ...uploadMultiple('fichiers', 5), validateUploadedMedia, async (req, res) => {
+    const { id } = req.params;
+    const files = Array.isArray(req.files) ? req.files : [];
+    if (!files.length) {
+        return res.status(400).json({ error: 'Sélectionnez au moins une photo, vidéo ou un fichier audio.' });
+    }
+
+    try {
+        const reportResult = await db.query(
+            'SELECT id, user_id FROM signal_moi.signalements WHERE id = $1 LIMIT 1',
+            [id]
+        );
+        const report = reportResult.rows[0];
+        if (!report) {
+            for (const file of files) if (file.path) await fs.promises.unlink(file.path).catch(() => {});
+            return res.status(404).json({ error: 'Signalement introuvable.' });
+        }
+
+        if (String(report.user_id) !== String(req.user.id)) {
+            for (const file of files) if (file.path) await fs.promises.unlink(file.path).catch(() => {});
+            return res.status(403).json({ error: 'Vous ne pouvez ajouter des preuves qu’à vos propres signalements.' });
+        }
+
+        await db.query('BEGIN');
+        const savedFiles = [];
+        for (const file of files) {
+            if (!file.path) {
+                throw new Error('Le stockage de ce fichier n’a pas fourni de chemin local exploitable.');
+            }
+            const fileData = await fs.promises.readFile(file.path);
+            const fileType = String(file.mimetype || '').startsWith('image/')
+                ? 'image'
+                : String(file.mimetype || '').startsWith('video/')
+                    ? 'video'
+                    : String(file.mimetype || '').startsWith('audio/')
+                        ? 'audio'
+                        : 'document';
+            const fileId = uuidv4();
+            let chemin = String(file.path || `uploads/signalements/${file.filename}`).replace(/\\/g, '/');
+            if (chemin.startsWith('/')) chemin = chemin.substring(1);
+            if (!chemin.startsWith('uploads/')) chemin = `uploads/signalements/${file.filename}`;
+
+            const inserted = await db.query(
+                `INSERT INTO signal_moi.fichiers
+                    (id, signalement_id, nom_fichier, chemin, type, taille, mime_type, description, is_verified, uploaded_by, file_data, created_at, updated_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, false, $8, $9, NOW(), NOW())
+                 RETURNING id, signalement_id, nom_fichier, chemin, type, taille, mime_type, description, created_at`,
+                [fileId, id, file.originalname, chemin, fileType, file.size || 0, file.mimetype, req.user.id, fileData]
+            );
+            savedFiles.push(mapFileRecord(inserted.rows[0]));
+        }
+
+        await db.query('COMMIT');
+        if (global.io) {
+            global.io.to(`user_${req.user.id}`).emit('signalement_evidence_added', { signalementId: id, files: savedFiles });
+            global.io.to('admin_room').emit('signalement_evidence_added', { signalementId: id, files: savedFiles });
+            global.io.to('commissariat_room').emit('signalement_evidence_added', { signalementId: id, files: savedFiles });
+        }
+        for (const file of files) if (file.path) await fs.promises.unlink(file.path).catch(() => {});
+        return res.status(201).json({ success: true, fichiers: savedFiles });
+    } catch (err) {
+        await db.query('ROLLBACK').catch(() => {});
+        for (const file of files) if (file.path) await fs.promises.unlink(file.path).catch(() => {});
+        console.error('[POST /:id/fichiers] Erreur ajout de preuve:', err);
+        return res.status(500).json({ error: 'Impossible d’ajouter les preuves à ce dossier.' });
+    }
+});
+
 // GET un fichier de signalement par id
 router.get('/fichiers/:id', authMiddleware, async (req, res) => {
     const { id } = req.params;
