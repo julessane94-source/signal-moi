@@ -1177,7 +1177,7 @@ export default function PoliceDashboard() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.1 }}
-            className="police-stats-grid grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4 mb-8"
+            className="dashboard-metrics-grid police-stats-grid grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4 mb-8"
           >
             <StatBox
               title="Total signalements"
