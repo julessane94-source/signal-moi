@@ -37,46 +37,41 @@ router.post('/reports', protect, async (req, res) => {
   const validation = validateReport(req.body);
   if (validation.error) return res.status(400).json({ success: false, error: validation.error });
   const report = validation.value;
-  const client = await db.connect();
   try {
-    await client.query('BEGIN');
-    let result = await client.query(
-      \`INSERT INTO signal_moi.environmental_reports
-        (created_by, client_request_id, title, description, category, commune, locality, latitude, longitude)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       ON CONFLICT (created_by, client_request_id) DO NOTHING
-       RETURNING *\`,
+    // Une seule instruction SQL atomique : évite les doublons si le mobile
+    // renvoie la même requête après une réponse réseau perdue.
+    const result = await db.query(
+      `WITH inserted AS (
+         INSERT INTO signal_moi.environmental_reports
+           (created_by, client_request_id, title, description, category, commune, locality, latitude, longitude)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+         ON CONFLICT (created_by, client_request_id) DO NOTHING
+         RETURNING *
+       ), chosen AS (
+         SELECT * FROM inserted
+         UNION ALL
+         SELECT existing.* FROM signal_moi.environmental_reports existing
+         WHERE existing.created_by = $1 AND existing.client_request_id = $2
+           AND $2 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM inserted)
+       ), logged AS (
+         INSERT INTO signal_moi.environmental_report_events
+           (report_id, actor_id, previous_status, new_status, comment)
+         SELECT id, $1, NULL, 'nouveau', 'Alerte environnementale créée' FROM inserted
+         RETURNING id
+       )
+       SELECT chosen.*, EXISTS (SELECT 1 FROM inserted) AS created
+       FROM chosen LIMIT 1`,
       [req.user.id, report.clientRequestId, report.title, report.description, report.category,
        report.commune, report.locality, report.latitude, report.longitude]
     );
-    const created = result.rows.length > 0;
-    if (!created && report.clientRequestId) {
-      result = await client.query(
-        'SELECT * FROM signal_moi.environmental_reports WHERE created_by = $1 AND client_request_id = $2',
-        [req.user.id, report.clientRequestId]
-      );
-    }
     const saved = result.rows[0];
-    if (!saved) throw new Error('Impossible de récupérer l’alerte environnementale.');
-    if (created) {
-      await client.query(
-        \`INSERT INTO signal_moi.environmental_report_events
-          (report_id, actor_id, previous_status, new_status, comment)
-         VALUES ($1,$2,NULL,'nouveau','Alerte environnementale créée')\`,
-        [saved.id, req.user.id]
-      );
-    }
-    await client.query('COMMIT');
-    return res.status(created ? 201 : 200).json({ success: true, created, report: saved });
+    if (!saved) return res.status(500).json({ success: false, error: 'Enregistrement environnemental impossible.' });
+    return res.status(saved.created ? 201 : 200).json({ success: true, created: saved.created, report: saved });
   } catch (error) {
-    await client.query('ROLLBACK');
     console.error('[ENVIRONMENTAL CREATE] ', error.message);
     return res.status(500).json({ success: false, error: 'Enregistrement environnemental indisponible.' });
-  } finally {
-    client.release();
   }
 });
-
 router.get('/reports', protect, async (req, res) => {
   try {
     const values = [];
@@ -118,39 +113,34 @@ router.patch('/reports/:id/status', protect, async (req, res) => {
   const status = cleanText(req.body.status, 32);
   const comment = cleanText(req.body.comment, 1000) || null;
   if (!STATUSES.has(status)) return res.status(400).json({ success: false, error: 'Statut environnemental invalide.' });
-  const client = await db.connect();
   try {
-    await client.query('BEGIN');
-    const current = await client.query(
-      'SELECT id, status FROM signal_moi.environmental_reports WHERE id = $1 FOR UPDATE',
-      [req.params.id]
+    // Mise à jour et journalisation dans une même instruction atomique.
+    const result = await db.query(
+      `WITH previous AS (
+         SELECT id, status FROM signal_moi.environmental_reports
+         WHERE id = $1 FOR UPDATE
+       ), changed AS (
+         UPDATE signal_moi.environmental_reports report
+         SET status = $2, updated_at = NOW()
+         FROM previous
+         WHERE report.id = previous.id
+         RETURNING report.*, previous.status AS previous_status
+       ), logged AS (
+         INSERT INTO signal_moi.environmental_report_events
+           (report_id, actor_id, previous_status, new_status, comment)
+         SELECT id, $3, previous_status, status, $4 FROM changed
+         RETURNING id
+       )
+       SELECT changed.* FROM changed`,
+      [req.params.id, status, req.user.id, comment]
     );
-    if (!current.rows[0]) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ success: false, error: 'Alerte environnementale introuvable.' });
-    }
-    const previousStatus = current.rows[0].status;
-    const updated = await client.query(
-      'UPDATE signal_moi.environmental_reports SET status = $2, updated_at = NOW() WHERE id = $1 RETURNING *',
-      [req.params.id, status]
-    );
-    await client.query(
-      \`INSERT INTO signal_moi.environmental_report_events
-        (report_id, actor_id, previous_status, new_status, comment)
-       VALUES ($1,$2,$3,$4,$5)\`,
-      [req.params.id, req.user.id, previousStatus, status, comment]
-    );
-    await client.query('COMMIT');
-    return res.json({ success: true, report: updated.rows[0] });
+    if (!result.rows[0]) return res.status(404).json({ success: false, error: 'Alerte environnementale introuvable.' });
+    return res.json({ success: true, report: result.rows[0] });
   } catch (error) {
-    await client.query('ROLLBACK');
     console.error('[ENVIRONMENTAL STATUS] ', error.message);
     return res.status(500).json({ success: false, error: 'Mise à jour du statut impossible.' });
-  } finally {
-    client.release();
   }
 });
-
 router.get('/reports/:id/events', protect, async (req, res) => {
   try {
     const report = await db.query(
