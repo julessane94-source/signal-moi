@@ -292,6 +292,7 @@ export default function NewSignalement() {
     saveLastGpsLocation({ latitude: selectedLat, longitude: selectedLng, accuracy: null })
     setGeoError(null)
     setFormData(prev => ({ ...prev, localisation: coordsLabel, latitude: selectedLat, longitude: selectedLng }))
+    emitLiveLocation({ latitude: selectedLat, longitude: selectedLng, localisation: coordsLabel })
 
     try {
       const place = await reverseGeocodePlace(selectedLat, selectedLng)
@@ -302,6 +303,7 @@ export default function NewSignalement() {
           latitude: selectedLat,
           longitude: selectedLng
         }))
+        emitLiveLocation({ latitude: selectedLat, longitude: selectedLng, localisation: place })
       }
     } catch (error) {
       console.warn('Adresse du point sélectionné indisponible:', error.message)
@@ -354,20 +356,40 @@ export default function NewSignalement() {
     })
   }
 
-  const getAutomaticLocation = async () => {
+  const getAutomaticLocation = async ({ silent = false } = {}) => {
     setGeoError(null)
     setGpsLoading(true)
 
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       const message = 'La géolocalisation n’est pas prise en charge par ce navigateur. Choisissez le point sur la carte ou saisissez l’adresse.'
       setGeoError(message)
-      toast.error(message)
+      if (!silent) toast.error(message)
       setGpsLoading(false)
       return null
     }
 
     return new Promise((resolve) => {
-      navigator.geolocation.getCurrentPosition(async (pos) => {
+      let completed = false
+      const finishWithError = (err) => {
+        if (completed) return
+        completed = true
+        let message = 'Impossible de récupérer votre position. Vérifiez que la localisation du téléphone est activée, puis réessayez.'
+        if (err.code === 1) {
+          message = 'Autorisation refusée. Autorisez la localisation pour Signal-Moi dans les paramètres du navigateur ou choisissez le point sur la carte.'
+        } else if (err.code === 2) {
+          message = 'Position GPS indisponible pour le moment. Vous pouvez choisir le lieu sur la carte ou saisir une adresse.'
+        } else if (err.code === 3) {
+          message = 'Le GPS est trop lent à répondre. Vous pouvez choisir le lieu sur la carte ou saisir une adresse ; le direct et l’envoi du signalement restent possibles.'
+        }
+        setGeoError(message)
+        setGpsLoading(false)
+        if (!silent) toast.error(message)
+        resolve(null)
+      }
+
+      const acceptPosition = async (pos) => {
+        if (completed) return
+        completed = true
         const lat = pos.coords.latitude
         const lng = pos.coords.longitude
         const coordsLabel = `GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)}`
@@ -389,25 +411,27 @@ export default function NewSignalement() {
           longitude: lng
         }))
         setGpsLoading(false)
-        toast.success('Position GPS récupérée. Vérifiez le point sur la carte.')
+        emitLiveLocation({ latitude: lat, longitude: lng, localisation })
+        if (!silent) toast.success('Position GPS récupérée. Vérifiez le point sur la carte.')
         resolve({ latitude: lat, longitude: lng, localisation })
-      }, (err) => {
-        let message = 'Impossible de récupérer votre position. Vérifiez que le GPS de votre téléphone est activé, puis réessayez.'
-        if (err.code === 1) {
-          message = 'Autorisation refusée. Dans les paramètres du navigateur, ouvrez les autorisations du site Signal-Moi et autorisez la localisation, puis réessayez.'
-        } else if (err.code === 2) {
-          message = 'Position indisponible. Activez la localisation du téléphone et vérifiez le signal GPS.'
-        } else if (err.code === 3) {
-          message = 'La recherche GPS a dépassé le délai. Rapprochez-vous d’un endroit dégagé et réessayez, ou choisissez le point sur la carte.'
+      }
+
+      // Première tentative précise, avec délai court. Si elle expire, on relance
+      // une recherche moins exigeante qui accepte aussi une position récente en cache.
+      navigator.geolocation.getCurrentPosition(acceptPosition, (firstError) => {
+        if (firstError.code === 1) {
+          finishWithError(firstError)
+          return
         }
-        setGeoError(message)
-        setGpsLoading(false)
-        toast.error(message)
-        resolve(null)
+        navigator.geolocation.getCurrentPosition(acceptPosition, finishWithError, {
+          enableHighAccuracy: false,
+          timeout: 20000,
+          maximumAge: 120000
+        })
       }, {
         enableHighAccuracy: true,
-        timeout: 20000,
-        maximumAge: 0
+        timeout: 10000,
+        maximumAge: 60000
       })
     })
   }
@@ -491,7 +515,7 @@ export default function NewSignalement() {
     }))
     setIsTypePickerOpen(false)
     setShowVideoPrompt(true)
-    getAutomaticLocation({ silent: true })
+    // Le direct démarre sans attendre la géolocalisation.
     startVideoRecording({ type, title })
   }
 
@@ -729,10 +753,15 @@ export default function NewSignalement() {
         localisation: formData.localisation || null
       })
 
-      if (latitude === null || longitude === null || !formData.localisation) {
-        getAutomaticLocation({ silent: true }).then(emitLiveLocation)
+      // La localisation est facultative pour le démarrage et la transmission du direct.
+      // Si elle est déjà connue, on la transmet immédiatement ; sinon le bouton GPS
+      // pourra l'envoyer plus tard sans interrompre la vidéo.
+      if (latitude !== null && longitude !== null) {
+        emitLiveLocation({ latitude, longitude, localisation: formData.localisation || `GPS: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}` })
       } else {
-        emitLiveLocation({ latitude, longitude, localisation: formData.localisation })
+        // Le direct ne dépend pas du GPS : la recherche démarre en arrière-plan.
+        // Dès qu'une position est disponible, elle est envoyée à la police.
+        getAutomaticLocation({ silent: true })
       }
 
       recorder.ondataavailable = (event) => {
@@ -865,9 +894,15 @@ export default function NewSignalement() {
       let localisationValue = formData.localisation.trim()
       let latitudeValue = latitude
       let longitudeValue = longitude
+      const includesLiveVideo = files.some((file) => /^preuve-video-\d+\.(webm|mp4)$/i.test(String(file.name || '')))
 
       // Une estimation par IP ne doit jamais être enregistrée comme lieu réel.
       if (isApproximateLocation(localisationValue)) localisationValue = ''
+
+      if (!localisationValue && includesLiveVideo) {
+        // Ne jamais bloquer l'envoi d'une preuve urgente pour une absence de GPS.
+        localisationValue = 'Localisation à préciser (GPS non disponible)'
+      }
 
       if (!localisationValue) {
         toast.error('Choisissez le point exact sur la carte ou saisissez un quartier et une ville avant l’envoi.')
@@ -1219,15 +1254,23 @@ export default function NewSignalement() {
           </form>
         </div>
       </div>
+      {!showVideoPrompt && ['recording', 'saving', 'saved'].includes(recordingState) && (
+        <button type="button" onClick={() => setShowVideoPrompt(true)} className="fixed bottom-5 right-5 z-40 rounded-full bg-red-600 px-5 py-3 text-sm font-black text-white shadow-xl shadow-red-900/30 transition hover:bg-red-700">
+          {recordingState === 'recording' ? '● Direct en cours · Ouvrir' : recordingState === 'saving' ? 'Sauvegarde vidéo…' : 'Voir la vidéo enregistrée'}
+        </button>
+      )}
       {showVideoPrompt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 px-4 backdrop-blur-sm">
           <div className="w-full max-w-2xl overflow-hidden rounded-[2rem] bg-white shadow-2xl">
             <div className="border-b border-slate-200 bg-slate-950 p-5 text-white sm:p-6">
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-red-300">Preuve video</p>
-              <h2 className="mt-2 text-2xl font-black">Filmer ce qui se passe</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-300">
-                La camera envoie le live a la police et sauvegarde une preuve de 3 minutes maximum.
-              </p>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-red-300">Preuve video</p>
+                  <h2 className="mt-2 text-2xl font-black">Filmer ce qui se passe</h2>
+                  <p className="mt-2 text-sm leading-6 text-slate-300">La camera envoie le live a la police et sauvegarde une preuve de 3 minutes maximum.</p>
+                </div>
+                <button type="button" onClick={() => setShowVideoPrompt(false)} className="shrink-0 rounded-xl border border-white/20 px-3 py-2 text-sm font-bold text-white transition hover:bg-white/10" aria-label="Fermer le panneau du direct">Fermer ✕</button>
+              </div>
             </div>
 
             <div className="p-5 sm:p-6">

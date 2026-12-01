@@ -617,7 +617,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
 
                 if (global.io) {
                     const eventPayload = liveSessionPayload(payload);
-                    const event = action === 'stop' ? 'live_recording_stopped' : frame ? 'live_recording_frame' : 'live_recording_started';
+                    const event = action === 'stop' ? 'live_recording_stopped' : action === 'location' ? 'live_recording_location' : frame ? 'live_recording_frame' : 'live_recording_started';
                     const dispatchedPayload = await dispatchLiveToStation(global.io, eventPayload, event);
                     if (dispatchedPayload) activeLiveSessions.set(sessionId, dispatchedPayload);
                 }
