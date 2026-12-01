@@ -729,7 +729,7 @@ export default function PoliceDashboard() {
           </motion.div>
         )}
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="dashboard-compact max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Page Header */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
@@ -740,7 +740,7 @@ export default function PoliceDashboard() {
                 : 'border-sky-300/20 bg-gradient-to-br from-sky-950 via-blue-900 to-slate-950'
             }`}
           >
-            <div className="grid min-w-0 gap-6 p-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.9fr)] lg:p-8">
+            <div className="grid min-w-0 gap-4 p-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)] lg:p-6">
               <div className="flex min-w-0 items-start gap-4">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-slate-950 shadow-sm">
                   <ShieldCheck className="h-7 w-7" />
@@ -851,11 +851,11 @@ export default function PoliceDashboard() {
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-black uppercase tracking-wide">{item.title}</p>
-                      <p className="mt-2 text-4xl font-black">{item.value}</p>
+                      <p className="mt-1 text-3xl font-black">{item.value}</p>
                       <p className="mt-1 text-sm font-semibold opacity-80">{item.detail}</p>
                     </div>
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-sm">
-                      <Icon className="h-7 w-7" />
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-sm">
+                      <Icon className="h-5 w-5" />
                     </div>
                   </div>
                 </div>
