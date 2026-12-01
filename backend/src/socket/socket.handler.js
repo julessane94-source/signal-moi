@@ -49,11 +49,13 @@ const setupSocket = (io) => {
     
     // Rejoindre les rooms par rôle
       if (isPoliceRole(socket.user.role)) {
-        if (isCommissariatRole(socket.user.role)) socket.join('commissariat_room');
+        // Tous les comptes police écoutent les alertes live non affectées.
+        // Le GPS peut être absent au démarrage d'une urgence.
+        socket.join('commissariat_room');
         activeLiveSessions.forEach((payload) => {
           const recipientIds = Array.isArray(payload.assignedRecipientIds) ? payload.assignedRecipientIds.map(String) : [];
           const isAssignedAgent = recipientIds.includes(String(socket.user.id));
-          if (!isCommissariatRole(socket.user.role) && !isAssignedAgent) return;
+          if (!isCommissariatRole(socket.user.role) && !isAssignedAgent && (payload.assignedCommissariatId || recipientIds.length > 0)) return;
           const sessionPayload = withoutVideoChunks(payload);
           socket.emit('live_recording_started', sessionPayload);
           if (payload.latitude || payload.longitude || payload.localisation) {
