@@ -5,7 +5,6 @@ import { Button, Card, Badge } from '../../components/ui'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { toast } from 'react-toastify'
-import { REPORT_TYPES } from '../../constants/reportTypes'
 import {
   DocumentTextIcon as DocumentText,
   CheckCircleIcon as CheckCircle,
@@ -13,8 +12,6 @@ import {
   PlusIcon as Plus,
   MapPinIcon as MapPin,
   ClockIcon as Clock,
-  ArrowRightIcon as ArrowRight,
-  ExclamationTriangleIcon as ExclamationTriangle
 } from '@heroicons/react/24/outline'
 
 export default function CitizenDashboard() {
@@ -234,15 +231,6 @@ export default function CitizenDashboard() {
     }
     return <Badge variant={statusMap[statut] || 'info'}>{textMap[statut] || statut}</Badge>
   }
-
-  // Le tableau de bord garde seulement les situations les plus fréquentes.
-  // Tous les types restent accessibles dans le formulaire, sans dupliquer 16 boutons ici.
-  const quickActions = REPORT_TYPES.filter((type) => ['vol', 'probleme_eclairage', 'nid_de_poule'].includes(type.value)).map((type) => ({
-    ...type,
-    title: type.label,
-    text: type.hint,
-    href: `/citizen/signalement?type=${type.value}`
-  }))
 
   // ✅ Afficher le loader pendant le chargement de l'auth OU des données
   if (authLoading || loading) {
