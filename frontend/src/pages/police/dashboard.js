@@ -715,7 +715,7 @@ export default function PoliceDashboard() {
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="sticky top-20 z-40 border-y border-red-200 bg-red-600 text-white shadow-lg px-4 py-4 mb-8"
+            className="relative z-10 border-y border-red-200 bg-red-600 text-white shadow-lg px-4 py-4 mb-8"
           >
             <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 flex-1">
@@ -725,31 +725,9 @@ export default function PoliceDashboard() {
                   <p className="text-red-100 text-sm">Priorite: {topSignal.priorite || 'Normal'}</p>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => handleIntervention(topSignal)}
-                  disabled={!!interventionLoading[topSignal.id]}
-                  className="text-red-600 hover:bg-red-50"
-                >
-                  {interventionLoading[topSignal.id] ? 'En cours...' : 'Intervenir'}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    if (topSignal.latitude && topSignal.longitude) {
-                      window.open(`https://www.google.com/maps/?q=${topSignal.latitude},${topSignal.longitude}`, '_blank')
-                    } else {
-                      window.open(`https://www.google.com/maps/search/${encodeURIComponent(topSignal.localisation)}`, '_blank')
-                    }
-                  }}
-                  className="text-red-600 hover:bg-red-50"
-                >
-                  Localiser
-                </Button>
-              </div>
+              <Button size="sm" variant="secondary" onClick={() => setSelectedSignal(topSignal)} className="shrink-0 text-red-600 hover:bg-red-50">
+                Voir le dossier
+              </Button>
             </div>
           </motion.div>
         )}
