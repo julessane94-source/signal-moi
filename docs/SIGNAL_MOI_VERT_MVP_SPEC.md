@@ -264,6 +264,18 @@ Après validation du diagnostic et de la matrice d’accès, envisager des table
 
 Ces noms sont des propositions de conception, pas des objets déjà créés. Les relations avec utilisateurs et fichiers ne seront établies qu’après audit des clés, permissions et règles de conservation existantes.
 
+### 14.6 Base de données et statistiques existantes
+
+- Le schéma initial crée déjà les tables `users`, `signalements`, `fichiers`, `campagnes`, `notifications` et `historiques_signalements` dans `signal_moi`.
+- La route `/api/statistics` expose déjà des statistiques générales (par type, mois et vue d’ensemble), mais elle est actuellement réservée aux rôles administrateur/administrateur. Les données portent sur les signalements citoyens généraux, pas sur un registre environnemental vérifié.
+- La table `historiques_signalements` peut inspirer le journal Vert, mais sa couverture et ses règles d’écriture doivent être auditées avant toute réutilisation.
+
+**Décision :** ne pas mélanger les indicateurs Vert aux statistiques citoyennes générales sans filtre métier explicite. Les tableaux de bord Vert doivent s’appuyer sur les dossiers environnementaux et leurs événements de traitement, avec des autorisations territoriales et des agrégations adaptées.
+
+### 14.7 Couverture de tests constatée
+
+Le script backend exécute Jest, mais l’inventaire préliminaire n’a pas permis d’identifier de suite de tests métier existante ; le workflow autorise actuellement une exécution sans test. Le MVP devra ajouter des tests explicites et retirer `--passWithNoTests` du contrôle bloquant une fois la suite initiale en place.
+
 ### 14.5 Matrice préliminaire « existant / réutilisable / à créer »
 
 | Domaine | État constaté | Décision |
