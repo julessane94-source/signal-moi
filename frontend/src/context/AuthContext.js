@@ -47,10 +47,19 @@ export const AuthProvider = ({ children }) => {
         setUser(null)
       }
     } catch (error) {
-      // On auth error, clear token and user
-      localStorage.removeItem('token')
-      delete axios.defaults.headers.common['Authorization']
-      setUser(null)
+      const status = error.response?.status
+      if (status === 401 || status === 404) {
+        // Seuls un jeton refusé ou un compte introuvable invalident la session.
+        localStorage.removeItem('token')
+        localStorage.removeItem('signal-moi-auth-provider')
+        localStorage.removeItem('signal-moi-google-email')
+        delete axios.defaults.headers.common['Authorization']
+        setUser(null)
+      } else {
+        // Une panne réseau ou une erreur serveur temporaire ne doit pas
+        // déconnecter l'utilisateur ni supprimer son jeton valide.
+        console.warn('[Auth] Vérification temporairement indisponible; session conservée.', error.message)
+      }
     } finally {
       setLoading(false)
     }
@@ -95,6 +104,7 @@ export const AuthProvider = ({ children }) => {
       const response = await axios.post(`${API_URL}/api/auth/register`, userData)
       const { token, user: userDataResponse } = response.data
       localStorage.setItem('token', token)
+      localStorage.setItem('signal-moi-auth-provider', 'password')
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
       setUser(normalizeUser(userDataResponse))
       toast.success('Inscription reussie !')
