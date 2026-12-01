@@ -1,9 +1,13 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
+import { useAuth } from '../context/AuthContext'
 
 export default function DeposerPlainte() {
   const router = useRouter()
+  const { user } = useAuth()
+  const role = String(user?.role || '').trim().toLowerCase()
+  const dashboardHref = ['admin', 'administrateur'].includes(role) ? '/admin/dashboard' : ['commissariat', 'commissaire', 'police', 'policier', 'gendarmerie', 'force_ordre'].includes(role) ? '/police/dashboard' : ['collaborateur', 'collaborator'].includes(role) ? '/collaborator/dashboard' : '/citizen/dashboard'
   const signalementId = router.query.signalement
 
   return (
@@ -31,7 +35,7 @@ export default function DeposerPlainte() {
             </div>
             {signalementId ? <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-700">Référence de signalement : {signalementId}</p> : null}
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Link href="/citizen/dashboard" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-600 px-5 font-black text-white hover:bg-emerald-700">Retour à mon espace</Link>
+              <Link href={dashboardHref} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-600 px-5 font-black text-white hover:bg-emerald-700">Retour à mon espace</Link>
               <Link href="/contact" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 px-5 font-bold text-slate-800 hover:bg-slate-50">Contacter Signal-Moi</Link>
             </div>
           </div>
