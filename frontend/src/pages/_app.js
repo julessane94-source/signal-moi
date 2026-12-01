@@ -10,6 +10,7 @@ import Footer from '../components/common/Footer'
 import Chatbot from '../components/Chatbot'
 import PageReveal from '../components/common/PageReveal'
 import FirstUseNotificationPrompt from '../components/common/FirstUseNotificationPrompt'
+import FirstUseLocationPrompt from '../components/common/FirstUseLocationPrompt'
 import Head from 'next/head'
 import '../styles/globals.css'
 import '../styles/modern-interface.css'
@@ -53,6 +54,7 @@ function MyApp({ Component, pageProps }) {
           </div>
           {!hideFooter && <Footer />}
           {showGlobalChatbot && <Chatbot />}
+          <FirstUseLocationPrompt />
           <FirstUseNotificationPrompt />
           <ToastContainer position="bottom-right" autoClose={5000} />
         </SocketProvider>
