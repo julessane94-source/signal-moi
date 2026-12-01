@@ -314,7 +314,7 @@ export default function CollaboratorDashboard() {
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-8 grid gap-4 lg:grid-cols-3"
+            className="dashboard-metrics-grid mb-8 grid gap-4 lg:grid-cols-3"
           >
             {[
               {
