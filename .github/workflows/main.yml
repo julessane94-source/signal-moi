@@ -126,3 +126,25 @@ jobs:
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  publish-apk:
+    name: Publish Android APK release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build-apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: signal-moi-android-apk
+          path: release
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v0.1.17
+          name: Signal-Moi Android v0.1.17
+          make_latest: true
+          files: release/app-debug.apk
