@@ -665,6 +665,10 @@ export default function PoliceDashboard() {
   }
 
   const downloadLiveVideo = async (live) => {
+    if (live?.status === 'recording') {
+      toast.info('La vidéo complète sera disponible dès que le citoyen aura arrêté le direct.')
+      return
+    }
     const chunks = liveVideoChunksRef.current[live?.sessionId] || []
     if (!chunks.length) {
       toast.info('La video complete arrive : attendez le premier fragment video.')
@@ -1179,7 +1183,7 @@ export default function PoliceDashboard() {
                       </div>
                       <div className="grid gap-2 sm:grid-cols-3">
                         <Button size="sm" variant="danger" icon={VideoCamera} onClick={() => setSelectedLive(live)}>Voir le live</Button>
-                        <Button size="sm" variant="secondary" icon={PaperClip} onClick={() => downloadLiveVideo(live)} disabled={!live.frame && !live.videoChunkCount}>Enregistrer</Button>
+                        <Button size="sm" variant="secondary" icon={PaperClip} onClick={() => downloadLiveVideo(live)} disabled={live.status === 'recording' || (!live.frame && !live.videoChunkCount)}>{live.status === 'recording' ? 'Après le direct' : 'Enregistrer'}</Button>
                         <Button
                           size="sm"
                           variant="secondary"
@@ -1667,10 +1671,10 @@ export default function PoliceDashboard() {
                   variant="secondary"
                   icon={PaperClip}
                   className="mt-3"
-                  disabled={!activeLive.frame && !activeLive.videoChunkCount}
+                  disabled={activeLive.status === 'recording' || (!activeLive.frame && !activeLive.videoChunkCount)}
                   onClick={() => downloadLiveVideo(activeLive)}
                 >
-                  Enregistrer la video complete
+                  {activeLive.status === 'recording' ? 'Vidéo complète après arrêt du direct' : 'Enregistrer la vidéo complète'}
                 </Button>
               </div>
             </div>
