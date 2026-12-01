@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useAuth } from '../../context/AuthContext'
 import { useSocket } from '../../context/SocketContext'
 import { API_BASE } from '../../config/api'
+import { fetchSiteConfig } from '../../config/siteConfig'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '../ui'
 import {
@@ -43,19 +44,11 @@ export default function Navbar() {
   const [notificationCount, setNotificationCount] = useState(0)
 
   useEffect(() => {
-    const fetchLogo = async () => {
-      try {
-        // Recuperer le logo depuis la base de donnees (base64)
-        const res = await fetch(`${API_BASE}/api/auth/site-config`)
-        const data = await res.json()
-        setLogoUrl(data.logoUrl || '/icons/icon-192x192.png')
-      } catch (err) {
-        console.warn('Impossible de charger le logo depuis BD, utilisation du fallback:', err.message)
-        setLogoUrl('/icons/icon-192x192.png')
-      }
-    }
-
-    fetchLogo()
+    fetchSiteConfig()
+      .then((data) => setLogoUrl(data.logoUrl || data.logo_url || '/icons/icon-192x192.png'))
+      .catch((err) => {
+        console.warn('Logo Signal-Moi non chargé, utilisation du logo local:', err.message)
+      })
   }, [])
 
   // Charger le compteur de notifications quand l'utilisateur se connecte
