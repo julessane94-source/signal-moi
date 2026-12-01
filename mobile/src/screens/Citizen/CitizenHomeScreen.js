@@ -53,7 +53,6 @@ export default function CitizenHomeScreen({ navigation }) {
 
   useEffect(() => {
     Animated.timing(intro, { toValue: 1, duration: 480, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start()
-    requestCurrentLocation()
     loadData()
     getOfflineReportCount().then(setPendingReports).catch(() => {})
     syncOfflineReports()
@@ -77,7 +76,7 @@ export default function CitizenHomeScreen({ navigation }) {
   async function refresh() {
     setRefreshing(true)
     try {
-      await Promise.all([requestCurrentLocation(), loadData()])
+      await loadData()
     } finally {
       setRefreshing(false)
     }
@@ -115,7 +114,7 @@ export default function CitizenHomeScreen({ navigation }) {
     }
   }
 
-  const locationLabel = address?.city || address?.subregion || address?.region || 'Position precise activee'
+  const locationLabel = address?.city || address?.subregion || address?.region || (position ? 'Position GPS disponible' : 'Localisation non activée')
   const commonTypes = REPORT_TYPES.filter((type) => [
     'vol', 'probleme_eclairage', 'nid_de_poule', 'dechet', 'eau_sale', 'bruit'
   ].includes(type.type))
