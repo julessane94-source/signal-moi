@@ -868,7 +868,7 @@ export default function NewSignalement() {
       let localisationValue = formData.localisation.trim()
       let latitudeValue = latitude
       let longitudeValue = longitude
-      const includesLiveVideo = files.some((file) => /^preuve-video-\\d+\\.(webm|mp4)$/i.test(String(file.name || '')))
+      const includesLiveVideo = files.some((file) => /^preuve-video-\d+\.(webm|mp4)$/i.test(String(file.name || '')))
 
       // Une estimation par IP ne doit jamais être enregistrée comme lieu réel.
       if (isApproximateLocation(localisationValue)) localisationValue = ''
@@ -1260,7 +1260,6 @@ export default function NewSignalement() {
                 )}
               </div>
 
-              {recordingState === 'recording' && zoomCapabilities && (
               {recordingState === 'recording' && zoomCapabilities && (
                 <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3">
                   <div className="flex items-center justify-between gap-3">
