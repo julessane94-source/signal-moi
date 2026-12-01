@@ -456,7 +456,7 @@ export default function Home() {
             <p className="mx-auto mb-8 mt-4 max-w-2xl text-base leading-7 text-emerald-50 sm:text-lg">Des milliers de citoyens engagés améliorent déjà leur quartier ensemble.</p>
 
             <div className="flex flex-col gap-4 md:flex-row md:justify-center">
-              <Link href={user ? "/citizen/dashboard" : "/register"} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-white px-6 py-3 font-semibold text-teal-700 transition hover:bg-emerald-50 md:w-auto">
+              <Link href={user ? ( ["admin", "administrateur"].includes(String(user.role || "").toLowerCase()) ? "/admin/dashboard" : ["commissariat", "commissaire", "police", "policier", "gendarmerie", "force_ordre"].includes(String(user.role || "").toLowerCase()) ? "/police/dashboard" : ["collaborateur", "collaborator"].includes(String(user.role || "").toLowerCase()) ? "/collaborator/dashboard" : "/citizen/dashboard") : "/register"} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-white px-6 py-3 font-semibold text-teal-700 transition hover:bg-emerald-50 md:w-auto">
                 {user ? "Accéder à mon espace" : "Rejoindre Signal-Moi"} <span aria-hidden="true" className="ml-2">→</span>
               </Link>
             </div>
