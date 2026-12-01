@@ -188,9 +188,6 @@ export default function Home() {
                   <Link href="/signalements" className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-white/25 bg-white/10 px-7 py-3 text-center font-semibold text-white transition hover:bg-white/15 sm:w-auto">
                     Consulter les signalements
                   </Link>
-                  <Link href="/download" className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-emerald-300/40 bg-emerald-300/10 px-7 py-3 text-center font-semibold text-emerald-100 transition hover:bg-emerald-300/20 sm:w-auto">
-                    Télécharger l’application
-                  </Link>
                 </div>
 
                 {isIOSSafari ? (
