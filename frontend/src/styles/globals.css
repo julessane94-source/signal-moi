@@ -1146,3 +1146,99 @@ select {
   .dashboard-compact .mb-12 { margin-bottom: 1.5rem; }
   .dashboard-compact [class*="rounded-[2rem]"] { border-radius: 1rem; }
 }
+
+
+/* Seconde passe UI : cartes denses, hiérarchie claire et responsive. */
+.dashboard-compact.max-w-7xl {
+  width: min(calc(100% - 2rem), 80rem);
+  padding-inline: 0;
+}
+.dashboard-compact .dashboard-stat-card {
+  min-height: 0;
+  padding: 1rem;
+  border-radius: 1rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, .045);
+}
+.dashboard-compact .dashboard-stat-card h3 {
+  font-size: .7rem;
+  line-height: 1.25;
+  letter-spacing: .055em;
+}
+.dashboard-compact .dashboard-stat-card .dashboard-stat-watermark svg {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+.dashboard-compact .dashboard-stat-card p.text-2xl,
+.dashboard-compact .dashboard-stat-card p.text-3xl {
+  font-size: 1.65rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-compact .police-overview-card {
+  min-height: 0;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.dashboard-compact .police-section-heading {
+  margin-bottom: .75rem;
+}
+.dashboard-compact .police-section-heading h2 {
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+.dashboard-compact .police-stats-grid { gap: .75rem; }
+.dashboard-compact .police-case-card { border-radius: 1rem; }
+.dashboard-compact > .max-w-7xl > div:first-child,
+.dashboard-compact.max-w-7xl > .police-command-center {
+  border-radius: 1.25rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .10);
+}
+.dashboard-compact > .max-w-7xl > div:first-child > div:first-child {
+  gap: 1rem;
+  padding: 1.25rem;
+}
+.dashboard-compact > .max-w-7xl > div:first-child h1 {
+  letter-spacing: -.035em;
+}
+.dashboard-compact nav[aria-label] {
+  gap: .5rem;
+}
+.dashboard-compact nav[aria-label] a {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  padding: .7rem .9rem;
+}
+.dashboard-compact button,
+.dashboard-compact a {
+  -webkit-tap-highlight-color: transparent;
+}
+.dashboard-compact button:focus-visible,
+.dashboard-compact a:focus-visible,
+.dashboard-compact summary:focus-visible {
+  outline: 3px solid rgba(16, 185, 129, .45);
+  outline-offset: 2px;
+}
+.dashboard-compact .shadow-2xl { box-shadow: 0 8px 26px rgba(15, 23, 42, .12); }
+.dashboard-compact .shadow-xl { box-shadow: 0 6px 20px rgba(15, 23, 42, .09); }
+.dashboard-compact .shadow-lg { box-shadow: 0 4px 14px rgba(15, 23, 42, .08); }
+
+@media (min-width: 1024px) {
+  .dashboard-compact .police-overview-card { padding: 1.1rem 1.2rem; }
+  .dashboard-compact .police-stats-grid { gap: 1rem; }
+}
+@media (max-width: 640px) {
+  .dashboard-compact.max-w-7xl {
+    width: calc(100% - 1rem);
+  }
+  .dashboard-compact .dashboard-stat-card { padding: .8rem; }
+  .dashboard-compact .dashboard-stat-card p.text-2xl,
+  .dashboard-compact .dashboard-stat-card p.text-3xl { font-size: 1.35rem; }
+  .dashboard-compact .police-overview-card { padding: .85rem; }
+  .dashboard-compact .police-overview-card p.text-3xl { font-size: 1.5rem; }
+  .dashboard-compact .police-overview-card .h-11.w-11 { width: 2.25rem; height: 2.25rem; }
+  .dashboard-compact .police-command-center { margin-bottom: 1rem; }
+  .dashboard-compact .police-command-center .grid { gap: .75rem; }
+  .dashboard-compact nav[aria-label] { display: flex; overflow-x: auto; }
+  .dashboard-compact nav[aria-label] a { flex: 1 0 auto; }
+}
