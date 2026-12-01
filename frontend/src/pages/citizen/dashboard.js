@@ -330,7 +330,7 @@ export default function CitizenDashboard() {
                 </div>
               </div>
               <div className="flex flex-col justify-end gap-3 lg:items-stretch">
-                <Link href="/citizen/signalement"><Button size="lg" icon={Plus} className="w-full bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 lg:w-auto">Faire un signalement</Button></Link>
+                <Link href="/citizen/signalement" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 lg:w-auto"><Plus className="h-5 w-5" />Faire un signalement</Link>
                 <button
                   type="button"
                   onClick={() => requestCitizenLocation()}
@@ -414,7 +414,7 @@ export default function CitizenDashboard() {
           )}
 
           {/* Tabs Navigation */}
-          <div className="sticky top-20 z-20 mb-8 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-lg shadow-slate-900/5 backdrop-blur">
+          <div className="relative z-10 mb-8 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-lg shadow-slate-900/5 backdrop-blur">
             {tabs.map((tab) => (
               <motion.button
                 key={tab.id}
