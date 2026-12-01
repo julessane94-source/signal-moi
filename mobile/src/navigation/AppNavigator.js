@@ -2,6 +2,7 @@ import React from 'react'
 import { Ionicons } from '@expo/vector-icons'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { COLORS } from '../config/env'
 import { useAuth } from '../context/AuthContext'
 import LoginScreen from '../screens/Auth/LoginScreen'
@@ -28,18 +29,21 @@ import ProfileScreen from '../screens/Shared/ProfileScreen'
 const Stack = createNativeStackNavigator()
 const Tab = createBottomTabNavigator()
 
-const tabStyle = {
-  height: 72,
-  paddingBottom: 9,
-  paddingTop: 8,
-  backgroundColor: '#ffffff',
-  borderTopColor: '#d9e7e3',
-  borderTopWidth: 1,
-  elevation: 18,
-  shadowColor: '#10201d',
-  shadowOffset: { width: 0, height: -4 },
-  shadowOpacity: 0.1,
-  shadowRadius: 16
+function tabStyle(bottomInset) {
+  const safeBottom = Math.max(bottomInset, 8)
+  return {
+    height: 58 + safeBottom,
+    paddingBottom: safeBottom,
+    paddingTop: 6,
+    backgroundColor: '#ffffff',
+    borderTopColor: '#e5eeeb',
+    borderTopWidth: 1,
+    elevation: 12,
+    shadowColor: '#10201d',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12
+  }
 }
 
 const iconByRoute = {
@@ -56,13 +60,13 @@ const iconByRoute = {
   Gestion: 'construct'
 }
 
-function screenOptions(activeColor) {
+function screenOptions(activeColor, bottomInset) {
   return ({ route }) => ({
     headerShown: false,
     tabBarActiveTintColor: activeColor,
     tabBarInactiveTintColor: COLORS.muted,
-    tabBarStyle: tabStyle,
-    tabBarLabelStyle: { fontSize: 10, fontWeight: '900', marginTop: 1 },
+    tabBarStyle: tabStyle(bottomInset),
+    tabBarLabelStyle: { fontSize: 9, fontWeight: '800', marginTop: 1 },
     tabBarItemStyle: { paddingHorizontal: 1 },
     tabBarIcon: ({ color, focused }) => (
       <Ionicons name={iconByRoute[route.name] || 'ellipse'} size={focused ? 23 : 21} color={color} />
@@ -71,8 +75,9 @@ function screenOptions(activeColor) {
 }
 
 function CitizenTabs() {
+  const insets = useSafeAreaInsets()
   return (
-    <Tab.Navigator screenOptions={screenOptions(COLORS.primary)}>
+    <Tab.Navigator screenOptions={screenOptions(COLORS.primary, insets.bottom)}>
       <Tab.Screen name="Accueil" component={CitizenHomeScreen} />
       <Tab.Screen name="Signaler" component={CreateSignalementScreen} />
       <Tab.Screen name="Campagnes" component={CampaignsScreen} />
@@ -83,8 +88,9 @@ function CitizenTabs() {
 }
 
 function PoliceTabs() {
+  const insets = useSafeAreaInsets()
   return (
-    <Tab.Navigator screenOptions={screenOptions(COLORS.police)}>
+    <Tab.Navigator screenOptions={screenOptions(COLORS.police, insets.bottom)}>
       <Tab.Screen name="Accueil" component={HomeScreen} />
       <Tab.Screen name="Interventions" component={PoliceDashboardScreen} />
       <Tab.Screen name="Statistiques" component={StatisticsScreen} />
@@ -95,8 +101,9 @@ function PoliceTabs() {
 }
 
 function CollaboratorTabs() {
+  const insets = useSafeAreaInsets()
   return (
-    <Tab.Navigator screenOptions={screenOptions(COLORS.primary)}>
+    <Tab.Navigator screenOptions={screenOptions(COLORS.primary, insets.bottom)}>
       <Tab.Screen name="Accueil" component={HomeScreen} />
       <Tab.Screen name="Collaborateur" component={CollaboratorDashboardScreen} />
       <Tab.Screen name="Travail" component={CollaboratorWorkScreen} />
@@ -108,8 +115,9 @@ function CollaboratorTabs() {
 }
 
 function AdminTabs() {
+  const insets = useSafeAreaInsets()
   return (
-    <Tab.Navigator screenOptions={screenOptions(COLORS.primaryDark)}>
+    <Tab.Navigator screenOptions={screenOptions(COLORS.primaryDark, insets.bottom)}>
       <Tab.Screen name="Accueil" component={HomeScreen} />
       <Tab.Screen name="Admin" component={AdminDashboardScreen} />
       <Tab.Screen name="Gestion" component={AdminManagementScreen} />

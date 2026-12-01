@@ -4,17 +4,25 @@ import { COLORS, resolveMediaUrl } from '../config/env'
 import { getSiteConfig } from '../services/api'
 
 const localLogo = require('../../assets/logo.png')
+let siteLogoRequest = null
+let cachedLogoUrl = null
 
 export default function AppLogo({ size = 44 }) {
-  const [logoUrl, setLogoUrl] = useState(null)
+  const [logoUrl, setLogoUrl] = useState(cachedLogoUrl)
 
   useEffect(() => {
     let mounted = true
-    getSiteConfig()
-      .then((config) => {
-        if (mounted && config?.logoUrl) setLogoUrl(resolveMediaUrl(config.logoUrl))
-      })
-      .catch(() => {})
+    if (!siteLogoRequest) {
+      siteLogoRequest = getSiteConfig()
+        .then((config) => {
+          cachedLogoUrl = config?.logoUrl ? resolveMediaUrl(config.logoUrl) : null
+          return cachedLogoUrl
+        })
+        .catch(() => null)
+    }
+    siteLogoRequest.then((url) => {
+      if (mounted && url) setLogoUrl(url)
+    })
     return () => {
       mounted = false
     }

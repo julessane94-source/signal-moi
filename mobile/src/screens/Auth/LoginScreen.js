@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import * as Google from 'expo-auth-session/providers/google'
 import * as WebBrowser from 'expo-web-browser'
 import { COLORS, GOOGLE_ANDROID_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '../../config/env'
@@ -97,7 +97,8 @@ export default function LoginScreen({ navigation }) {
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={styles.brand}>
         <View style={styles.logo}><AppLogo size={72} /></View>
         <Text style={styles.title}>Signal Moi</Text>
@@ -148,6 +149,7 @@ export default function LoginScreen({ navigation }) {
           <Text onPress={() => navigation.navigate('ForgotPassword')} style={styles.authLink}>Mot de passe oublie</Text>
         </View>
       </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   )
 }
@@ -159,8 +161,9 @@ const styles = StyleSheet.create({
     padding: 24,
     justifyContent: 'center'
   },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: 18 },
   brand: {
-    marginBottom: 34
+    marginBottom: 28
   },
   logo: {
     width: 72,

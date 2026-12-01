@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Animated, Easing, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { COLORS } from '../../config/env'
 import { getCampagnes, getCitizenDashboard, getCitizenSignalements, joinCampagne } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
@@ -12,6 +13,7 @@ import { getOfflineReportCount, syncOfflineReports } from '../../services/offlin
 
 export default function CitizenHomeScreen({ navigation }) {
   const { user, signOut } = useAuth()
+  const insets = useSafeAreaInsets()
   const { position, address, requestCurrentLocation } = useLocation()
   const [dashboard, setDashboard] = useState(null)
   const [campagnes, setCampagnes] = useState([])
@@ -53,7 +55,6 @@ export default function CitizenHomeScreen({ navigation }) {
 
   useEffect(() => {
     Animated.timing(intro, { toValue: 1, duration: 480, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start()
-    requestCurrentLocation()
     loadData()
     getOfflineReportCount().then(setPendingReports).catch(() => {})
     syncOfflineReports()
@@ -77,7 +78,7 @@ export default function CitizenHomeScreen({ navigation }) {
   async function refresh() {
     setRefreshing(true)
     try {
-      await Promise.all([requestCurrentLocation(), loadData()])
+      await loadData()
     } finally {
       setRefreshing(false)
     }
@@ -115,7 +116,7 @@ export default function CitizenHomeScreen({ navigation }) {
     }
   }
 
-  const locationLabel = address?.city || address?.subregion || address?.region || 'Position precise activee'
+  const locationLabel = address?.city || address?.subregion || address?.region || (position ? 'Position GPS disponible' : 'Localisation non activée')
   const commonTypes = REPORT_TYPES.filter((type) => [
     'vol', 'probleme_eclairage', 'nid_de_poule', 'dechet', 'eau_sale', 'bruit'
   ].includes(type.type))
@@ -141,7 +142,7 @@ export default function CitizenHomeScreen({ navigation }) {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top, 8) + 12 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
       <View style={styles.header}>
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
-    paddingTop: 56,
+    paddingTop: 12,
     gap: 18
   },
   header: {

@@ -26,6 +26,7 @@ export default function PoliceDashboardScreen() {
   const [officers, setOfficers] = useState([])
   const [transferring, setTransferring] = useState(false)
   const [archivingId, setArchivingId] = useState(null)
+  const [stationLocationLoading, setStationLocationLoading] = useState(false)
   const urgentCount = cases.filter((item) => ['violence', 'danger', 'accident', 'vol'].includes(String(item.type || '').toLowerCase())).length
 
   useEffect(() => {
@@ -125,25 +126,31 @@ export default function PoliceDashboardScreen() {
     }
   }, [loadData, token, user])
 
-  useEffect(() => {
-    if (String(user?.role || '').toLowerCase() !== 'commissariat' || stationLocationSentRef.current) return
-    stationLocationSentRef.current = true
-    requestCurrentLocation()
-      .then((coords) => {
-        if (!coords) throw new Error('GPS non disponible')
-        return savePoliceStationLocation(coords.latitude, coords.longitude)
-      })
-      .catch(() => {
-        stationLocationSentRef.current = false
-      })
-  }, [requestCurrentLocation, user?.role])
-
   async function refresh() {
     setRefreshing(true)
     try {
       await loadData()
     } finally {
       setRefreshing(false)
+    }
+  }
+
+  async function updateStationLocation() {
+    if (stationLocationLoading) return
+    setStationLocationLoading(true)
+    try {
+      const coords = await requestCurrentLocation()
+      if (!coords) {
+        Alert.alert('Localisation indisponible', 'Activez le GPS et autorisez Signal-Moi à accéder à votre position, puis réessayez.')
+        return
+      }
+      await savePoliceStationLocation(coords.latitude, coords.longitude)
+      stationLocationSentRef.current = true
+      Alert.alert('Position enregistrée', 'La position du commissariat a été actualisée.')
+    } catch (error) {
+      Alert.alert('Mise à jour impossible', error.response?.data?.message || 'Vérifiez le GPS puis réessayez.')
+    } finally {
+      setStationLocationLoading(false)
     }
   }
 
@@ -237,7 +244,12 @@ export default function PoliceDashboardScreen() {
             <Text style={styles.title}>Commissariat</Text>
             <Text style={styles.subtitle}>Agents rattaches, interventions et lives citoyens</Text>
           </View>
-          <PrimaryButton title="Sortir" onPress={signOut} tone="police" style={styles.logout} />
+          <View style={styles.headerActions}>
+            {String(user?.role || '').toLowerCase() === 'commissariat' ? (
+              <PrimaryButton title="Position" icon="navigate" onPress={updateStationLocation} loading={stationLocationLoading} tone="police" style={styles.locationButton} />
+            ) : null}
+            <PrimaryButton title="Sortir" onPress={signOut} tone="police" style={styles.logout} />
+          </View>
         </View>
 
         <View style={styles.summaryGrid}>
@@ -427,9 +439,11 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     marginTop: 5
   },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  locationButton: { minHeight: 42, paddingHorizontal: 10, backgroundColor: '#1d4ed8' },
   logout: {
     minHeight: 42,
-    paddingHorizontal: 14
+    paddingHorizontal: 12
   },
   summaryGrid: {
     flexDirection: 'row',
