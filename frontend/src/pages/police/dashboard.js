@@ -809,6 +809,56 @@ export default function PoliceDashboard() {
             </div>
           </motion.div>
 
+          {liveRecordingsList.length > 0 && (
+            <motion.section
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-8 overflow-hidden rounded-2xl border-2 border-red-300 bg-white shadow-xl"
+              aria-live="polite"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-red-700 px-4 py-3 text-white sm:px-5">
+                <div className="flex items-center gap-3">
+                  <span className="relative flex h-3 w-3">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                    <span className="relative inline-flex h-3 w-3 rounded-full bg-white" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-black uppercase tracking-wider">Direct citoyen en cours</p>
+                    <p className="text-xs font-semibold text-red-100">À traiter immédiatement · visible en haut de l’espace police</p>
+                  </div>
+                </div>
+                <span className="rounded-full bg-white px-3 py-1 text-sm font-black text-red-700">{liveRecordingsList.length} EN DIRECT</span>
+              </div>
+              <div className="grid gap-3 p-3 sm:p-4 md:grid-cols-2">
+                {liveRecordingsList.map((live) => (
+                  <button
+                    key={live.sessionId}
+                    type="button"
+                    onClick={() => setSelectedLive(live)}
+                    className="group flex min-w-0 items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-left transition hover:border-red-400 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-500"
+                  >
+                    <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-950">
+                      {livePlaybackUrls[live.sessionId] ? (
+                        <video src={livePlaybackUrls[live.sessionId]} muted playsInline className="h-full w-full object-cover" />
+                      ) : live.frame ? (
+                        <img src={live.frame} alt="Aperçu du direct citoyen" className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-[10px] font-bold text-white">Flux en attente</div>
+                      )}
+                      <span className="absolute left-1 top-1 rounded bg-red-600 px-1.5 py-0.5 text-[9px] font-black text-white">LIVE</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-black text-slate-950">{live.titre || 'Signalement urgent en direct'}</p>
+                      <p className="mt-1 truncate text-xs font-semibold text-slate-600">{live.citizenName || live.userName || live.citoyen || 'Citoyen signalant'}</p>
+                      <p className="mt-1 truncate text-xs text-slate-600">{live.localisation || (live.latitude && live.longitude ? 'Position GPS reçue' : 'Localisation non disponible pour le moment')}</p>
+                      <p className="mt-2 text-xs font-black text-red-700">Ouvrir le direct et les détails →</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </motion.section>
+          )}
+
           <div className="police-section-heading mb-4">
             <div>
               <p>Vue opérationnelle</p>
