@@ -188,7 +188,9 @@ export default function PoliceDashboard() {
     }
     if (!canAccessPoliceDashboard(user.role)) {
       toast.error('Acces reserve aux forces de securite')
-      router.replace('/citizen/dashboard')
+      const role = normalizeRole(user.role)
+      const dashboardByRole = { admin: '/admin/dashboard', administrateur: '/admin/dashboard', collaborateur: '/collaborator/dashboard', collaborator: '/collaborator/dashboard', citoyen: '/citizen/dashboard', citizen: '/citizen/dashboard', user: '/citizen/dashboard' }
+      router.replace(dashboardByRole[role] || '/login')
       setLoading(false)
       return
     }
