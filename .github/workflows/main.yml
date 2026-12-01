@@ -135,11 +135,7 @@ jobs:
             adb logcat -c
             adb shell monkey -p sn.signalmoi.mobile -c android.intent.category.LAUNCHER 1
             sleep 25
-            if ! adb shell pidof sn.signalmoi.mobile >/dev/null; then
-              echo "Signal-Moi process exited after launch. Android logcat follows:"
-              adb logcat -d -t 2000
-              exit 1
-            fi
+            adb shell pidof sn.signalmoi.mobile >/dev/null || (echo "Signal-Moi process exited after launch. Android logcat follows:"; adb logcat -d -t 2000; exit 1)
             echo "Signal-Moi remained running after launch."
             adb logcat -d -t 300 | grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|signal-moi" || true
 
