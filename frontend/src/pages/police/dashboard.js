@@ -105,7 +105,7 @@ export default function PoliceDashboard() {
         stationLocationSentRef.current = false
         toast.info('Autorisez la position pour orienter les signalements vers votre commissariat.')
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 }
+      { enableHighAccuracy: false, timeout: 45000, maximumAge: 600000 }
     )
   }, [authLoading, user?.id, user?.role])
 
