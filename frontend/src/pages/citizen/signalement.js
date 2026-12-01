@@ -97,6 +97,7 @@ export default function NewSignalement() {
   const [longitude, setLongitude] = useState(null)
 
   const [geoError, setGeoError] = useState(null)
+  const [geoRequesting, setGeoRequesting] = useState(false)
   const hasRecordedVideo = Boolean(recordedVideoName)
   const filePreviews = useMemo(() => files.map((file) => ({
     file,
@@ -355,10 +356,12 @@ export default function NewSignalement() {
 
   const getAutomaticLocation = async ({ silent = false } = {}) => {
     setGeoError(null)
+    setGeoRequesting(true)
 
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       if (!silent) toast.error('Geolocalisation non prise en charge par votre navigateur')
-      setGeoError('Geolocalisation non prise en charge')
+      setGeoError('La géolocalisation GPS n’est pas prise en charge par ce navigateur. Vous pouvez choisir le lieu directement sur la carte ou saisir une adresse.')
+      setGeoRequesting(false)
       return getLocationFromIpFallback({ silent })
     }
 
@@ -384,20 +387,24 @@ export default function NewSignalement() {
           latitude: lat,
           longitude: lng
         }))
-        if (!silent) toast.success('Localisation automatique trouvee')
+        setGeoRequesting(false)
+        setGeoError(null)
+        if (!silent) toast.success('Localisation automatique trouvée')
         emitLiveLocation({ latitude: lat, longitude: lng, localisation })
         resolve({ latitude: lat, longitude: lng, localisation })
       }, (err) => {
+        setGeoRequesting(false)
         if (err.code === 1) {
-          setGeoError('GPS refuse par le navigateur. Autorisez la localisation dans le navigateur pour envoyer la vraie position a la police.')
+          setGeoError('Autorisation refusée. Sur Android, ouvrez les paramètres du site dans Chrome (icône à gauche de l’adresse), puis autorisez « Localisation ». Revenez ici et appuyez de nouveau sur « Localiser par GPS ».')
+        } else if (err.code === 2) {
+          setGeoError('Position introuvable. Activez la localisation de votre téléphone et vérifiez que le GPS est activé, puis réessayez.')
         } else {
-          setGeoError('GPS indisponible. Tentative de repere approximatif par IP...')
+          setGeoError('La demande de localisation a expiré. Réessayez dans un endroit où le signal GPS est meilleur.')
         }
         console.log('Geolocalisation erreur:', err)
-        getLocationFromIpFallback({ silent }).then((fallbackLocation) => {
-          if (fallbackLocation) resolve(fallbackLocation)
-          else resolve({ latitude: null, longitude: null, localisation: formData.localisation || 'Localisation automatique indisponible' })
-        })
+        // Ne pas remplacer le message d'autorisation refusée par un faux repère IP.
+        // Le citoyen peut toujours choisir précisément le point sur la carte.
+        resolve({ latitude: null, longitude: null, localisation: formData.localisation || 'Localisation manuelle à renseigner' })
       }, {
         enableHighAccuracy: true,
         timeout: 25000,
@@ -407,6 +414,8 @@ export default function NewSignalement() {
   }
 
   useEffect(() => {
+    // Restaurer une position récente déjà enregistrée sur cet appareil.
+    // Ne jamais déclencher une demande de permission sans action explicite du citoyen.
     try {
       const storedLocation = JSON.parse(localStorage.getItem('signal_moi_last_location') || 'null')
       const capturedAt = storedLocation?.capturedAt ? new Date(storedLocation.capturedAt).getTime() : 0
@@ -425,37 +434,6 @@ export default function NewSignalement() {
       }
     } catch (error) {
       localStorage.removeItem('signal_moi_last_location')
-    }
-
-    // If the user already granted geolocation permission, or if the browser would prompt,
-    // attempt to obtain it automatically on page load so the user sees the permission prompt.
-    if (typeof navigator !== 'undefined' && navigator.permissions && navigator.permissions.query) {
-      navigator.permissions.query({ name: 'geolocation' }).then((status) => {
-        if (status.state === 'granted' || status.state === 'prompt') {
-          getAutomaticLocation({ silent: true })
-        } else if (status.state === 'denied') {
-          setGeoError('GPS bloque par le navigateur. Ouvrez les parametres du site et autorisez la localisation, puis cliquez sur "Localiser par GPS".')
-        }
-        status.onchange = () => {
-          if (status.state === 'granted' || status.state === 'prompt') {
-            getAutomaticLocation({ silent: true })
-          }
-        }
-      }).catch(() => {
-        // Permissions API unavailable, fallback: attempt to request geolocation once.
-        try {
-          getAutomaticLocation({ silent: true })
-        } catch (e) {
-          // ignore
-        }
-      })
-    } else {
-      // Permissions API not supported; try asking once.
-      try {
-        getAutomaticLocation({ silent: true })
-      } catch (e) {
-        // ignore
-      }
     }
   }, [])
 
@@ -1149,13 +1127,13 @@ export default function NewSignalement() {
                     <p className="text-sm font-bold uppercase tracking-wide text-blue-700">Position</p>
                     <h2 className="text-2xl font-black text-slate-950">Où faut-il intervenir ?</h2>
                   </div>
-                  <button type="button" onClick={() => getAutomaticLocation()} className="rounded-2xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700">Localiser par GPS</button>
+                  <button type="button" onClick={() => getAutomaticLocation()} disabled={geoRequesting} className="rounded-2xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60">{geoRequesting ? 'Demande en cours…' : 'Localiser par GPS'}</button>
                 </div>
                 <input type="text" name="localisation" value={formData.localisation} onChange={handleChange} className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-5 py-4 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100" placeholder="Ex. : Marché central, Sédhiou" />
                 <div className="mt-3 inline-flex rounded-full bg-slate-100 px-4 py-2 text-sm font-bold text-slate-700">
                   {latitude != null && longitude != null ? `GPS actif: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : 'GPS pas encore activée'}
                 </div>
-                {geoError && <p className="text-sm text-red-600 mt-2">{geoError}</p>}
+                {geoError && <div role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">{geoError}</div>}
                 <p className="mt-3 text-sm text-slate-600">La position par IP n’est jamais utilisée comme adresse. Cliquez sur la carte pour choisir le lieu exact; vous pouvez ensuite préciser le quartier.</p>
                 <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200">
                   <LeafletMap lat={latitude} lng={longitude} setLat={setLatitude} setLng={setLongitude} onSelect={handleMapLocation} />
