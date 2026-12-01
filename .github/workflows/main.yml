@@ -101,7 +101,7 @@ jobs:
           CI: "1"
           EXPO_PUBLIC_API_URL: https://signal-moi-backend.onrender.com/api
           EXPO_PUBLIC_SOCKET_URL: https://signal-moi-backend.onrender.com
-        run: npx expo prebuild --platform android
+        run: npx expo prebuild --platform android --clean
 
       - name: Create Android debug keystore
         run: |
@@ -117,13 +117,13 @@ jobs:
 
       - name: Build APK
         working-directory: mobile/android
-        run: bash ./gradlew --no-daemon assembleDebug
+        run: bash ./gradlew --no-daemon assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: signal-moi-android-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -142,12 +142,12 @@ jobs:
           path: release
 
       - name: Prepare APK filename
-        run: mv release/app-debug.apk release/signal-moi.apk
+        run: mv release/app-release.apk release/signal-moi.apk
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v0.1.17
-          name: Signal-Moi Android v0.1.17
+          tag_name: android-v0.1.18
+          name: Signal-Moi Android v0.1.18
           make_latest: true
-          files: release/app-debug.apk
+          files: release/signal-moi.apk
