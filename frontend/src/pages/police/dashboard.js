@@ -709,7 +709,7 @@ export default function PoliceDashboard() {
 
   return (
     <>
-      <div className="police-dashboard min-h-screen overflow-x-hidden bg-slate-100 pt-20 pb-12">
+      <div className="dashboard-compact police-dashboard min-h-screen overflow-x-hidden bg-slate-100 pt-16 pb-8">
         {/* Alert bar pour signalement prioritaire */}
         {topSignal && (
           <motion.div
