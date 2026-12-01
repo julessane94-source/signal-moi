@@ -16,7 +16,7 @@ services:
         value: "10000"
       - key: DATABASE_URL
         fromDatabase:
-          name: signal-moi-db
+          name: signal-moi-db-neuve
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
@@ -28,8 +28,8 @@ services:
         value: https://signal-moi.vercel.app
 
 databases:
-  - name: signal-moi-db
-    databaseName: signal_moi_db_2fq0
+  - name: signal-moi-db-neuve
+    databaseName: signal_moi_db_neuve
     plan: free
     region: frankfurt
     postgresMajorVersion: "16"
