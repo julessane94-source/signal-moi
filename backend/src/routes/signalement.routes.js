@@ -242,51 +242,7 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
         // commissariats peuvent le voir ; le premier qui le prend en charge
         // devient ensuite responsable de son suivi.
 
-        // Notify only collaborators configured by the administrator for this type.
-        try {
-            const recipients = await db.query(
-                `SELECT cst.collaborator_id
-                 FROM signal_moi.collaborator_signalement_types cst
-                 JOIN signal_moi.users u ON u.id = cst.collaborator_id
-                 WHERE cst.type_code = $1 AND u.is_active = true`,
-                [signalement.type]
-            );
-            if (global.io) {
-                recipients.rows.forEach(({ collaborator_id }) => {
-                    global.io.to(`user_${collaborator_id}`).emit('signalement_received', {
-                        id: signalement.id,
-                        titre: signalement.titre,
-                        title: signalement.titre,
-                        type: signalement.type,
-                        localisation: signalement.localisation,
-                        timestamp: new Date()
-                    });
-                });
-            }
-        } catch (notificationError) {
-            // The report is still valid when the optional routing migration is not applied yet.
-            if (notificationError.code !== '42P01') console.warn('[POST /signalements] Notification collaborateurs:', notificationError.message);
-        }
-
         // Gérer les fichiers uploadés (s'il y en a)
-        // Le formulaire citoyen utilise l'API REST : émettre l'événement ici
-        // garantit que le tableau de bord police se rafraîchit immédiatement.
-        if (global.io) {
-            const policeNotification = {
-                id: signalement.id,
-                titre: signalement.titre,
-                title: signalement.titre,
-                type: signalement.type,
-                localisation: signalement.localisation,
-                priorite: signalement.priorite,
-                timestamp: new Date()
-            };
-            // Aucun commissariat n'est choisi automatiquement : toute la file
-            // commissariat reçoit l'alerte et le premier poste disponible la prend.
-            global.io.to('commissariat_room').emit('signalement_received', policeNotification);
-            global.io.to('admin_room').emit('new_signalement_notification', policeNotification);
-        }
-
         if (req.files && req.files.length > 0) {
             for (const f of req.files) {
                 const fileType = f.mimetype.startsWith('image') ? 'image' : f.mimetype.startsWith('video') ? 'video' : f.mimetype.startsWith('audio') ? 'audio' : 'document';
@@ -315,6 +271,46 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
         }
 
         await db.query('COMMIT');
+
+        // Publier les notifications seulement après le COMMIT : la police peut
+        // ainsi relire immédiatement le dossier dans la base sans course SQL.
+        if (global.io) {
+            const policeNotification = {
+                id: signalement.id,
+                titre: signalement.titre,
+                title: signalement.titre,
+                type: signalement.type,
+                localisation: signalement.localisation,
+                priorite: signalement.priorite,
+                timestamp: new Date()
+            };
+            global.io.to('commissariat_room').emit('signalement_received', policeNotification);
+            global.io.to('admin_room').emit('new_signalement_notification', policeNotification);
+        }
+
+        // Les collaborateurs concernés sont également avertis après validation.
+        try {
+            const recipients = await db.query(
+                `SELECT cst.collaborator_id
+                 FROM signal_moi.collaborator_signalement_types cst
+                 JOIN signal_moi.users u ON u.id = cst.collaborator_id
+                 WHERE cst.type_code = $1 AND u.is_active = true`,
+                [signalement.type]
+            );
+            if (global.io) recipients.rows.forEach(({ collaborator_id }) => {
+                global.io.to(`user_${collaborator_id}`).emit('signalement_received', {
+                    id: signalement.id,
+                    titre: signalement.titre,
+                    title: signalement.titre,
+                    type: signalement.type,
+                    localisation: signalement.localisation,
+                    timestamp: new Date()
+                });
+            });
+        } catch (notificationError) {
+            if (notificationError.code !== '42P01') console.warn('[POST /signalements] Notification collaborateurs:', notificationError.message);
+        }
+
         console.log('Signalement créé:', signalement);
         res.status(201).json(signalement);
     } catch (err) {

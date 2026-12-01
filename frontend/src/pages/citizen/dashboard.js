@@ -5,7 +5,6 @@ import { Button, Card, Badge } from '../../components/ui'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { toast } from 'react-toastify'
-import { REPORT_TYPES } from '../../constants/reportTypes'
 import {
   DocumentTextIcon as DocumentText,
   CheckCircleIcon as CheckCircle,
@@ -13,8 +12,6 @@ import {
   PlusIcon as Plus,
   MapPinIcon as MapPin,
   ClockIcon as Clock,
-  ArrowRightIcon as ArrowRight,
-  ExclamationTriangleIcon as ExclamationTriangle
 } from '@heroicons/react/24/outline'
 
 export default function CitizenDashboard() {
@@ -235,15 +232,6 @@ export default function CitizenDashboard() {
     return <Badge variant={statusMap[statut] || 'info'}>{textMap[statut] || statut}</Badge>
   }
 
-  // Le tableau de bord garde seulement les situations les plus fréquentes.
-  // Tous les types restent accessibles dans le formulaire, sans dupliquer 16 boutons ici.
-  const quickActions = REPORT_TYPES.filter((type) => ['vol', 'probleme_eclairage', 'nid_de_poule'].includes(type.value)).map((type) => ({
-    ...type,
-    title: type.label,
-    text: type.hint,
-    href: `/citizen/signalement?type=${type.value}`
-  }))
-
   // ✅ Afficher le loader pendant le chargement de l'auth OU des données
   if (authLoading || loading) {
     return (
@@ -314,61 +302,27 @@ export default function CitizenDashboard() {
             </div>
           </motion.div>
 
-          <section className="mb-6 rounded-[1.75rem] border border-orange-200 bg-gradient-to-r from-orange-50 via-white to-red-50 p-5 shadow-sm sm:p-6">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <section className="mb-6 rounded-3xl border border-red-200 bg-gradient-to-r from-red-50 via-white to-orange-50 p-5 shadow-sm">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div className="flex items-center gap-2 text-orange-700">
-                  <ExclamationTriangle className="h-5 w-5" />
-                  <p className="text-xs font-black uppercase tracking-[0.16em]">Besoin d’aide immédiate</p>
-                </div>
-                <h2 className="mt-2 text-2xl font-black text-slate-950">Alerte urgente</h2>
-                <p className="mt-1 text-sm leading-6 text-slate-600">Ouvre le direct vidéo avec votre position.</p>
+                <p className="text-xs font-black uppercase tracking-wider text-red-700">Besoin d’aide immédiate ?</p>
+                <h2 className="mt-1 text-xl font-black text-slate-950">Transmettre une situation en direct</h2>
+                <p className="mt-1 text-sm text-slate-600">La police peut suivre le direct et recevoir le signalement associé.</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Link href="/citizen/signalement?type=violence">
-                  <span className="flex min-h-14 items-center justify-center rounded-2xl bg-red-600 px-5 py-3 text-center text-sm font-black text-white shadow-lg shadow-red-600/20 transition hover:-translate-y-0.5 hover:bg-red-700">Je suis en danger</span>
-                </Link>
-                <Link href="/citizen/signalement?type=accident">
-                  <span className="flex min-h-14 items-center justify-center rounded-2xl bg-orange-500 px-5 py-3 text-center text-sm font-black text-white shadow-lg shadow-orange-500/20 transition hover:-translate-y-0.5 hover:bg-orange-600">Accident ou blessure</span>
-                </Link>
-              </div>
+              <Link href="/citizen/signalement?direct=1" className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-red-600 px-7 py-4 text-base font-black text-white shadow-lg shadow-red-600/20 transition hover:bg-red-700">
+                Faire un direct
+              </Link>
             </div>
           </section>
 
-          <section className="mb-8">
-            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <section className="mb-7 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm font-bold uppercase tracking-wide text-emerald-700">Signalement simple</p>
-                <h2 className="text-2xl font-black text-slate-950">Choisir un problème</h2>
+                <h2 className="text-lg font-black text-slate-950">Un autre problème à signaler ?</h2>
+                <p className="mt-1 text-sm text-slate-600">Décrivez la situation en quelques mots. Vous pourrez ajouter une photo ou votre position.</p>
               </div>
-              <Link href="/citizen/signalement" className="inline-flex items-center gap-2 text-sm font-bold text-emerald-700 hover:text-emerald-900">
-                Voir tous les types <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-            <div className="dashboard-actions-grid grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {quickActions.map((action) => {
-                const content = (
-                  <div className={`group min-h-36 rounded-2xl border p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-xl ${action.tone}`}>
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/70 text-xl shadow-sm">
-                        {action.icon}
-                      </span>
-                      <ArrowRight className="h-5 w-5 opacity-70 transition group-hover:translate-x-1" />
-                    </div>
-                    <p className="text-lg font-black leading-tight">{action.title}</p>
-                    <p className="mt-1 text-xs font-semibold opacity-80">{action.text}</p>
-                  </div>
-                )
-
-                return <Link key={action.title} href={action.href}>{content}</Link>
-              })}
-              <Link href="/citizen/signalement" className="group min-h-36 rounded-2xl border border-dashed border-emerald-300 bg-emerald-50 p-4 shadow-sm transition hover:-translate-y-1 hover:border-emerald-500 hover:shadow-xl">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-xl shadow-sm">＋</span>
-                  <ArrowRight className="h-5 w-5 text-emerald-700 transition group-hover:translate-x-1" />
-                </div>
-                <p className="text-lg font-black leading-tight text-emerald-950">Autre problème</p>
-                <p className="mt-1 text-xs font-semibold text-emerald-800">Ouvrir le formulaire complet</p>
+              <Link href="/citizen/signalement" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-black text-emerald-900 transition hover:bg-emerald-100">
+                Faire un signalement
               </Link>
             </div>
           </section>
