@@ -224,6 +224,62 @@ Inspection initiale de la branche `master` (base du PR) :
 
 Cet audit est préliminaire : il ne constitue pas encore une validation complète du code ni un test de fonctionnement en production.
 
-## 13. Prochaine étape technique
+## 14. Audit approfondi complémentaire — constats et risques
+
+L’inspection du code existant permet de préciser plusieurs points avant l’implémentation.
+
+### 14.1 Parcours citoyen et catégories
+
+- L’API existante est montée sous `/api/signalements` dans `backend/src/server.js`.
+- Le parcours utilise une authentification JWT, le schéma PostgreSQL `signal_moi`, des fichiers joints et des notifications déjà utilisées par les collaborateurs et la Police.
+- Le mobile propose déjà une catégorie générique `environnement`, ainsi que `dechet` et `eau_sale`.
+- La migration 016 maintient une table commune `signal_moi.signalement_types`, référencée par les tables de routage Police et collaborateurs.
+
+**Risque à éviter :** ajouter simplement de nouveaux codes environnementaux à la table commune pourrait les rendre éligibles à des règles de routage existantes. Le module Vert devra avoir une règle d’aiguillage explicitement séparée et des tests démontrant qu’aucune alerte environnementale n’est envoyée par erreur à la Police. Les circuits d’urgence officiels et les circuits environnementaux doivent être distincts, même si une interface commune est conservée.
+
+### 14.2 Hors-ligne : une base existe, mais l’idempotence manque
+
+- Le mobile utilise déjà AsyncStorage et un service `offlineReports.js` qui met en file les signalements et tente de les synchroniser.
+- L’écran citoyen déclenche une synchronisation au montage et permet aussi un envoi manuel.
+- La file actuelle génère un identifiant local, mais l’appel serveur de création ne transmet pas de clé d’idempotence persistante reconnue par l’API. Si le serveur enregistre un dossier mais que la réponse réseau est perdue, une nouvelle tentative peut créer un doublon.
+- Les pièces jointes sont stockées dans le payload local ; leur disponibilité après fermeture de l’application, redémarrage du téléphone ou expiration d’un URI temporaire doit être testée.
+
+**Décision technique :** réutiliser le mécanisme hors-ligne après renforcement, avec identifiant stable transmis au serveur, contrainte d’unicité côté base, reprise contrôlée des pièces jointes et tests de coupure réseau à chaque étape. Ne pas annoncer une synchronisation fiable avant ces tests.
+
+### 14.3 Tests et intégration continue
+
+- Le backend expose un script Jest `npm test`, mais le workflow CI autorise actuellement `--passWithNoTests`. Le contrôle peut donc réussir même si aucun test n’est découvert.
+- Le workflow vérifie également la compilation de production Next.js.
+- Il faut inventorier les tests réellement présents et rendre obligatoires des tests ciblés sur les nouvelles routes, permissions, migrations, transitions d’état, idempotence et non-régression Police/direct.
+
+### 14.4 Modèle de données recommandé pour le MVP
+
+Après validation du diagnostic et de la matrice d’accès, envisager des tables Vert dédiées, par exemple :
+
+- `environmental_reports` : dossier environnemental et métadonnées de localisation ;
+- `environmental_report_events` : historique immuable des vérifications, transmissions et actions ;
+- `environmental_assignments` : affectation à un relais, service ou partenaire ;
+- `green_activities` : campagnes, sensibilisations et interventions de terrain ;
+- `planting_sites` et `planting_surveys` : sites de plantation et contrôles de survie.
+
+Ces noms sont des propositions de conception, pas des objets déjà créés. Les relations avec utilisateurs et fichiers ne seront établies qu’après audit des clés, permissions et règles de conservation existantes.
+
+### 14.5 Matrice préliminaire « existant / réutilisable / à créer »
+
+| Domaine | État constaté | Décision |
+|---|---|---|
+| Authentification et rôles | JWT et rôles présents | Réutiliser après revue des permissions |
+| Signalement citoyen | API et écran existants | Préserver sans rupture |
+| Fichiers et preuves | Upload et contrôle d’accès existants | Réutiliser après tests d’accès et de conservation |
+| Catégories | Table commune et catégorie environnement générique | Créer une séparation de routage Vert/Police |
+| File hors-ligne | AsyncStorage et synchronisation présentes | Renforcer idempotence et gestion des médias |
+| Vérification environnementale | Pas de circuit Vert dédié identifié | À créer |
+| Ambassadeurs verts | Campagnes existantes, pas de suivi Vert spécialisé confirmé | À compléter |
+| Historique des actions | Suivi existant côté signalement à auditer | Créer un journal Vert explicite si nécessaire |
+| Observatoire territorial | Route statistiques existante à auditer | Créer des indicateurs Vert agrégés et autorisés |
+| Tests Vert | Aucun test Vert identifié dans cette inspection | À créer avant pilote |
+
+
+## 15. Prochaine étape technique
 
 Réaliser un audit ciblé du dépôt et produire une matrice « existant / réutilisable / à créer » pour les modèles, routes, permissions, pièces jointes, synchronisation mobile et tests. Aucun changement de base de production, déploiement ou remplacement d’un parcours existant ne doit être entrepris avant validation de cette matrice et des tests de non-régression.
