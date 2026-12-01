@@ -726,14 +726,6 @@ export default function AdminDashboard() {
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
                   Supervisez les utilisateurs, les signalements, les campagnes et les réglages de la plateforme depuis un seul espace.
                 </p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <button onClick={() => setActiveTab('users')} className="rounded-2xl bg-white px-5 py-3 text-sm font-black text-slate-950 shadow-sm transition hover:bg-indigo-50">
-                    Gérer les utilisateurs
-                  </button>
-                  <button onClick={() => setActiveTab('signalements')} className="rounded-2xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-black text-white transition hover:bg-white/15">
-                    Voir les signalements
-                  </button>
-                </div>
               </div>
               <div className="grid grid-cols-2 gap-3 self-end">
                 {[
@@ -753,7 +745,7 @@ export default function AdminDashboard() {
             </div>
           </motion.div>
 
-          <div className="sticky top-20 z-20 mb-8 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-lg shadow-slate-900/5 backdrop-blur">
+          <div className="relative z-10 mb-8 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-lg shadow-slate-900/5 backdrop-blur">
             {[
               { id: 'dashboard', label: 'Tableau de bord', icon: BarChart },
               { id: 'users', label: 'Utilisateurs', icon: Users },
@@ -886,11 +878,8 @@ export default function AdminDashboard() {
                     <button onClick={() => exportStatistics('excel')} className="bg-emerald-500 text-white font-bold px-5 py-3 rounded-lg hover:shadow-lg transition">
                       Telecharger Excel
                     </button>
-                    <Link href="/admin/statistics">
-                      <button className="bg-indigo-950/40 text-white font-bold px-5 py-3 rounded-lg hover:bg-indigo-950/60 transition">
-                        Voir plus
-                      </button>
-                    </Link>
+                    <Link href="/admin/statistics" className="inline-flex items-center rounded-lg bg-indigo-950/40 px-5 py-3 font-bold text-white transition hover:bg-indigo-950/60">Voir plus
+                      </Link>
                   </div>
                 </div>
               </motion.div>
