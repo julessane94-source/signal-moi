@@ -1,10 +1,17 @@
 const { Sequelize, QueryTypes } = require('sequelize');
 require('dotenv').config();
 
-// Activer SSL uniquement en production ou si explictement demandé via DATABASE_SSL
+// La variable dédiée est liée directement à la nouvelle base Render.
+// Elle prend volontairement priorité sur l'ancienne DATABASE_URL encore présente.
+const databaseUrl = process.env.SIGNAL_MOI_DATABASE_URL || process.env.DATABASE_URL;
+if (!databaseUrl) {
+    throw new Error("Variable de connexion PostgreSQL absente (SIGNAL_MOI_DATABASE_URL ou DATABASE_URL).");
+}
+
+// Activer SSL uniquement en production ou si explicitement demandé via DATABASE_SSL
 const useSsl = process.env.DATABASE_SSL === 'true' || process.env.NODE_ENV === 'production';
 
-const sequelize = new Sequelize(process.env.DATABASE_URL, {
+const sequelize = new Sequelize(databaseUrl, {
     dialect: 'postgres',
     dialectOptions: useSsl ? {
         ssl: {
@@ -21,15 +28,11 @@ const originalQuery = sequelize.query.bind(sequelize);
 // Wrapper universel pour toutes les requêtes SQL
 const query = async (sql, params = []) => {
     try {
-        // Déterminer le type de requête
         const sqlTrimmed = sql.trim().toUpperCase();
         let queryType = QueryTypes.SELECT;
-
-        // Vérifier si c'est une requête avec RETURNING (PostgreSQL)
         const hasReturning = sqlTrimmed.includes('RETURNING');
 
         if (!hasReturning) {
-            // Pour les requêtes sans RETURNING, déterminer le type normalement
             if (sqlTrimmed.startsWith('INSERT')) {
                 queryType = QueryTypes.INSERT;
             } else if (sqlTrimmed.startsWith('UPDATE')) {
@@ -38,18 +41,13 @@ const query = async (sql, params = []) => {
                 queryType = QueryTypes.DELETE;
             }
         }
-        // Pour les requêtes WITH RETURNING, utiliser SELECT pour obtenir les résultats
 
-        // Exécuter la requête avec les paramètres correctement bindés
         const results = await originalQuery(sql, {
             bind: params,
             type: queryType,
             raw: true
         });
 
-        // Retourner les résultats dans un format cohérent
-        // Pour INSERT/UPDATE/DELETE avec RETURNING, results contient les lignes
-        // Pour SELECT, results contient les lignes
         return {
             rows: Array.isArray(results) ? results : (results ? [results] : [])
         };
@@ -61,7 +59,5 @@ const query = async (sql, params = []) => {
     }
 };
 
-// Attacher la fonction à l'instance sequelize
 sequelize.query = query;
-
 module.exports = sequelize;
