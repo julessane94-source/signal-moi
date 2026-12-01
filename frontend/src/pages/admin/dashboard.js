@@ -709,7 +709,7 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <div className="min-h-screen bg-slate-50 pt-20 pb-12">
+      <div className="dashboard-compact min-h-screen bg-slate-50 pt-16 pb-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
