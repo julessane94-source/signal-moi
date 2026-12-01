@@ -4,7 +4,7 @@ export default {
     name: 'Signal Moi',
     slug: 'signal-moi-mobile',
     scheme: 'signalmoi',
-    version: '0.1.16',
+    version: '0.1.17',
     orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'light',
@@ -13,7 +13,7 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'sn.signalmoi.mobile',
-      buildNumber: '15',
+      buildNumber: '16',
       config: {
         usesNonExemptEncryption: false
       },
@@ -27,7 +27,7 @@ export default {
     },
     android: {
       package: 'sn.signalmoi.mobile',
-      versionCode: 17,
+      versionCode: 18,
       permissions: [
         'ACCESS_FINE_LOCATION',
         'ACCESS_COARSE_LOCATION',
@@ -37,33 +37,33 @@ export default {
       ]
     },
     plugins: [
-        [
-         "expo-location",
-       {
-         "locationWhenInUsePermission": "Signal Moi utilise votre position pour localiser les signalements."
-     }
+      [
+        'expo-location',
+        {
+          locationWhenInUsePermission: 'Signal Moi utilise votre position pour localiser les signalements.'
+        }
+      ],
+      [
+        'expo-camera',
+        {
+          cameraPermission: 'Signal Moi utilise la camera pour prendre des photos des incidents.'
+        }
+      ],
+      [
+        'expo-notifications',
+        {
+          color: '#ffffff',
+          enableBackgroundRemoteNotifications: true
+        }
+      ],
+      'expo-asset',
+      'expo-sharing',
+      'expo-web-browser'
     ],
-    [
-     "expo-camera",
-       {
-         "cameraPermission": "Signal Moi utilise la camera pour prendre des photos des incidents."
-     }
-    ],
-    [
-     "expo-notifications",
-       {
-      "color": "#ffffff",
-      "enableBackgroundRemoteNotifications": true
-     }
-    ],
-    "expo-asset",
-    "expo-sharing",
-    "expo-web-browser"
-  ],
     extra: {
       apiUrl: process.env.EXPO_PUBLIC_API_URL || 'https://signal-moi-backend.onrender.com/api',
       socketUrl: process.env.EXPO_PUBLIC_SOCKET_URL || 'https://signal-moi-backend.onrender.com',
-      eas: { projectId: "cbf843a4-2b7e-4586-a992-13953f64c1c2" }
+      eas: { projectId: 'cbf843a4-2b7e-4586-a992-13953f64c1c2' }
     }
   }
 }
