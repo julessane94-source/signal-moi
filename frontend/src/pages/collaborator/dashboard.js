@@ -302,11 +302,6 @@ export default function CollaboratorDashboard() {
                   <span className="rounded-full bg-white/10 px-3 py-1 text-slate-100">Alertes actives</span>
                 </div>
               </div>
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <a href="#dossiers-prioritaires" className="rounded-2xl bg-emerald-500 px-5 py-3 text-center font-bold text-slate-950 shadow-lg transition hover:bg-emerald-400">
-                    Voir les dossiers
-                </a>
-              </div>
             </div>
           </motion.div>
 
