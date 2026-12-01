@@ -1,4 +1,5 @@
 ﻿import { useEffect } from 'react'
+import dynamic from 'next/dynamic'
 import { HelmetProvider } from 'react-helmet-async'
 import { AuthProvider } from '../context/AuthContext'
 import { SocketProvider } from '../context/SocketContext'
@@ -7,7 +8,8 @@ import { useRouter } from 'next/router'
 import Navbar from '../components/common/Navbar'
 import EmergencyButtons from '../components/common/EmergencyButtons'
 import Footer from '../components/common/Footer'
-import Chatbot from '../components/Chatbot'
+// Charger le chatbot uniquement sur les pages qui l'affichent.
+// Il ne doit pas alourdir le JavaScript initial de toutes les pages.
 import PageReveal from '../components/common/PageReveal'
 import FirstUseNotificationPrompt from '../components/common/FirstUseNotificationPrompt'
 import FirstUseLocationPrompt from '../components/common/FirstUseLocationPrompt'
@@ -15,6 +17,10 @@ import Head from 'next/head'
 import '../styles/globals.css'
 import '../styles/modern-interface.css'
 import 'react-toastify/dist/ReactToastify.css'
+
+// Charger le chatbot uniquement sur les pages qui l'affichent.
+// Il ne doit pas alourdir le JavaScript initial de toutes les pages.
+const Chatbot = dynamic(() => import('../components/Chatbot'), { ssr: false, loading: () => null })
 
 function MyApp({ Component, pageProps }) {
   const router = useRouter()
