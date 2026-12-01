@@ -671,7 +671,8 @@ export default function NewSignalement() {
 
   const getRecordingMimeType = () => {
     if (typeof MediaRecorder === 'undefined') return ''
-    const candidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
+    // VP8/WebM est mieux pris en charge sur les navigateurs mobiles et postes police.
+    const candidates = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4', 'video/webm;codecs=vp9,opus']
     return candidates.find(type => MediaRecorder.isTypeSupported(type)) || ''
   }
 
