@@ -372,7 +372,7 @@ export default function CitizenDashboard() {
                 Voir tous les types <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="dashboard-actions-grid grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {quickActions.map((action) => {
                 const content = (
                   <div className={`group min-h-36 rounded-2xl border p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-xl ${action.tone}`}>
