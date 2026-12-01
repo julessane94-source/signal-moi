@@ -402,10 +402,9 @@ export default function NewSignalement() {
           setGeoError('La demande de localisation a expiré. Réessayez dans un endroit où le signal GPS est meilleur.')
         }
         console.log('Geolocalisation erreur:', err)
-        getLocationFromIpFallback({ silent }).then((fallbackLocation) => {
-          if (fallbackLocation) resolve(fallbackLocation)
-          else resolve({ latitude: null, longitude: null, localisation: formData.localisation || 'Localisation automatique indisponible' })
-        })
+        // Ne pas remplacer le message d'autorisation refusée par un faux repère IP.
+        // Le citoyen peut toujours choisir précisément le point sur la carte.
+        resolve({ latitude: null, longitude: null, localisation: formData.localisation || 'Localisation manuelle à renseigner' })
       }, {
         enableHighAccuracy: true,
         timeout: 25000,
