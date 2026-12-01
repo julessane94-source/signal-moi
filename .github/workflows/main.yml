@@ -106,14 +106,14 @@ jobs:
       - name: Ensure Android signing keystore exists
         run: |
           if [ ! -f android/app/debug.keystore ]; then
-            keytool -genkeypair -v \
-              -storepass android \
-              -keypass android \
-              -keystore android/app/debug.keystore \
-              -alias androiddebugkey \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
+            keytool -genkeypair -v \\
+              -storepass android \\
+              -keypass android \\
+              -keystore android/app/debug.keystore \\
+              -alias androiddebugkey \\
+              -keyalg RSA \\
+              -keysize 2048 \\
+              -validity 10000 \\
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
@@ -131,7 +131,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            adb install -r app/build/outputs/apk/release/app-release.apk
             adb logcat -c
             adb shell monkey -p sn.signalmoi.mobile -c android.intent.category.LAUNCHER 1
             sleep 25
