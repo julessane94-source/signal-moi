@@ -717,7 +717,7 @@ export default function PoliceDashboard() {
             animate={{ opacity: 1, y: 0 }}
             className="relative z-10 border-y border-red-200 bg-red-600 text-white shadow-lg px-4 py-4 mb-8"
           >
-            <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            <div className="max-w-7xl mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3 flex-1">
                 <ExclamationTriangle className="h-6 w-6 flex-shrink-0" />
                 <div>
@@ -725,9 +725,6 @@ export default function PoliceDashboard() {
                   <p className="text-red-100 text-sm">Priorite: {topSignal.priorite || 'Normal'}</p>
                 </div>
               </div>
-              <Button size="sm" variant="secondary" onClick={() => setSelectedSignal(topSignal)} className="shrink-0 text-red-600 hover:bg-red-50">
-                Voir le dossier
-              </Button>
             </div>
           </motion.div>
         )}
