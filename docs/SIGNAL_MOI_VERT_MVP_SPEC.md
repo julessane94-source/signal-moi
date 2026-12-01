@@ -204,6 +204,26 @@ Le MVP ne sera considéré comme prêt au pilote que si :
 - règles de conservation, consentement et publication des données ;
 - modalités de gestion des alertes urgentes et renvoi vers les procédures officielles.
 
-## 11. Prochaine étape technique
+## 12. Audit technique préliminaire du dépôt
+
+Inspection initiale de la branche `master` (base du PR) :
+
+- `backend/src/models/index.js` référence déjà les modèles `User`, `Signalement`, `Fichier`, `Campagne`, `InscriptionCampagne`, `Message`, `FollowedCase` et `Post`. Les associations existantes relient notamment les signalements aux utilisateurs et aux fichiers.
+- `backend/src/routes/signalement.routes.js` contient déjà un parcours de création de signalement, une authentification JWT, le téléversement de plusieurs fichiers, des règles d’accès aux preuves et des mécanismes de notification vers les collaborateurs et la Police.
+- Le parcours de signalement utilise des requêtes SQL directes dans le schéma PostgreSQL `signal_moi`. Il ne faut donc pas supposer que l’ajout d’un modèle Sequelize seul suffit à rendre une nouvelle fonction opérationnelle.
+- `backend/src/config/database-init.js` applique une liste explicite de scripts SQL au démarrage. Toute nouvelle migration devra être idempotente, relue, testée sur une base de test et ajoutée à cette séquence seulement après validation.
+- Le dépôt comporte déjà des notions de campagnes et d’inscriptions, potentiellement réutilisables pour certaines activités communautaires, sous réserve d’audit de leurs champs et permissions.
+
+### Conséquences pour la conception
+
+1. Réutiliser le mécanisme existant de signalement seulement si l’ajout de catégories Vert ne modifie pas les règles de routage et de traitement Police. Les types environnementaux doivent être explicitement séparés des types Police.
+2. Auditer les règles d’accès aux pièces jointes avant de les réutiliser pour les alertes environnementales ; les preuves peuvent contenir des données personnelles ou des informations de localisation sensibles.
+3. Préférer des tables complémentaires dédiées au domaine Vert et un historique d’événements plutôt que d’élargir immédiatement les tables citoyennes avec de nombreux champs spécifiques.
+4. Vérifier la persistance hors-ligne dans le client mobile : la recherche initiale n’a pas encore établi l’existence d’une file locale fiable et idempotente. Cette capacité reste à auditer et tester sur appareil.
+5. Examiner précisément l’enregistrement des routes, les migrations existantes, les tests, le stockage des médias, les permissions et les comportements mobiles avant de choisir les noms définitifs des tables et endpoints.
+
+Cet audit est préliminaire : il ne constitue pas encore une validation complète du code ni un test de fonctionnement en production.
+
+## 13. Prochaine étape technique
 
 Réaliser un audit ciblé du dépôt et produire une matrice « existant / réutilisable / à créer » pour les modèles, routes, permissions, pièces jointes, synchronisation mobile et tests. Aucun changement de base de production, déploiement ou remplacement d’un parcours existant ne doit être entrepris avant validation de cette matrice et des tests de non-régression.
