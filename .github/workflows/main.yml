@@ -103,17 +103,19 @@ jobs:
           EXPO_PUBLIC_SOCKET_URL: https://signal-moi-backend.onrender.com
         run: npx expo prebuild --platform android --clean
 
-      - name: Create Android debug keystore
+      - name: Ensure Android signing keystore exists
         run: |
-          keytool -genkeypair -v \
-            -storepass android \
-            -keypass android \
-            -keystore android/app/debug.keystore \
-            -alias androiddebugkey \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+          if [ ! -f android/app/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -storepass android \
+              -keypass android \
+              -keystore android/app/debug.keystore \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
       - name: Build APK
         working-directory: mobile/android
