@@ -250,19 +250,17 @@ export default function NewSignalement() {
       if (!ctx) return
 
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
-      const frame = canvas.toDataURL('image/jpeg', 0.84)
+      // Le flux image passe uniquement par Socket.IO. Le renvoyer aussi en
+      // POST HTTP toutes les 800 ms doublait le trafic et ralentissait l'API.
+      const frame = canvas.toDataURL('image/jpeg', 0.55)
       const activeSocket = socketRef.current
-      if (activeSocket) {
+      if (activeSocket?.connected) {
         activeSocket.emit('live_recording_frame', {
           sessionId: liveSessionIdRef.current,
           frame
         })
       }
-      sendLiveSessionFallback({
-        action: 'frame',
-        frame
-      })
-    }, 800)
+    }, 1500)
   }
 
   const stopLiveFrameBroadcast = () => {
@@ -542,6 +540,11 @@ export default function NewSignalement() {
       handleQuickType(quickType.value, quickType.label)
     }
   }, [router.isReady, router.query.type])
+
+  useEffect(() => {
+    if (!router.isReady || router.query.direct !== '1') return
+    startEmergencyLive('violence')
+  }, [router.isReady, router.query.direct])
 
   const handleFileChange = (e) => {
     setFiles(prev => [...prev, ...Array.from(e.target.files)])
