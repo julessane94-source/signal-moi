@@ -292,6 +292,7 @@ export default function NewSignalement() {
     saveLastGpsLocation({ latitude: selectedLat, longitude: selectedLng, accuracy: null })
     setGeoError(null)
     setFormData(prev => ({ ...prev, localisation: coordsLabel, latitude: selectedLat, longitude: selectedLng }))
+    emitLiveLocation({ latitude: selectedLat, longitude: selectedLng, localisation: coordsLabel })
 
     try {
       const place = await reverseGeocodePlace(selectedLat, selectedLng)
@@ -302,6 +303,7 @@ export default function NewSignalement() {
           latitude: selectedLat,
           longitude: selectedLng
         }))
+        emitLiveLocation({ latitude: selectedLat, longitude: selectedLng, localisation: place })
       }
     } catch (error) {
       console.warn('Adresse du point sélectionné indisponible:', error.message)
@@ -354,14 +356,14 @@ export default function NewSignalement() {
     })
   }
 
-  const getAutomaticLocation = async () => {
+  const getAutomaticLocation = async ({ silent = false } = {}) => {
     setGeoError(null)
     setGpsLoading(true)
 
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       const message = 'La géolocalisation n’est pas prise en charge par ce navigateur. Choisissez le point sur la carte ou saisissez l’adresse.'
       setGeoError(message)
-      toast.error(message)
+      if (!silent) toast.error(message)
       setGpsLoading(false)
       return null
     }
@@ -381,7 +383,7 @@ export default function NewSignalement() {
         }
         setGeoError(message)
         setGpsLoading(false)
-        toast.error(message)
+        if (!silent) toast.error(message)
         resolve(null)
       }
 
@@ -410,7 +412,7 @@ export default function NewSignalement() {
         }))
         setGpsLoading(false)
         emitLiveLocation({ latitude: lat, longitude: lng, localisation })
-        toast.success('Position GPS récupérée. Vérifiez le point sur la carte.')
+        if (!silent) toast.success('Position GPS récupérée. Vérifiez le point sur la carte.')
         resolve({ latitude: lat, longitude: lng, localisation })
       }
 
@@ -756,6 +758,10 @@ export default function NewSignalement() {
       // pourra l'envoyer plus tard sans interrompre la vidéo.
       if (latitude !== null && longitude !== null) {
         emitLiveLocation({ latitude, longitude, localisation: formData.localisation || `GPS: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}` })
+      } else {
+        // Le direct ne dépend pas du GPS : la recherche démarre en arrière-plan.
+        // Dès qu'une position est disponible, elle est envoyée à la police.
+        getAutomaticLocation({ silent: true })
       }
 
       recorder.ondataavailable = (event) => {
