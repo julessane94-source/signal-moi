@@ -780,7 +780,7 @@ export default function AdminDashboard() {
               animate={{ opacity: 1, x: 0 }}
               className="space-y-6"
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="dashboard-metrics-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <StatCardModern
                   title="Total utilisateurs"
                   value={stats.totalUsers}
