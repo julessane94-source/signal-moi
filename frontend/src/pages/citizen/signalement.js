@@ -353,7 +353,7 @@ export default function NewSignalement() {
         setGeoError('Impossible de récupérer la géolocalisation')
       }
       console.log('Géolocalisation erreur:', err)
-    })
+    }, { enableHighAccuracy: false, timeout: 45000, maximumAge: 600000 })
   }
 
   const getAutomaticLocation = async ({ silent = false } = {}) => {
@@ -425,13 +425,13 @@ export default function NewSignalement() {
         }
         navigator.geolocation.getCurrentPosition(acceptPosition, finishWithError, {
           enableHighAccuracy: false,
-          timeout: 20000,
-          maximumAge: 120000
+          timeout: 45000,
+          maximumAge: 600000
         })
       }, {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 60000
+        enableHighAccuracy: false,
+        timeout: 20000,
+        maximumAge: 600000
       })
     })
   }

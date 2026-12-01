@@ -66,7 +66,7 @@ export default function FirstUseLocationPrompt() {
           setMessage('Position momentanément indisponible. Vous pourrez réessayer depuis un signalement.')
         }
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 }
+      { enableHighAccuracy: false, timeout: 45000, maximumAge: 600000 }
     )
   }
 

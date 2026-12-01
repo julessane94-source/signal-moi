@@ -63,9 +63,9 @@ export default function CitizenDashboard() {
       setLocationStatus(error.code === 1 ? 'denied' : 'failed')
       toast.info('Autorisez la localisation dans les paramètres du navigateur, puis réessayez.')
     }, {
-      enableHighAccuracy: true,
-      timeout: 25000,
-      maximumAge: 0
+      enableHighAccuracy: false,
+      timeout: 45000,
+      maximumAge: 600000
     })
   }
 
