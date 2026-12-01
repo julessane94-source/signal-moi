@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 export default function DownloadApp() {
   const [deferredPrompt, setDeferredPrompt] = useState(null)
   const [showInstallButton, setShowInstallButton] = useState(false)
-  const apkUrl = 'https://github.com/julessane94-source/signal-moi/releases/download/android-v0.1.17/signal-moi.apk'
+  const apkUrl = 'https://github.com/julessane94-source/signal-moi/releases/download/android-v0.1.18/signal-moi.apk'
 
   useEffect(() => {
     const onBeforeInstallPrompt = (event) => {
@@ -68,7 +68,7 @@ export default function DownloadApp() {
                 href={apkUrl}
                 className="min-h-[52px] border border-slate-300 bg-white px-7 py-3 font-bold text-slate-900 transition hover:bg-slate-100"
               >
-                Télécharger APK Android (v0.1.17)
+                Télécharger APK Android (v0.1.18)
               </a>
             </div>
             <p className="mt-3 text-xs text-slate-500">
