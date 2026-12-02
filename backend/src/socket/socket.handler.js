@@ -117,12 +117,6 @@ const setupSocket = (io) => {
         const dispatchedPayload = await dispatchLiveToStation(io, payload, 'live_recording_started');
         if (payload.sessionId) activeLiveSessions.set(payload.sessionId, dispatchedPayload || payload);
         io.to('admin_room').emit('live_recording_started', payload);
-        (dispatchedPayload?.assignedRecipientIds || []).forEach((recipientId) => {
-          io.to(`user_${recipientId}`).emit('new_signalement_notification', {
-            ...notification,
-            ...dispatchedPayload
-          });
-        });
       } catch (error) {
         logger.error('Erreur live_recording_started:', error);
       }
