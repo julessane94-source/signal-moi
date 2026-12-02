@@ -42,7 +42,7 @@ router.get('/map/alerts', protect, async (req, res) => {
   try {
     const values = [];
     const conditions = ['latitude IS NOT NULL', 'longitude IS NOT NULL'];
-    if (!scope.global) { values.push(scope.commune); conditions.push(`LOWER(commune) = LOWER(${values.length})`); }
+    if (!scope.global) { values.push(scope.commune); conditions.push(`LOWER(commune) = LOWER($${values.length})`); }
     const commune = cleanText(req.query.commune, 120);
     const category = cleanText(req.query.category, 40);
     if (commune) { values.push(commune); conditions.push(`LOWER(commune) = LOWER($${values.length})`); }
@@ -65,7 +65,7 @@ router.get('/observations', protect, async (req, res) => {
   if (!scope) return;
   try {
     const values = [], where = [];
-    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER(${values.length})`); }
+    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
     const commune = cleanText(req.query.commune, 120);
     const theme = cleanText(req.query.theme, 24);
     if (commune) { values.push(commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
@@ -122,7 +122,7 @@ router.get('/biodiversity', protect, async (req, res) => {
   if (!scope) return;
   try {
     const values = [], where = [];
-    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER(${values.length})`); }
+    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
     const commune = cleanText(req.query.commune, 120);
     const taxon = cleanText(req.query.taxon, 24);
     if (commune) { values.push(commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
@@ -266,7 +266,7 @@ router.get('/habitats', protect, async (req, res) => {
   if (!scope) return;
   try {
     const values = [], where = [];
-    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER(${values.length})`); }
+    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
     const commune = cleanText(req.query.commune, 120);
     if (commune) { values.push(commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
     values.push(Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 100, 1), 500));
