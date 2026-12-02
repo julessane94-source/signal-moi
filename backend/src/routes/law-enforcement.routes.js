@@ -11,7 +11,7 @@ const FollowedCase = require('../models/FollowedCase');
 const { validatePassword } = require('../utils/passwordPolicy');
 const { sendStatisticsExport } = require('../utils/statisticsReport');
 
-const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
 const isCommissariatRole = (role) => ['commissariat', 'compte commissariat'].includes(normalizeRole(role));
 const lawRoles = ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'];
 
@@ -445,7 +445,7 @@ router.post('/case/:id/take-action', authMiddleware, async (req, res) => {
        LIMIT 1`,
       [String(req.user.quartier || '').trim()]
     );
-    const responsibleStationId = normalizeRole(req.user.role) === 'commissariat'
+    const responsibleStationId = isCommissariatRole(req.user.role)
       ? userId
       : (stationResult.rows[0]?.id || userId);
 
