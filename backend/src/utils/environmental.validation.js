@@ -27,4 +27,4 @@ function validateReport(body = {}) {
   }
   return { value: { title, description, category, commune, locality, latitude, longitude, clientRequestId } };
 }
-module.exports = { validateReport, canManage, CATEGORIES, STATUSES };
+module.exports = { validateReport, canManage, cleanText, CATEGORIES, STATUSES };
