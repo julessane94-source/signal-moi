@@ -145,7 +145,7 @@ export default function SignalMoiVertPage() {
           </div>
         </section>
 
-        <div className="mx-auto max-w-7xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
           <section className="grid gap-4 sm:grid-cols-3" aria-label="Indicateurs de suivi">
             {[
               { label: 'Mes alertes enregistrées', value: user ? counts.total : '—', icon: '📋' },
@@ -159,8 +159,8 @@ export default function SignalMoiVertPage() {
             ))}
           </section>
 
-          <section className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
-            <div className="space-y-5">
+          <section className="grid gap-6 lg:grid-cols-2">
+            <div className="vert-domain-section order-2 space-y-5">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Nos domaines d’action</p>
                 <h2 className="mt-2 text-2xl font-extrabold text-slate-950">Observer pour mieux agir</h2>
@@ -179,7 +179,7 @@ export default function SignalMoiVertPage() {
               </div>
             </div>
 
-            <section aria-labelledby="vert-method-title" className="rounded-[1.75rem] border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
+            <section aria-labelledby="vert-method-title" className="vert-method-section order-3 rounded-[1.75rem] border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
               <div className="max-w-2xl">
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Une démarche simple</p>
                 <h2 id="vert-method-title" className="mt-2 text-2xl font-extrabold text-slate-950">De l’observation au suivi</h2>
@@ -193,13 +193,13 @@ export default function SignalMoiVertPage() {
             </section>
 
             {user && ['admin', 'administrateur', 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(String(user.role || '').trim().toLowerCase()) && (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-950 p-5 text-white sm:flex sm:items-center sm:justify-between">
+              <div className="vert-coordination-section order-4 rounded-2xl border border-emerald-200 bg-emerald-950 p-5 text-white sm:flex sm:items-center sm:justify-between">
                 <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-300">Espace de coordination</p><h2 className="mt-1 text-lg font-extrabold">Piloter les alertes et le diagnostic territorial</h2><p className="mt-1 text-sm text-emerald-100/80">Indicateurs, historique des alertes et préparation des sept communes pilotes proposées.</p></div>
                 <Link href="/vert/observatoire" className="mt-4 inline-flex rounded-xl bg-emerald-300 px-4 py-3 text-sm font-extrabold text-emerald-950 hover:bg-emerald-200 sm:mt-0">Ouvrir l’observatoire ↗</Link>
               </div>
             )}
 
-            <section id="signaler" className="scroll-mt-28 rounded-[1.75rem] border border-slate-200/80 bg-white p-5 shadow-xl shadow-slate-900/[0.04] sm:p-8 lg:p-9">
+            <section id="signaler" className="vert-form-section order-1 scroll-mt-28 rounded-[1.75rem] border border-emerald-200 bg-white p-5 shadow-xl shadow-emerald-950/[0.06] sm:p-8 lg:col-span-2 lg:p-9">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Contribuer</p>
               <h2 className="mt-2 text-2xl font-extrabold text-slate-950">Signaler un problème environnemental</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">Décrivez le problème et indiquez la commune concernée. La position GPS est facultative.</p>

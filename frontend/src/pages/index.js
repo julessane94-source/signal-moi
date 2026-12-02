@@ -174,8 +174,8 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>Signal-Moi - Plateforme de Signalement Citoyen</title>
-        <meta name="description" content="Signal-Moi est une plateforme citoyenne de signalement à Sédhiou, Sénégal: alertes, GPS, preuves, suivi police, collaborateurs et campagnes." />
+        <title>Signal-Moi | Citoyenneté, environnement et actions locales</title>
+        <meta name="description" content="Signal-Moi facilite la participation citoyenne, les alertes environnementales, le suivi territorial et les actions locales à Sédhiou, Sénégal." />
         <meta name="keywords" content="Signal-Moi, signalement citoyen, Sédhiou, Sénégal, sécurité, police, alerte GPS, signal-moi.sn" />
         <meta name="robots" content="index, follow, max-image-preview:large" />
         <link rel="canonical" href="https://signal-moi.sn/" />
@@ -183,7 +183,7 @@ export default function Home() {
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://signal-moi.sn/" />
         <meta property="og:title" content="Signal-Moi - Plateforme de Signalement Citoyen" />
-        <meta property="og:description" content="Signaler, localiser et suivre les incidents citoyens à Sédhiou avec Signal-Moi." />
+        <meta property="og:description" content="Agir pour les communautés et l’environnement : signalements citoyens, veille environnementale et initiatives locales à Sédhiou." />
         <meta property="og:image" content="https://signal-moi.sn/icons/icon-512x512.png" />
         <meta name="twitter:card" content="summary_large_image" />
         {slideshowImages.length > 0 && (
@@ -191,8 +191,8 @@ export default function Home() {
         )}
       </Head>
 
-      <main className="home-page min-h-screen overflow-x-hidden bg-slate-50 pt-16">
-        <section className="page-hero-animated relative overflow-hidden bg-slate-950 text-white">
+      <main className="home-page flex min-h-screen flex-col overflow-x-hidden bg-slate-50 pt-16">
+        <section className="page-hero-animated order-1 relative overflow-hidden bg-slate-950 text-white">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,.28),transparent_48%),linear-gradient(125deg,#020617_0%,#0f2928_58%,#064e3b_100%)]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,6,23,0.28)_0%,rgba(2,6,23,0.06)_100%)]" />
           <div className="home-container relative py-12 sm:py-16 lg:py-20">
@@ -310,7 +310,7 @@ export default function Home() {
         </section>
 
 
-        <section className="home-pillars-section home-section relative overflow-hidden bg-slate-950 text-white">
+        <section className="home-pillars-section home-section order-2 relative overflow-hidden bg-slate-950 text-white">
           <div className="pointer-events-none absolute -right-24 top-0 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl" />
           <div className="home-container relative">
             <div className="mx-auto mb-10 max-w-3xl text-center">
@@ -345,7 +345,7 @@ export default function Home() {
         </section>
 
 
-        <section className="home-section relative overflow-hidden bg-emerald-50">
+        <section className="home-section order-3 relative overflow-hidden bg-emerald-50">
           <div className="home-container grid items-center gap-10 lg:grid-cols-[.85fr_1.15fr]">
             <div>
               <p className="home-eyebrow text-emerald-800">Signal-Moi Vert · du terrain à l’action</p>
@@ -361,7 +361,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section bg-white">
+        <section className="home-section order-9 bg-white">
           <div className="home-container">
             <div className="home-panel grid items-center gap-6 border-emerald-200 bg-emerald-50/80 p-6 md:grid-cols-[1.2fr_0.8fr] md:p-8">
               <div>
@@ -393,7 +393,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section border-b border-slate-200 bg-white">
+        <section className="home-section order-4 border-b border-slate-200 bg-white">
           <div className="home-container">
             <div className="mb-8 max-w-2xl">
               <p className="home-eyebrow text-emerald-700">Accès à la plateforme</p>
@@ -420,7 +420,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section bg-slate-50">
+        <section className="home-section order-5 bg-slate-50">
           <div className="home-container">
             <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
               <div className="min-w-0">
@@ -441,7 +441,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section bg-white">
+        <section className="home-section order-6 bg-white">
           <div className="home-container">
             <div className="grid min-w-0 gap-8 lg:grid-cols-2">
               <div className="home-panel min-w-0 border-slate-200 p-6 sm:p-8">
@@ -471,7 +471,7 @@ export default function Home() {
         </section>
 
         {/* Blog */}
-        <section className="home-section bg-slate-50">
+        <section className="home-section order-8 bg-slate-50">
           <div className="home-container">
             <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div className="min-w-0">
@@ -517,7 +517,7 @@ export default function Home() {
 
         {/* Collaborator campaigns */}
         {collaboratorCampaigns.length > 0 && (
-          <section className="home-section bg-white">
+          <section className="home-section order-7 bg-white">
             <div className="home-container">
               <h2 className="home-title mb-8 text-center text-2xl">Campagnes des collaborateurs</h2>
               <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -541,7 +541,7 @@ export default function Home() {
         )}
 
         {/* Community CTA */}
-        <section className="px-4 pb-6 pt-2 sm:px-6 sm:pb-10">
+        <section className="order-10 px-4 pb-6 pt-2 sm:px-6 sm:pb-10">
           <div className="home-container rounded-3xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-12 text-center text-white shadow-xl sm:px-10 sm:py-14">
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Rejoignez notre communauté</h2>
             <p className="mx-auto mb-8 mt-4 max-w-2xl text-base leading-7 text-emerald-50 sm:text-lg">Des milliers de citoyens engagés améliorent déjà leur quartier ensemble.</p>
