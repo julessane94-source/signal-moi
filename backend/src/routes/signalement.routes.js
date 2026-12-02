@@ -84,10 +84,10 @@ const assertPoliceSignalementActionAccess = async (signalementId, user) => {
     );
     return result.rows.length > 0;
 };
-const canViewLiveSessions = (role) => ['admin', 'administrateur'].includes(normalizeRole(role)) || isPoliceLikeRole(role);
+const canViewLiveSessions = (role) => isPoliceLikeRole(role);
 const canAccessLiveSession = (user, session) => {
     const role = normalizeRole(user?.role);
-    if (['admin', 'administrateur'].includes(role) || isCommissariatRole(user?.role)) return true;
+    if (isCommissariatRole(user?.role)) return true;
     const recipientIds = Array.isArray(session?.assignedRecipientIds) ? session.assignedRecipientIds.map(String) : [];
     // Si le GPS ne permet pas encore d'identifier un commissariat, le direct
     // reste visible aux comptes police afin qu'une absence de position ne
