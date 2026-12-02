@@ -50,27 +50,27 @@ router.get('/reports', protect, async (req, res) => {
     const conditions = [];
     if (!canManage(req.user)) {
       values.push(req.user.id);
-      conditions.push(\`created_by = $1\`);
+      conditions.push(`created_by = $1`);
     }
     const status = cleanText(req.query.status, 32);
     const category = cleanText(req.query.category, 40).toLowerCase();
     const commune = cleanText(req.query.commune, 120);
     if (status && STATUSES.has(status)) {
-      values.push(status); conditions.push(\`status = $\${values.length}\`);
+      values.push(status); conditions.push(`status = $${values.length}`);
     }
     if (category && CATEGORIES.has(category)) {
-      values.push(category); conditions.push(\`category = $\${values.length}\`);
+      values.push(category); conditions.push(`category = $${values.length}`);
     }
     if (commune) {
-      values.push(commune); conditions.push(\`LOWER(commune) = LOWER($\${values.length})\`);
+      values.push(commune); conditions.push(`LOWER(commune) = LOWER($${values.length})`);
     }
     values.push(Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100));
-    const where = conditions.length ? \`WHERE \${conditions.join(' AND ')}\` : '';
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const result = await db.query(
-      \`SELECT id, created_by, title, description, category, commune, locality,
+      `SELECT id, created_by, title, description, category, commune, locality,
               latitude, longitude, status, created_at, updated_at
-       FROM signal_moi.environmental_reports \${where}
-       ORDER BY created_at DESC LIMIT $\${values.length}\`,
+       FROM signal_moi.environmental_reports ${where}
+       ORDER BY created_at DESC LIMIT $${values.length}`,
       values
     );
     return res.json({ success: true, reports: result.rows });
@@ -124,9 +124,9 @@ router.get('/reports/:id/events', protect, async (req, res) => {
       return res.status(403).json({ success: false, error: 'Accès non autorisé.' });
     }
     const events = await db.query(
-      \`SELECT id, previous_status, new_status, comment, created_at
+      `SELECT id, previous_status, new_status, comment, created_at
        FROM signal_moi.environmental_report_events
-       WHERE report_id = $1 ORDER BY created_at ASC\`,
+       WHERE report_id = $1 ORDER BY created_at ASC`,
       [req.params.id]
     );
     return res.json({ success: true, events: events.rows });
