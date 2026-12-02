@@ -59,13 +59,20 @@ const allowedOrigins = [
     process.env.FRONTEND_URL
 ].filter(Boolean);
 
+const isAllowedOrigin = (origin) => {
+    if (!origin || allowedOrigins.includes(origin)) return true;
+    // Autoriser uniquement les previews Vercel de ce projet et de cette équipe.
+    // Les domaines externes et les autres projets Vercel restent refusés.
+    return /^https:\/\/signal-[a-z0-9-]+-julessane94-8356s-projects\.vercel\.app$/i.test(origin);
+};
+
+const corsOriginCallback = (origin, callback) => {
+    if (isAllowedOrigin(origin)) return callback(null, true);
+    return callback(new Error(`Origine CORS non autorisee: ${origin}`));
+};
+
 const corsOptions = {
-    origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
-            return callback(null, true);
-        }
-        return callback(new Error(`Origine CORS non autorisee: ${origin}`));
-    },
+    origin: corsOriginCallback,
     credentials: true,
     allowedHeaders: ['Authorization', 'Content-Type', 'X-Refresh-Token'],
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS']
@@ -275,7 +282,7 @@ const server = http.createServer(app);
 // Initialiser socket.io
 const io = socketIO(server, {
     cors: {
-        origin: allowedOrigins,
+        origin: corsOriginCallback,
         credentials: true
     },
     transports: ['websocket', 'polling'],
