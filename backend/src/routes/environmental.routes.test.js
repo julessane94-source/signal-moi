@@ -119,3 +119,37 @@ describe('Signal-Moi Vert role capabilities and territorial scope', () => {
     expect(hasCapability({ role: 'relais_vert' }, 'ecology:write')).toBe(false);
   });
 });
+
+describe('Territorial restrictions on environmental routes', () => {
+  test('blocks a scoped manager without an assigned commune', async () => {
+    const db = require('../config/database');
+    db.query.mockClear();
+    const { router } = require('./environmental.routes');
+    const layer = router.stack.find((item) => item.route?.path === '/reports/summary' && item.route.methods.get);
+    const handler = layer.route.stack[1].handle;
+    const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+
+    await handler({ user: { id: 'relay-1', role: 'relais_vert', quartier: 'Non renseigne' } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  test('forces a scoped alert listing to the assigned commune', async () => {
+    const db = require('../config/database');
+    db.query.mockClear();
+    db.query.mockResolvedValueOnce({ rows: [] });
+    const { router } = require('./environmental.routes');
+    const layer = router.stack.find((item) => item.route?.path === '/reports' && item.route.methods.get);
+    const handler = layer.route.stack[1].handle;
+    const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+
+    await handler({ user: { id: 'relay-1', role: 'relais_vert', quartier: 'Bona' }, query: {} }, res);
+
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining('LOWER(commune) = LOWER($1)'),
+      ['Bona', 50]
+    );
+    expect(res.json).toHaveBeenCalledWith({ success: true, reports: [] });
+  });
+});
