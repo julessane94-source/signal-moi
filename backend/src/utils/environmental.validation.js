@@ -24,7 +24,7 @@ const getAccessScope = (user) => ({
 });
 const hasCapability = (user, capability) =>
   (ROLE_CAPABILITIES[normalizeRole(user?.role)] || []).includes(capability);
-const normalizeTerritory = (value) => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLowerCase();
+const normalizeTerritory = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 const canAccessCommune = (user, commune) => {
   const scope = getAccessScope(user);
   return scope.global || (!!scope.commune && normalizeTerritory(scope.commune) === normalizeTerritory(commune));
