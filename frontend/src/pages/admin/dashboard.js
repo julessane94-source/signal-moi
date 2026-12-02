@@ -332,7 +332,7 @@ export default function AdminDashboard() {
     if (!formData.telephone?.trim()) newErrors.telephone = 'Téléphone requis'
     if (!formData.ville?.trim()) newErrors.ville = 'Ville requise'
     if (formData.role === 'commissariat' && !formData.quartier?.trim()) newErrors.quartier = 'Nom du commissariat requis'
-    if (['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(formData.role) && !formData.quartier?.trim()) newErrors.quartier = 'Commune ou zone d’affectation requise'
+    if (['environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(formData.role) && !formData.quartier?.trim()) newErrors.quartier = 'Commune ou zone d’affectation requise'
     if (!editingUser && !formData.password) newErrors.password = 'Mot de passe requis'
     return newErrors
   }
