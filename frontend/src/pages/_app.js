@@ -17,6 +17,7 @@ import Head from 'next/head'
 import '../styles/globals.css'
 import '../styles/modern-interface.css'
 import 'react-toastify/dist/ReactToastify.css'
+import 'leaflet/dist/leaflet.css'
 
 // Charger le chatbot uniquement sur les pages qui l'affichent.
 // Il ne doit pas alourdir le JavaScript initial de toutes les pages.
