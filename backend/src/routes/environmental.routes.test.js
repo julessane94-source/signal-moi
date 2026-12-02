@@ -48,7 +48,7 @@ describe('Signal-Moi Vert routes module', () => {
     const { router } = require('./environmental.routes');
     db.query.mockResolvedValueOnce({ rows: [] });
     const layer = router.stack.find((item) => item.route?.path === '/reports' && item.route.methods.get);
-    const handler = layer.route.stack[0].handle;
+    const handler = layer.route.stack[1].handle;
     const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
 
     await handler({ user: { id: 'citizen-1', role: 'citoyen' }, query: {} }, res);
