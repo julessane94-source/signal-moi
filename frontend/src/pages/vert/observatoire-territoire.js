@@ -116,6 +116,19 @@ export default function VertTerritoryObservatory() {
     } catch (e) { setError(e.message) }
   }
 
+
+  const verifyHabitat = async (id, verificationStatus) => {
+    setError(''); setNotice('')
+    try {
+      const res = await fetch(`${API_BASE}/api/environmental/habitats/${id}/verification`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({ verificationStatus }),
+      })
+      const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Validation impossible.')
+      setNotice('Statut de vérification de l’habitat actualisé.'); await load()
+    } catch (e) { setError(e.message) }
+  }
+
   const generateReport = async () => {
     setBusy(true); setError('')
     try {
@@ -254,7 +267,7 @@ export default function VertTerritoryObservatory() {
             <label className="block text-sm font-semibold text-slate-700">Notes de terrain<textarea className={`${inputClass} mt-1`} rows={2} value={habitatForm.notes} onChange={e=>setHabitatForm({...habitatForm,notes:e.target.value})}/></label>
             <button disabled={busy} className="w-full rounded-xl bg-emerald-800 px-5 py-3 font-bold text-white disabled:opacity-50">{busy ? 'Enregistrement…' : 'Ajouter l’habitat'}</button>
           </form>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-xl font-extrabold">Registre des habitats</h2><div className="mt-4 space-y-3">{habitats.map(h=><article key={h.id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{h.habitat_name}</strong><span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-bold text-amber-900">{h.ecological_state.replaceAll('_',' ')}</span></div><p className="mt-1 text-sm text-slate-600">{h.commune} · {h.locality || 'Localité non précisée'} · {h.habitat_type}</p><p className="mt-1 text-xs text-slate-500">{h.area_estimate ? `${h.area_estimate} ${h.area_unit || ''}` : 'Superficie non estimée'} · {h.observed_at} · {h.verification_status === 'verifie' ? 'Vérifié' : 'À vérifier'}</p><p className="mt-2 text-sm text-slate-700">{h.threats || h.notes || 'Aucune menace documentée.'}</p></article>)}{!habitats.length && <p className="text-sm text-slate-500">Aucun habitat documenté.</p>}</div></div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-xl font-extrabold">Registre des habitats</h2><div className="mt-4 space-y-3">{habitats.map(h=><article key={h.id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{h.habitat_name}</strong><span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-bold text-amber-900">{h.ecological_state.replaceAll('_',' ')}</span></div><p className="mt-1 text-sm text-slate-600">{h.commune} · {h.locality || 'Localité non précisée'} · {h.habitat_type}</p><p className="mt-1 text-xs text-slate-500">{h.area_estimate ? `${h.area_estimate} ${h.area_unit || ''}` : 'Superficie non estimée'} · {h.observed_at} · {h.verification_status === 'verifie' ? 'Vérifié' : 'À vérifier'}</p><p className="mt-2 text-sm text-slate-700">{h.threats || h.notes || 'Aucune menace documentée.'}</p><div className="mt-3 flex flex-wrap gap-2"><button onClick={()=>verifyHabitat(h.id,'verifie')} className="rounded-lg bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-900">Valider</button><button onClick={()=>verifyHabitat(h.id,'a_verifier')} className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">À vérifier</button><button onClick={()=>verifyHabitat(h.id,'rejete')} className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">Rejeter</button></div></article>)}{!habitats.length && <p className="text-sm text-slate-500">Aucun habitat documenté.</p>}</div></div>
         </section>}
 
         {tab === 'rapport' && <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">

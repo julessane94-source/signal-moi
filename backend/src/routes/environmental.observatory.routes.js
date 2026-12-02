@@ -280,4 +280,24 @@ router.post('/habitats', protect, async (req, res) => {
   }
 });
 
+
+router.patch('/habitats/:id/verification', protect, async (req, res) => {
+  if (!managerOnly(req, res)) return;
+  const status = cleanText(req.body?.verificationStatus, 20);
+  if (!['a_verifier', 'verifie', 'rejete'].includes(status)) {
+    return res.status(400).json({ success: false, error: 'Statut de vérification invalide.' });
+  }
+  try {
+    const result = await db.query(
+      'UPDATE signal_moi.environmental_habitats SET verification_status = $2 WHERE id = $1 RETURNING id, verification_status',
+      [req.params.id, status]
+    );
+    if (!result.rows[0]) return res.status(404).json({ success: false, error: 'Habitat introuvable.' });
+    res.json({ success: true, habitat: result.rows[0] });
+  } catch (error) {
+    console.error('[VERT HABITAT VERIFY]', error.message);
+    res.status(500).json({ success: false, error: 'Vérification de l’habitat impossible.' });
+  }
+});
+
 module.exports = router;
