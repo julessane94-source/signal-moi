@@ -19,8 +19,9 @@ const parseLimit = (value, fallback = 100, max = 500) => {
     return Math.min(parsed, max);
 };
 
-const normalizeRole = (role) => String(role || '').trim().toLowerCase();
-const isPoliceLikeRole = (role) => ['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'].includes(normalizeRole(role));
+const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+const isCommissariatRole = (role) => ['commissariat', 'compte commissariat'].includes(normalizeRole(role));
+const isPoliceLikeRole = (role) => ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'].includes(normalizeRole(role));
 const assertPoliceSignalementAccess = async (signalementId, user) => {
     const result = await db.query(
         `SELECT 1
@@ -29,14 +30,14 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
            AND (
              (s.assigned_to IS NULL AND EXISTS (
                SELECT 1 FROM signal_moi.users current_user
-               WHERE current_user.id = $2 AND LOWER(current_user.role) = ANY(ARRAY['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'])
+               WHERE current_user.id = $2 AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
              ))
              OR s.assigned_to = $2
              OR EXISTS (
                SELECT 1 FROM signal_moi.users station
                WHERE station.id = s.assigned_to
                  AND station.is_active = true
-                 AND LOWER(station.role) = 'commissariat'
+                 AND LOWER(REPLACE(REPLACE(station.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
                  AND LOWER(COALESCE(station.quartier, '')) = LOWER(COALESCE($3, ''))
              )
            )
@@ -49,7 +50,7 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
 const canViewLiveSessions = (role) => ['admin', 'administrateur'].includes(normalizeRole(role)) || isPoliceLikeRole(role);
 const canAccessLiveSession = (user, session) => {
     const role = normalizeRole(user?.role);
-    if (['admin', 'administrateur', 'commissariat'].includes(role)) return true;
+    if (['admin', 'administrateur'].includes(role) || isCommissariatRole(user?.role)) return true;
     const recipientIds = Array.isArray(session?.assignedRecipientIds) ? session.assignedRecipientIds.map(String) : [];
     // Si le GPS ne permet pas encore d'identifier un commissariat, le direct
     // reste visible aux comptes police afin qu'une absence de position ne
@@ -542,7 +543,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
         router.get('/policiers', authMiddleware, async (req, res) => {
             try {
                 const role = normalizeRole(req.user.role);
-                if (role !== 'commissariat') {
+                if (!isCommissariatRole(role)) {
                     return res.status(403).json({ error: 'Seul le compte commissariat peut consulter la liste de ses agents.' });
                 }
 
@@ -675,12 +676,12 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                     // visibles dans la file de police au lieu de disparaître.
                     const recipientFilter = `(
                       s.assigned_to = COALESCE(
-                                                     (SELECT CASE WHEN LOWER(me.role) = 'commissariat' THEN me.id
-                                                       ELSE (SELECT c.id FROM signal_moi.users c WHERE LOWER(c.role) = 'commissariat' AND LOWER(COALESCE(c.quartier, '')) = LOWER(COALESCE(me.quartier, '')) LIMIT 1)
+                                                     (SELECT CASE WHEN LOWER(REPLACE(REPLACE(me.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat') THEN me.id
+                                                       ELSE (SELECT c.id FROM signal_moi.users c WHERE LOWER(REPLACE(REPLACE(c.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat') AND LOWER(COALESCE(c.quartier, '')) = LOWER(COALESCE(me.quartier, '')) LIMIT 1)
                                                      END FROM signal_moi.users me WHERE me.id = $1), $1::uuid)
                       OR (s.assigned_to IS NULL AND EXISTS (
                         SELECT 1 FROM signal_moi.users current_user
-                        WHERE current_user.id = $1 AND LOWER(current_user.role) = ANY(ARRAY['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'])
+                        WHERE current_user.id = $1 AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
                       ))
                     )`;
 
@@ -688,8 +689,6 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                     try {
                         result = await db.query(`${baseSelect}
                                                    WHERE ${recipientFilter}
-                                                     AND (NOT EXISTS (SELECT 1 FROM signal_moi.police_signalement_types pst WHERE pst.recipient_id = s.assigned_to)
-                                                       OR EXISTS (SELECT 1 FROM signal_moi.police_signalement_types pst WHERE pst.recipient_id = s.assigned_to AND pst.type_code = s.type))
                                                      AND ${statusFilter}
                                                    ORDER BY s.created_at DESC LIMIT $2`, [req.user.id, limit]);
                     } catch (routingError) {
