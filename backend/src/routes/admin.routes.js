@@ -276,11 +276,12 @@ router.post('/users', authMiddleware, async (req, res) => {
   };
 
   const vertRoles = ['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'];
+  const scopedVertRoles = ['environnementaliste', 'coordinateur_vert', 'relais_vert'];
   const allowedCreationRoles = ['admin', 'citoyen', 'collaborateur', 'commissariat', ...vertRoles];
   if (!allowedCreationRoles.includes(cleanedUser.role.toLowerCase())) {
     return res.status(400).json({ error: 'Rôle non autorisé pour la création de compte.' });
   }
-  if (vertRoles.includes(cleanedUser.role.toLowerCase()) && ['non renseigne', 'non renseigné', '-', '—'].includes(cleanedUser.quartier.toLowerCase())) {
+  if (scopedVertRoles.includes(cleanedUser.role.toLowerCase()) && ['non renseigne', 'non renseigné', '-', '—'].includes(cleanedUser.quartier.toLowerCase())) {
     return res.status(400).json({ error: 'Une commune ou zone d’affectation est obligatoire pour un compte Signal-Moi Vert.' });
   }
 
@@ -390,7 +391,7 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
       if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
       const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
       const nextQuartier = quartier !== undefined ? String(quartier || '').trim() : String(current.rows[0].quartier || '').trim();
-      if (['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(normalizedRole) && (!nextQuartier || ['non renseigne', 'non renseigné', '-', '—'].includes(nextQuartier.toLowerCase()))) {
+      if (['environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(normalizedRole) && (!nextQuartier || ['non renseigne', 'non renseigné', '-', '—'].includes(nextQuartier.toLowerCase()))) {
         return res.status(400).json({ error: 'Une commune ou zone d’affectation est obligatoire pour ce rôle Vert.' });
       }
       if (['admin', 'administrateur'].includes(currentRole) && normalizedRole !== 'admin') {
@@ -408,7 +409,7 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
       if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
       const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
       const nextQuartier = String(quartier || '').trim();
-      if (['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(currentRole) &&
+      if (['environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(currentRole) &&
           (!nextQuartier || ['non renseigne', 'non renseigné', '-', '—'].includes(nextQuartier.toLowerCase()))) {
         return res.status(400).json({ error: 'Un compte Vert doit conserver une commune ou zone d’affectation.' });
       }
@@ -483,7 +484,7 @@ router.patch('/users/:id/role', authMiddleware, async (req, res) => {
     const current = await db.query('SELECT id, role, quartier FROM signal_moi.users WHERE id = $1', [id]);
     if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
     const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
-    if (['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(nextRole) && (!String(current.rows[0].quartier || '').trim() || ['non renseigne', 'non renseigné', '-', '—'].includes(String(current.rows[0].quartier || '').trim().toLowerCase()))) {
+    if (['environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(nextRole) && (!String(current.rows[0].quartier || '').trim() || ['non renseigne', 'non renseigné', '-', '—'].includes(String(current.rows[0].quartier || '').trim().toLowerCase()))) {
       return res.status(400).json({ error: 'Attribuez une commune ou zone à ce compte avant de lui donner ce rôle Vert.' });
     }
     if (['admin', 'administrateur'].includes(currentRole) && nextRole !== 'admin') {
