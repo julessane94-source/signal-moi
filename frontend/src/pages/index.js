@@ -345,6 +345,22 @@ export default function Home() {
         </section>
 
 
+        <section className="home-section relative overflow-hidden bg-emerald-50">
+          <div className="home-container grid items-center gap-10 lg:grid-cols-[.85fr_1.15fr]">
+            <div>
+              <p className="home-eyebrow text-emerald-800">Signal-Moi Vert · du terrain à l’action</p>
+              <h2 className="home-title mt-3 text-slate-950">Une observation peut déclencher un changement.</h2>
+              <p className="home-copy mt-4 text-slate-700">Habitants, jeunes, associations et acteurs locaux peuvent contribuer à documenter les enjeux environnementaux et à mieux orienter les réponses.</p>
+              <Link href="/vert" className="mt-7 inline-flex min-h-12 items-center justify-center rounded-2xl bg-emerald-800 px-6 py-3 font-bold text-white shadow-lg shadow-emerald-900/10 transition hover:-translate-y-0.5 hover:bg-emerald-900">Participer à la veille environnementale <span className="ml-2">↗</span></Link>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <article className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm"><span className="text-3xl">👀</span><h3 className="mt-4 font-extrabold text-slate-950">Observer</h3><p className="mt-2 text-sm leading-6 text-slate-600">Repérer un problème dans son quartier ou sa commune.</p></article>
+              <article className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm"><span className="text-3xl">📍</span><h3 className="mt-4 font-extrabold text-slate-950">Documenter</h3><p className="mt-2 text-sm leading-6 text-slate-600">Décrire la situation et préciser le lieu, avec GPS facultatif.</p></article>
+              <article className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm"><span className="text-3xl">🌱</span><h3 className="mt-4 font-extrabold text-slate-950">Suivre</h3><p className="mt-2 text-sm leading-6 text-slate-600">Retrouver ses alertes et consulter leur état d’avancement.</p></article>
+            </div>
+          </div>
+        </section>
+
         <section className="home-section bg-white">
           <div className="home-container">
             <div className="home-panel grid items-center gap-6 border-emerald-200 bg-emerald-50/80 p-6 md:grid-cols-[1.2fr_0.8fr] md:p-8">
