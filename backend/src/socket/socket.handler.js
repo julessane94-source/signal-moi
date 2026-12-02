@@ -107,8 +107,20 @@ const setupSocket = (io) => {
         if (payload.sessionId) activeLiveSessions.set(payload.sessionId, dispatchedPayload || payload);
         io.to('admin_room').emit('live_recording_started', payload);
         if (dispatchedPayload) {
-          const notification = { ...dispatchedPayload, title: payload.titre || `Enregistrement en direct: ${payload.type || 'urgence'}`, message: 'Un citoyen est en train de filmer une preuve en direct.', isLiveRecording: true };
-          (dispatchedPayload.assignedRecipientIds || []).forEach((recipientId) => io.to(`user_${recipientId}`).emit('new_signalement_notification', notification));
+          const notification = {
+            ...dispatchedPayload,
+            id: payload.sessionId,
+            title: payload.titre || `Enregistrement en direct: ${payload.type || 'urgence'}`,
+            message: 'Un citoyen vient de démarrer un signalement en direct.',
+            isLiveRecording: true,
+            timestamp: new Date()
+          };
+          // La notification part immédiatement à tous les comptes police,
+          // sans attendre une affectation GPS ni une liste de destinataires.
+          io.to('commissariat_room').emit('new_signalement_notification', notification);
+          (dispatchedPayload.assignedRecipientIds || []).forEach((recipientId) => {
+            io.to(`user_${recipientId}`).emit('new_signalement_notification', notification);
+          });
         }
       } catch (error) {
         logger.error('Erreur live_recording_started:', error);
