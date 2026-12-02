@@ -43,7 +43,7 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
              OR EXISTS (
                SELECT 1
                FROM signal_moi.users reporter
-               JOIN signal_moi.users current_station ON current_station.id =            )
+               JOIN signal_moi.users current_station ON current_station.id = $2
                WHERE reporter.id = s.user_id
                  AND current_station.is_active = true
                  AND NULLIF(TRIM(COALESCE(current_station.quartier, '')), '') IS NOT NULL
