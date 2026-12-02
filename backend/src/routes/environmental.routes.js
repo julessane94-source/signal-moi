@@ -89,12 +89,13 @@ router.get('/reports/summary', protect, async (req, res) => {
 });
 
 router.get('/reports', protect, async (req, res) => {
-  const scope = requireScopedAccess(req, res, 'alerts:read');
-  if (!scope) return;
+  const manager = canManage(req.user);
+  const scope = manager ? requireScopedAccess(req, res, 'alerts:read') : null;
+  if (manager && !scope) return;
   try {
     const values = [];
     const conditions = [];
-    if (!canManage(req.user)) {
+    if (!manager) {
       values.push(req.user.id);
       conditions.push(`created_by = ${values.length}`);
     }
@@ -163,14 +164,15 @@ router.patch('/reports/:id/status', protect, async (req, res) => {
 
 router.get('/reports/:id/events', protect, async (req, res) => {
   try {
-    const scope = requireScopedAccess(req, res, 'alerts:read');
-    if (!scope) return;
+    const manager = canManage(req.user);
+    const scope = manager ? requireScopedAccess(req, res, 'alerts:read') : null;
+    if (manager && !scope) return;
     const report = await db.query(
       'SELECT created_by, commune FROM signal_moi.environmental_reports WHERE id = $1',
       [req.params.id]
     );
-    if (!report.rows[0] || !canAccessCommune(req.user, report.rows[0].commune)) return res.status(404).json({ success: false, error: 'Alerte environnementale introuvable.' });
-    if (!canManage(req.user) && String(report.rows[0].created_by) !== String(req.user.id)) {
+    if (!report.rows[0] || (manager && !canAccessCommune(req.user, report.rows[0].commune))) return res.status(404).json({ success: false, error: 'Alerte environnementale introuvable.' });
+    if (!manager && String(report.rows[0].created_by) !== String(req.user.id)) {
       return res.status(403).json({ success: false, error: 'Accès non autorisé.' });
     }
     const events = await db.query(
