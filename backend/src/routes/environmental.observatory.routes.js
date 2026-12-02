@@ -65,8 +65,8 @@ router.get('/observations', protect, async (req, res) => {
   if (!scope) return;
   try {
     const values = [], where = [];
-    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER(${values.length})`); }
-    if (String(req.user.role || '').trim().toLowerCase() === 'relais_vert') { values.push(req.user.id); where.push(`created_by = ${values.length}`); }
+    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
+    if (String(req.user.role || '').trim().toLowerCase() === 'relais_vert') { values.push(req.user.id); where.push(`created_by = $${values.length}`); }
     const commune = cleanText(req.query.commune, 120);
     const theme = cleanText(req.query.theme, 24);
     if (commune) { values.push(commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
