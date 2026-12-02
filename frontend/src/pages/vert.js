@@ -179,6 +179,19 @@ export default function SignalMoiVertPage() {
               </div>
             </div>
 
+            <section aria-labelledby="vert-method-title" className="rounded-[1.75rem] border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
+              <div className="max-w-2xl">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Une démarche simple</p>
+                <h2 id="vert-method-title" className="mt-2 text-2xl font-extrabold text-slate-950">De l’observation au suivi</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Chaque contribution aide à mieux documenter les réalités environnementales du territoire.</p>
+              </div>
+              <div className="mt-6 grid gap-4 md:grid-cols-3">
+                <article className="rounded-2xl bg-emerald-50 p-5"><span className="text-2xl">01</span><h3 className="mt-3 font-extrabold text-slate-950">Décrire</h3><p className="mt-2 text-sm leading-6 text-slate-600">Choisissez une catégorie, une commune et décrivez le problème observé.</p></article>
+                <article className="rounded-2xl bg-emerald-50 p-5"><span className="text-2xl">02</span><h3 className="mt-3 font-extrabold text-slate-950">Localiser</h3><p className="mt-2 text-sm leading-6 text-slate-600">Précisez le quartier et, si vous le souhaitez, ajoutez votre position GPS.</p></article>
+                <article className="rounded-2xl bg-emerald-50 p-5"><span className="text-2xl">03</span><h3 className="mt-3 font-extrabold text-slate-950">Suivre</h3><p className="mt-2 text-sm leading-6 text-slate-600">Connectez-vous pour retrouver vos signalements et suivre leur statut.</p></article>
+              </div>
+            </section>
+
             <section id="signaler" className="scroll-mt-28 rounded-[1.75rem] border border-slate-200/80 bg-white p-5 shadow-xl shadow-slate-900/[0.04] sm:p-8 lg:p-9">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Contribuer</p>
               <h2 className="mt-2 text-2xl font-extrabold text-slate-950">Signaler un problème environnemental</h2>
