@@ -4,7 +4,7 @@ export default {
     name: 'Signal Moi',
     slug: 'signal-moi-mobile',
     scheme: 'signalmoi',
-    version: '0.1.18',
+    version: '0.1.19',
     orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'light',
@@ -27,7 +27,7 @@ export default {
     },
     android: {
       package: 'sn.signalmoi.mobile',
-      versionCode: 19,
+      versionCode: 20,
       permissions: [
         'ACCESS_FINE_LOCATION',
         'ACCESS_COARSE_LOCATION',
