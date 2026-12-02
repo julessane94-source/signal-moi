@@ -280,6 +280,9 @@ router.post('/users', authMiddleware, async (req, res) => {
   if (!allowedCreationRoles.includes(cleanedUser.role.toLowerCase())) {
     return res.status(400).json({ error: 'Rôle non autorisé pour la création de compte.' });
   }
+  if (vertRoles.includes(cleanedUser.role.toLowerCase()) && ['non renseigne', 'non renseigné', '-', '—'].includes(cleanedUser.quartier.toLowerCase())) {
+    return res.status(400).json({ error: 'Une commune ou zone d’affectation est obligatoire pour un compte Signal-Moi Vert.' });
+  }
 
   // Validation basique des champs obligatoires
   if (!cleanedUser.prenom || !cleanedUser.nom || !cleanedUser.email || !cleanedUser.telephone || !cleanedUser.password) {
@@ -383,9 +386,13 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
       const normalizedRole = String(role).trim().toLowerCase();
       const allowedRoles = ['admin', 'citoyen', 'collaborateur', ...policeRoles, 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'];
       if (!allowedRoles.includes(normalizedRole)) return res.status(400).json({ error: 'Role non autorisé' });
-      const current = await db.query('SELECT role FROM signal_moi.users WHERE id = $1', [id]);
+      const current = await db.query('SELECT role, quartier FROM signal_moi.users WHERE id = $1', [id]);
       if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
       const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
+      const nextQuartier = quartier !== undefined ? String(quartier || '').trim() : String(current.rows[0].quartier || '').trim();
+      if (['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(normalizedRole) && (!nextQuartier || ['non renseigne', 'non renseigné', '-', '—'].includes(nextQuartier.toLowerCase()))) {
+        return res.status(400).json({ error: 'Une commune ou zone d’affectation est obligatoire pour ce rôle Vert.' });
+      }
       if (['admin', 'administrateur'].includes(currentRole) && normalizedRole !== 'admin') {
         const count = await db.query("SELECT COUNT(*)::int AS total FROM signal_moi.users WHERE LOWER(role) IN ('admin', 'administrateur') AND is_active = true");
         if (Number(count.rows[0]?.total || 0) <= 1) return res.status(409).json({ error: 'Impossible de retirer le rôle du dernier administrateur actif.' });
@@ -458,13 +465,16 @@ router.post('/users/:id/reset-password', authMiddleware, async (req, res) => {
 router.patch('/users/:id/role', authMiddleware, async (req, res) => {
   const { id } = req.params;
   const nextRole = String(req.body?.role || '').trim().toLowerCase();
-  const allowedRoles = ['admin', 'citoyen', 'collaborateur', ...policeRoles];
+  const allowedRoles = ['admin', 'citoyen', 'collaborateur', ...policeRoles, 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'];
   if (!nextRole) return res.status(400).json({ error: 'Role requis' });
   if (!allowedRoles.includes(nextRole)) return res.status(400).json({ error: 'Role non autorisé' });
   try {
-    const current = await db.query('SELECT id, role FROM signal_moi.users WHERE id = $1', [id]);
+    const current = await db.query('SELECT id, role, quartier FROM signal_moi.users WHERE id = $1', [id]);
     if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
     const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
+    if (['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(nextRole) && (!String(current.rows[0].quartier || '').trim() || ['non renseigne', 'non renseigné', '-', '—'].includes(String(current.rows[0].quartier || '').trim().toLowerCase()))) {
+      return res.status(400).json({ error: 'Attribuez une commune ou zone à ce compte avant de lui donner ce rôle Vert.' });
+    }
     if (['admin', 'administrateur'].includes(currentRole) && nextRole !== 'admin') {
       const count = await db.query("SELECT COUNT(*)::int AS total FROM signal_moi.users WHERE LOWER(role) IN ('admin', 'administrateur') AND is_active = true");
       if (Number(count.rows[0]?.total || 0) <= 1) return res.status(409).json({ error: 'Impossible de retirer le rôle du dernier administrateur actif.' });
