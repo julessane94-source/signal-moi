@@ -99,7 +99,7 @@ router.get('/reports', protect, async (req, res) => {
       values.push(req.user.id);
       conditions.push(`created_by = $${values.length}`);
     }
-    if (manager && !scope.global) { values.push(scope.commune); conditions.push(`LOWER(commune) = LOWER(${values.length})`); }
+    if (manager && !scope.global) { values.push(scope.commune); conditions.push(`LOWER(commune) = LOWER($${values.length})`); }
     const status = cleanText(req.query.status, 32);
     const category = cleanText(req.query.category, 40).toLowerCase();
     const commune = cleanText(req.query.commune, 120);
