@@ -1083,7 +1083,7 @@ router.patch('/:id/statut', authMiddleware, async (req, res) => {
 
         // Vérifier le rôle
         const role = normalizeRole(req.user.role);
-        if (!['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre', 'collaborateur', 'admin', 'administrateur'].includes(role)) {
+        if (!['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre', 'collaborateur', 'admin', 'administrateur'].includes(role)) {
             return res.status(403).json({ error: 'Accès refusé' });
         }
 
