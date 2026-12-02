@@ -11,8 +11,9 @@ const FollowedCase = require('../models/FollowedCase');
 const { validatePassword } = require('../utils/passwordPolicy');
 const { sendStatisticsExport } = require('../utils/statisticsReport');
 
-const normalizeRole = (role) => String(role || '').trim().toLowerCase();
-const lawRoles = ['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'];
+const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+const isCommissariatRole = (role) => ['commissariat', 'compte commissariat'].includes(normalizeRole(role));
+const lawRoles = ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'];
 
 // Middleware d'authentification police/gendarmerie
 const authMiddleware = async (req, res, next) => {
@@ -57,14 +58,14 @@ const assignedCaseCondition = (signalementAlias = 's') => `(
   (${signalementAlias}.assigned_to IS NULL AND EXISTS (
     SELECT 1 FROM signal_moi.users current_user
     WHERE current_user.id = $1
-      AND LOWER(current_user.role) = ANY(ARRAY['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'])
+      AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
   ))
   OR ${signalementAlias}.assigned_to = $1
   OR ($2 <> '' AND EXISTS (
     SELECT 1 FROM signal_moi.users station
     WHERE station.id = ${signalementAlias}.assigned_to
       AND station.is_active = true
-      AND LOWER(station.role) = 'commissariat'
+      AND LOWER(REPLACE(REPLACE(station.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
       AND LOWER(COALESCE(station.quartier, '')) = LOWER($2)
   ))
 )
@@ -131,7 +132,7 @@ const getPoliceStatistics = async (user) => {
 // saisit donc jamais de coordonnées sensibles ou imprécises à sa place.
 router.put('/station-location', authMiddleware, async (req, res) => {
   try {
-    if (normalizeRole(req.user.role) !== 'commissariat') {
+    if (!isCommissariatRole(req.user.role)) {
       return res.status(403).json({ error: 'Seul le compte commissariat peut enregistrer sa position' });
     }
 
@@ -263,7 +264,7 @@ router.get('/alerts', authMiddleware, async (req, res) => {
 router.get('/agents', authMiddleware, async (req, res) => {
   try {
     const role = normalizeRole(req.user.role);
-    if (role !== 'commissariat') {
+    if (!isCommissariatRole(role)) {
       return res.status(403).json({ error: 'Seul le compte commissariat peut consulter la liste de ses agents.' });
     }
     const commissariatName = req.user.quartier || 'Commissariat central de Sedhiou';
@@ -413,7 +414,7 @@ router.get('/case/:id', authMiddleware, async (req, res) => {
         canRespond: ['nouveau', 'en_cours'].includes(s.statut),
         canUpdateStatus: true,
         canContact: true,
-        canTransfer: normalizeRole(req.user.role) === 'commissariat'
+        canTransfer: isCommissariatRole(req.user.role)
       }
     };
 
@@ -438,7 +439,7 @@ router.post('/case/:id/take-action', authMiddleware, async (req, res) => {
     // agit. Cela evite que deux postes interviennent sur le meme dossier.
     const stationResult = await db.query(
       `SELECT id FROM signal_moi.users
-       WHERE LOWER(role) = 'commissariat'
+       WHERE LOWER(REPLACE(REPLACE(role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
          AND LOWER(COALESCE(quartier, '')) = LOWER(COALESCE($1, ''))
          AND is_active = true
        LIMIT 1`,
