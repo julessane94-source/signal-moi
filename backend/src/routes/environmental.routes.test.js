@@ -56,4 +56,42 @@ describe('Signal-Moi Vert routes module', () => {
     expect(db.query).toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledWith({ success: true, reports: [] });
   });
+  test('protects aggregated environmental indicators from citizen accounts', async () => {
+    const db = require('../config/database');
+    const { router } = require('./environmental.routes');
+    const layer = router.stack.find((item) => item.route?.path === '/reports/summary' && item.route.methods.get);
+    const handler = layer.route.stack[1].handle;
+    const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+
+    await handler({ user: { id: 'citizen-1', role: 'citoyen' } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  test('returns aggregated totals and breakdowns for authorized coordinators', async () => {
+    const db = require('../config/database');
+    const { router } = require('./environmental.routes');
+    const layer = router.stack.find((item) => item.route?.path === '/reports/summary' && item.route.methods.get);
+    const handler = layer.route.stack[1].handle;
+    const rows = [
+      [{ total: 4, active: 3, resolved: 1, geolocated: 2 }],
+      [{ status: 'nouveau', count: 2 }],
+      [{ category: 'dechets', count: 4 }],
+      [{ commune: 'Sédhiou', count: 4, active: 3 }],
+      [{ month: '2026-12', count: 4 }],
+    ];
+    rows.forEach((value) => db.query.mockResolvedValueOnce({ rows: value }));
+    const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+
+    await handler({ user: { id: 'manager-1', role: 'coordinateur_vert' } }, res);
+
+    expect(db.query).toHaveBeenCalledTimes(5);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+      success: true,
+      totals: rows[0][0],
+      communes: rows[3],
+    }));
+  });
+
 });
