@@ -29,3 +29,18 @@ describe('Signal-Moi Vert report validation', () => {
     expect(canManage({ role: 'citoyen' })).toBe(false);
   });
 });
+
+ 
+// Vérifie que le routeur peut être chargé avec ses dépendances isolées.
+jest.mock('../config/database', () => ({ query: jest.fn() }));
+jest.mock('../middleware/auth.middleware', () => ({ protect: (req, res, next) => next() }));
+
+describe('Signal-Moi Vert routes module', () => {
+  test('loads the router and exports the environmental categories and statuses', () => {
+    const routes = require('./environmental.routes');
+    expect(routes.router).toBeDefined();
+    expect(routes.CATEGORIES.has('dechets')).toBe(true);
+    expect(routes.STATUSES.has('nouveau')).toBe(true);
+    expect(routes.cleanText).toBeUndefined();
+  });
+});
