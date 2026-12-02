@@ -192,9 +192,9 @@ export default function Home() {
       </Head>
 
       <main className="home-page flex min-h-screen flex-col overflow-x-hidden bg-slate-50 pt-16">
-        <section className="page-hero-animated order-1 relative overflow-hidden bg-slate-950 text-white">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,.28),transparent_48%),linear-gradient(125deg,#020617_0%,#0f2928_58%,#064e3b_100%)]" />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,6,23,0.28)_0%,rgba(2,6,23,0.06)_100%)]" />
+        <section className="page-hero-animated order-1 relative overflow-hidden bg-emerald-950 text-white">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(110,231,183,.34),transparent_48%),linear-gradient(125deg,#064e3b_0%,#0f766e_58%,#047857_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,78,59,0.12)_0%,rgba(6,78,59,0.02)_100%)]" />
           <div className="home-container relative py-12 sm:py-16 lg:py-20">
             <div className="grid min-w-0 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)] lg:gap-16">
               <div className="hero-copy-enter min-w-0 max-w-3xl">
@@ -310,35 +310,35 @@ export default function Home() {
         </section>
 
 
-        <section className="home-pillars-section home-section order-2 relative overflow-hidden bg-slate-950 text-white">
-          <div className="pointer-events-none absolute -right-24 top-0 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl" />
+        <section className="home-pillars-section home-section order-2 relative overflow-hidden bg-emerald-50 text-slate-900">
+          <div className="pointer-events-none absolute -right-24 top-0 h-80 w-80 rounded-full bg-emerald-200/50 blur-3xl" />
           <div className="home-container relative">
             <div className="mx-auto mb-10 max-w-3xl text-center">
-              <p className="home-eyebrow border-emerald-400/20 bg-emerald-400/10 text-emerald-300">Une plateforme, plusieurs leviers d’action</p>
-              <h2 className="home-title mt-4 text-white">Le numérique au service des communautés</h2>
-              <p className="mt-4 text-base leading-7 text-slate-300">Signaler, protéger notre environnement et renforcer les initiatives locales : Signal-Moi évolue avec les besoins des territoires.</p>
+              <p className="home-eyebrow border-emerald-200 bg-white text-emerald-800">Une plateforme, plusieurs leviers d’action</p>
+              <h2 className="home-title mt-4 text-slate-950">Le numérique au service des communautés</h2>
+              <p className="mt-4 text-base leading-7 text-slate-700">Signaler, protéger notre environnement et renforcer les initiatives locales : Signal-Moi évolue avec les besoins des territoires.</p>
             </div>
             <div className="grid gap-5 md:grid-cols-3">
-              <Link href="/signalements" className="home-pillar-card group rounded-3xl border border-white/10 bg-white/[0.06] p-6 transition duration-300 hover:-translate-y-1 hover:border-emerald-300/50 hover:bg-white/10">
+              <Link href="/signalements" className="home-pillar-card group rounded-3xl border border-emerald-100 bg-white p-6 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-2xl">🤝</span>
-                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-300">01 · Citoyenneté</p>
+                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-700">01 · Citoyenneté</p>
                 <h3 className="mt-2 text-xl font-extrabold">Signal-Moi Citoyen</h3>
-                <p className="mt-3 text-sm leading-6 text-slate-300">Participation citoyenne, signalement des préoccupations et suivi des réponses avec les acteurs concernés.</p>
-                <span className="mt-5 inline-flex font-bold text-emerald-300">Découvrir <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
+                <p className="mt-3 text-sm leading-6 text-slate-700">Participation citoyenne, signalement des préoccupations et suivi des réponses avec les acteurs concernés.</p>
+                <span className="mt-5 inline-flex font-bold text-emerald-700">Découvrir <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
               </Link>
-              <Link href="/vert" className="home-pillar-card home-pillar-card-featured group rounded-3xl border border-emerald-300/30 bg-emerald-400/[0.12] p-6 shadow-xl shadow-emerald-950/20 transition duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:bg-emerald-400/[0.18]">
+              <Link href="/vert" className="home-pillar-card home-pillar-card-featured group rounded-3xl border border-emerald-300 bg-emerald-100 p-6 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-lg">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-300/20 text-2xl">🌿</span>
-                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-200">02 · Environnement</p>
+                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-800">02 · Environnement</p>
                 <h3 className="mt-2 text-xl font-extrabold">Signal-Moi Vert</h3>
-                <p className="mt-3 text-sm leading-6 text-emerald-50/90">Veille environnementale, biodiversité, gestion des déchets et résilience climatique à l’échelle locale.</p>
-                <span className="mt-5 inline-flex font-bold text-emerald-200">Explorer l’espace Vert <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
+                <p className="mt-3 text-sm leading-6 text-emerald-950">Veille environnementale, biodiversité, gestion des déchets et résilience climatique à l’échelle locale.</p>
+                <span className="mt-5 inline-flex font-bold text-emerald-800">Explorer l’espace Vert <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
               </Link>
               <Link href="/campagnes" className="home-pillar-card group rounded-3xl border border-white/10 bg-white/[0.06] p-6 transition duration-300 hover:-translate-y-1 hover:border-emerald-300/50 hover:bg-white/10">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-300/15 text-2xl">🚀</span>
-                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-cyan-200">03 · Mobilisation</p>
+                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-cyan-800">03 · Mobilisation</p>
                 <h3 className="mt-2 text-xl font-extrabold">Initiatives locales</h3>
-                <p className="mt-3 text-sm leading-6 text-slate-300">Campagnes de sensibilisation, actions collectives et collaboration entre citoyens et partenaires.</p>
-                <span className="mt-5 inline-flex font-bold text-cyan-200">Voir les initiatives <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
+                <p className="mt-3 text-sm leading-6 text-slate-700">Campagnes de sensibilisation, actions collectives et collaboration entre citoyens et partenaires.</p>
+                <span className="mt-5 inline-flex font-bold text-cyan-800">Voir les initiatives <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
               </Link>
             </div>
           </div>
