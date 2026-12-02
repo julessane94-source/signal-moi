@@ -1387,3 +1387,31 @@ select {
 .home-page .home-section:not(.page-hero-animated) :is(.home-panel, article, .home-pillar-card) p {
   color: #475569;
 }
+
+
+/* Accueil : supprimer les aplats noirs résiduels et rétablir une palette claire. */
+.home-page .home-pillars-section {
+  background-color: #ecfdf5 !important;
+  color: #0f172a !important;
+}
+.home-page .home-pillars-section :is(h1, h2, h3, h4) {
+  color: #0f172a !important;
+}
+.home-page .home-pillars-section :is(p, li) {
+  color: #475569 !important;
+}
+.home-page .home-pillars-section .home-pillar-card,
+.home-page .home-pillars-section .home-pillar-card-featured {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #a7f3d0 !important;
+}
+.home-page .home-pillars-section .home-pillar-card :is(h3, p) {
+  color: #0f172a !important;
+}
+.home-page .home-pillars-section .home-pillar-card > span:last-child {
+  color: #047857 !important;
+}
+.home-page .page-hero-animated {
+  background-color: #064e3b !important;
+}
