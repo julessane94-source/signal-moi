@@ -1,0 +1,141 @@
+name: Signal-Moi Android APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [master]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-apk.yml"
+  push:
+    branches: [master]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signal-moi-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-smoke-test:
+    name: Build APK and verify Android startup
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android platform and build tools
+        run: yes | sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install mobile dependencies
+        run: npm ci
+
+      - name: Validate Expo configuration
+        env:
+          CI: "1"
+          EXPO_PUBLIC_API_URL: https://signal-moi-backend.onrender.com/api
+          EXPO_PUBLIC_SOCKET_URL: https://signal-moi-backend.onrender.com
+        run: |
+          npx expo config --type public
+          npx expo export --platform android --output-dir dist-startup-check
+
+      - name: Generate clean native Android project
+        env:
+          CI: "1"
+          EXPO_PUBLIC_API_URL: https://signal-moi-backend.onrender.com/api
+          EXPO_PUBLIC_SOCKET_URL: https://signal-moi-backend.onrender.com
+        run: npx expo prebuild --platform android --clean
+
+      - name: Ensure Android signing keystore exists
+        run: |
+          if [ ! -f android/app/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -storepass android \
+              -keypass android \
+              -keystore android/app/debug.keystore \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Build standalone release APK
+        working-directory: mobile/android
+        run: bash ./gradlew --no-daemon assembleRelease
+
+      - name: Install and launch APK in Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
+            adb logcat -c
+            adb shell monkey -p sn.signalmoi.mobile -c android.intent.category.LAUNCHER 1
+            sleep 25
+            adb shell pidof sn.signalmoi.mobile
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'sn.signalmoi.mobile'
+            if adb logcat -d -t 6000 | grep -E 'FATAL EXCEPTION|Fatal signal|\[SignalMoiMobile\]'; then
+              echo "A fatal startup error was found in Android logcat."
+              exit 1
+            fi
+
+      - name: Upload tested APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: signal-moi-android-v0.1.19
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-apk:
+    name: Publish tested Android APK
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build-and-smoke-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download tested APK
+        uses: actions/download-artifact@v4
+        with:
+          name: signal-moi-android-v0.1.19
+          path: release
+
+      - name: Prepare APK filename
+        run: mv release/app-release.apk release/signal-moi.apk
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v0.1.19
+          name: Signal-Moi Android v0.1.19
+          make_latest: true
+          files: release/signal-moi.apk
