@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../config/database');
 const { protect } = require('../middleware/auth.middleware');
-const { canManage, cleanText } = require('../utils/environmental.validation');
+const { canManage, cleanText, getAccessScope, hasCapability, canAccessCommune } = require('../utils/environmental.validation');
 
 const router = express.Router();
 const THEMES = new Set(['dechets', 'eau', 'climat']);
@@ -11,18 +11,59 @@ const COMMUNES = ['Sédhiou', 'Djirédji', 'Goudomp', 'Oudoucar', 'Bona', 'Diann
 const numberOrNull = (value) => value === '' || value === null || value === undefined ? null : Number(value);
 const validCoordinates = (lat, lon) => (lat === null && lon === null) ||
   (Number.isFinite(lat) && lat >= -90 && lat <= 90 && Number.isFinite(lon) && lon >= -180 && lon <= 180);
-const managerOnly = (req, res) => {
-  if (canManage(req.user)) return true;
-  res.status(403).json({ success: false, error: 'Accès réservé aux responsables Signal-Moi Vert.' });
-  return false;
+const managerOnly = (req, res, capability = 'alerts:read') => {
+  if (!hasCapability(req.user, capability)) {
+    res.status(403).json({ success: false, error: 'Cette fonctionnalité n’est pas autorisée pour votre rôle Signal-Moi Vert.' });
+    return null;
+  }
+  const scope = getAccessScope(req.user);
+  if (!scope.global && !scope.commune) {
+    res.status(403).json({ success: false, error: 'Aucune commune/zone n’est affectée à ce compte. Contactez un administrateur.' });
+    return null;
+  }
+  return scope;
 };
+const checkSubmittedCommune = (req, res, commune, scope) => {
+  if (!commune) {
+    res.status(400).json({ success: false, error: 'La commune est obligatoire.' });
+    return false;
+  }
+  if (!scope.global && !canAccessCommune(req.user, commune)) {
+    res.status(403).json({ success: false, error: 'Vous ne pouvez intervenir que dans votre commune/zone d’affectation.' });
+    return false;
+  }
+  return true;
+};
+
+// Équipe Vert : données professionnelles minimales, limitées au périmètre du responsable.
+router.get('/team', protect, async (req, res) => {
+  const scope = managerOnly(req, res, 'team:read');
+  if (!scope) return;
+  try {
+    const result = await db.query(
+      `SELECT id, prenom, nom, role, quartier, is_active
+       FROM signal_moi.users
+       WHERE LOWER(role) IN ('environnement','environnementaliste','coordinateur_vert','relais_vert')
+         AND is_active = true
+         AND ($1::text IS NULL OR LOWER(quartier) = LOWER($1))
+       ORDER BY LOWER(role), prenom, nom`,
+      [scope.commune]
+    );
+    return res.json({ success: true, team: result.rows });
+  } catch (error) {
+    console.error('[VERT TEAM]', error.message);
+    return res.status(500).json({ success: false, error: 'Consultation de l’équipe Vert indisponible.' });
+  }
+});
 
 // Carte : uniquement les alertes géolocalisées, sans données personnelles.
 router.get('/map/alerts', protect, async (req, res) => {
-  if (!managerOnly(req, res)) return;
+  const scope = managerOnly(req, res, 'alerts:read');
+  if (!scope) return;
   try {
     const values = [];
     const conditions = ['latitude IS NOT NULL', 'longitude IS NOT NULL'];
+    if (!scope.global) { values.push(scope.commune); conditions.push(`LOWER(commune) = LOWER($${values.length})`); }
     const commune = cleanText(req.query.commune, 120);
     const category = cleanText(req.query.category, 40);
     if (commune) { values.push(commune); conditions.push(`LOWER(commune) = LOWER($${values.length})`); }
@@ -41,9 +82,12 @@ router.get('/map/alerts', protect, async (req, res) => {
 
 // Relevés quantitatifs : déchets, eau et risques climatiques.
 router.get('/observations', protect, async (req, res) => {
-  if (!managerOnly(req, res)) return;
+  const scope = managerOnly(req, res, 'field:submit');
+  if (!scope) return;
   try {
     const values = [], where = [];
+    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
+    if (String(req.user.role || '').trim().toLowerCase() === 'relais_vert') { values.push(req.user.id); where.push(`created_by = $${values.length}`); }
     const commune = cleanText(req.query.commune, 120);
     const theme = cleanText(req.query.theme, 24);
     if (commune) { values.push(commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
@@ -63,7 +107,8 @@ router.get('/observations', protect, async (req, res) => {
 });
 
 router.post('/observations', protect, async (req, res) => {
-  if (!managerOnly(req, res)) return;
+  const scope = managerOnly(req, res, 'field:submit');
+  if (!scope) return;
   const body = req.body || {};
   const commune = cleanText(body.commune, 120);
   const theme = cleanText(body.theme, 24);
@@ -72,7 +117,8 @@ router.post('/observations', protect, async (req, res) => {
   const latitude = numberOrNull(body.latitude), longitude = numberOrNull(body.longitude);
   const severity = cleanText(body.severity, 16) || 'information';
   const observedAt = cleanText(body.observedAt, 10) || null;
-  if (!commune || !THEMES.has(theme) || !indicator || (value !== null && !Number.isFinite(value)) ||
+  if (!checkSubmittedCommune(req, res, commune, scope)) return;
+  if (!THEMES.has(theme) || !indicator || (value !== null && !Number.isFinite(value)) ||
       !SEVERITIES.has(severity) || !validCoordinates(latitude, longitude)) {
     return res.status(400).json({ success: false, error: 'Commune, thème, indicateur et coordonnées/valeurs valides sont requis.' });
   }
@@ -94,9 +140,11 @@ router.post('/observations', protect, async (req, res) => {
 
 // Registre faune/flore/habitats : toute observation est explicitement non vérifiée par défaut.
 router.get('/biodiversity', protect, async (req, res) => {
-  if (!managerOnly(req, res)) return;
+  const scope = managerOnly(req, res, 'ecology:read');
+  if (!scope) return;
   try {
     const values = [], where = [];
+    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
     const commune = cleanText(req.query.commune, 120);
     const taxon = cleanText(req.query.taxon, 24);
     if (commune) { values.push(commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
@@ -117,7 +165,8 @@ router.get('/biodiversity', protect, async (req, res) => {
 });
 
 router.post('/biodiversity', protect, async (req, res) => {
-  if (!managerOnly(req, res)) return;
+  const scope = managerOnly(req, res, 'ecology:write');
+  if (!scope) return;
   const body = req.body || {};
   const commune = cleanText(body.commune, 120);
   const species = cleanText(body.speciesName, 180);
@@ -125,7 +174,8 @@ router.post('/biodiversity', protect, async (req, res) => {
   const habitat = cleanText(body.habitat, 180);
   const latitude = numberOrNull(body.latitude), longitude = numberOrNull(body.longitude);
   const observedAt = cleanText(body.observedAt, 10) || null;
-  if (!commune || !species || !TAXA.has(taxon) || !habitat || !validCoordinates(latitude, longitude)) {
+  if (!checkSubmittedCommune(req, res, commune, scope)) return;
+  if (!species || !TAXA.has(taxon) || !habitat || !validCoordinates(latitude, longitude)) {
     return res.status(400).json({ success: false, error: 'Commune, espèce, groupe taxonomique et habitat sont obligatoires.' });
   }
   try {
@@ -149,15 +199,16 @@ router.post('/biodiversity', protect, async (req, res) => {
 });
 
 router.patch('/biodiversity/:id/verification', protect, async (req, res) => {
-  if (!managerOnly(req, res)) return;
+  const scope = managerOnly(req, res, 'ecology:verify');
+  if (!scope) return;
   const status = cleanText(req.body?.verificationStatus, 20);
   if (!['a_verifier', 'verifie', 'rejete'].includes(status)) {
     return res.status(400).json({ success: false, error: 'Statut de vérification invalide.' });
   }
   try {
     const result = await db.query(
-      'UPDATE signal_moi.biodiversity_records SET verification_status = $2 WHERE id = $1 RETURNING id, verification_status',
-      [req.params.id, status]
+      `UPDATE signal_moi.biodiversity_records SET verification_status = $2 WHERE id = $1 AND ($3::text IS NULL OR LOWER(commune) = LOWER($3)) RETURNING id, verification_status`,
+      [req.params.id, status, scope.commune]
     );
     if (!result.rows[0]) return res.status(404).json({ success: false, error: 'Observation introuvable.' });
     res.json({ success: true, record: result.rows[0] });
@@ -169,7 +220,8 @@ router.patch('/biodiversity/:id/verification', protect, async (req, res) => {
 
 // Données consolidées pour les rapports périodiques ; pas de coordonnées ni de données personnelles.
 router.get('/reports/periodic', protect, async (req, res) => {
-  if (!managerOnly(req, res)) return;
+  const scope = managerOnly(req, res, 'reports:read');
+  if (!scope) return;
   const from = cleanText(req.query.from, 10) || null;
   const to = cleanText(req.query.to, 10) || null;
   try {
@@ -179,20 +231,23 @@ router.get('/reports/periodic', protect, async (req, res) => {
         COUNT(*) FILTER (WHERE status = 'resolu')::int AS resolved
         FROM signal_moi.environmental_reports
         WHERE ($1::date IS NULL OR created_at::date >= $1::date)
-          AND ($2::date IS NULL OR created_at::date <= $2::date)`, [from, to]),
+          AND ($2::date IS NULL OR created_at::date <= $2::date)
+          AND ($3::text IS NULL OR LOWER(commune) = LOWER($3))`, [from, to, scope.commune]),
       db.query(`SELECT theme, indicator, unit, COUNT(*)::int AS records,
         AVG(value)::numeric(14,2) AS average_value, MAX(value) AS maximum_value
         FROM signal_moi.environmental_observations
         WHERE ($1::date IS NULL OR observed_at >= $1::date)
           AND ($2::date IS NULL OR observed_at <= $2::date)
-        GROUP BY theme, indicator, unit ORDER BY theme, indicator`, [from, to]),
+          AND ($3::text IS NULL OR LOWER(commune) = LOWER($3))
+        GROUP BY theme, indicator, unit ORDER BY theme, indicator`, [from, to, scope.commune]),
       db.query(`SELECT COUNT(*)::int AS records,
         COUNT(DISTINCT species_name)::int AS species,
         COUNT(*) FILTER (WHERE verification_status = 'verifie')::int AS verified,
         COUNT(*) FILTER (WHERE verification_status = 'a_verifier')::int AS pending
         FROM signal_moi.biodiversity_records
         WHERE ($1::date IS NULL OR observed_at >= $1::date)
-          AND ($2::date IS NULL OR observed_at <= $2::date)`, [from, to]),
+          AND ($2::date IS NULL OR observed_at <= $2::date)
+          AND ($3::text IS NULL OR LOWER(commune) = LOWER($3))`, [from, to, scope.commune]),
       db.query(`SELECT pilot.commune,
         (SELECT COUNT(*)::int FROM signal_moi.environmental_reports r
           WHERE LOWER(r.commune) = LOWER(pilot.commune)
@@ -216,9 +271,10 @@ router.get('/reports/periodic', protect, async (req, res) => {
             AND ($1::date IS NULL OR h.observed_at >= $1::date)
             AND ($2::date IS NULL OR h.observed_at <= $2::date)) AS habitats
         FROM (VALUES ('Sédhiou'),('Djirédji'),('Goudomp'),('Oudoucar'),('Bona'),('Diannah Malary'),('Diannah Ba')) AS pilot(commune)
-        ORDER BY alerts DESC, pilot.commune`, [from, to])
+        WHERE ($3::text IS NULL OR LOWER(pilot.commune) = LOWER($3))
+        ORDER BY alerts DESC, pilot.commune`, [from, to, scope.commune])
     ]);
-    res.json({ success: true, period: { from, to }, communesPilotes: COMMUNES,
+    res.json({ success: true, period: { from, to }, communesPilotes: scope.global ? COMMUNES : [scope.commune],
       alerts: alerts.rows[0], observations: observations.rows,
       biodiversity: biodiversity.rows[0], communes: communeStats.rows });
   } catch (error) {
@@ -228,9 +284,11 @@ router.get('/reports/periodic', protect, async (req, res) => {
 });
 
 router.get('/habitats', protect, async (req, res) => {
-  if (!managerOnly(req, res)) return;
+  const scope = managerOnly(req, res, 'ecology:read');
+  if (!scope) return;
   try {
     const values = [], where = [];
+    if (!scope.global) { values.push(scope.commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
     const commune = cleanText(req.query.commune, 120);
     if (commune) { values.push(commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
     values.push(Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 100, 1), 500));
@@ -249,7 +307,8 @@ router.get('/habitats', protect, async (req, res) => {
 });
 
 router.post('/habitats', protect, async (req, res) => {
-  if (!managerOnly(req, res)) return;
+  const scope = managerOnly(req, res, 'ecology:write');
+  if (!scope) return;
   const body = req.body || {};
   const commune = cleanText(body.commune, 120);
   const name = cleanText(body.habitatName, 180);
@@ -258,7 +317,8 @@ router.post('/habitats', protect, async (req, res) => {
   const latitude = numberOrNull(body.latitude), longitude = numberOrNull(body.longitude);
   const area = numberOrNull(body.areaEstimate);
   const observedAt = cleanText(body.observedAt, 10) || null;
-  if (!commune || !name || !type || !['bon','degrade','tres_degrade','non_evalue'].includes(state) ||
+  if (!checkSubmittedCommune(req, res, commune, scope)) return;
+  if (!name || !type || !['bon','degrade','tres_degrade','non_evalue'].includes(state) ||
       (area !== null && (!Number.isFinite(area) || area < 0)) || !validCoordinates(latitude, longitude)) {
     return res.status(400).json({ success: false, error: 'Commune, nom, type d’habitat et valeurs valides sont requis.' });
   }
@@ -282,15 +342,16 @@ router.post('/habitats', protect, async (req, res) => {
 
 
 router.patch('/habitats/:id/verification', protect, async (req, res) => {
-  if (!managerOnly(req, res)) return;
+  const scope = managerOnly(req, res, 'ecology:verify');
+  if (!scope) return;
   const status = cleanText(req.body?.verificationStatus, 20);
   if (!['a_verifier', 'verifie', 'rejete'].includes(status)) {
     return res.status(400).json({ success: false, error: 'Statut de vérification invalide.' });
   }
   try {
     const result = await db.query(
-      'UPDATE signal_moi.environmental_habitats SET verification_status = $2 WHERE id = $1 RETURNING id, verification_status',
-      [req.params.id, status]
+      `UPDATE signal_moi.environmental_habitats SET verification_status = $2 WHERE id = $1 AND ($3::text IS NULL OR LOWER(commune) = LOWER($3)) RETURNING id, verification_status`,
+      [req.params.id, status, scope.commune]
     );
     if (!result.rows[0]) return res.status(404).json({ success: false, error: 'Habitat introuvable.' });
     res.json({ success: true, habitat: result.rows[0] });

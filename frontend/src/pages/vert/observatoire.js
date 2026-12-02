@@ -20,6 +20,7 @@ export default function VertObservatoire() {
   const { user, loading: authLoading } = useAuth()
   const [summary, setSummary] = useState(null)
   const [reports, setReports] = useState([])
+  const [team, setTeam] = useState([])
   const [selected, setSelected] = useState(null)
   const [events, setEvents] = useState([])
   const [filters, setFilters] = useState({ status: '', category: '', commune: '' })
@@ -28,6 +29,9 @@ export default function VertObservatoire() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const role = String(user?.role || '').trim().toLowerCase()
+  const canManageAlerts = ['admin', 'administrateur', 'environnement', 'coordinateur_vert'].includes(role)
+  const canSeeTeam = ['admin', 'administrateur', 'environnement', 'coordinateur_vert'].includes(role)
   const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null
   const headers = useMemo(() => token ? { Authorization: `Bearer ${token}` } : {}, [token])
 
@@ -37,16 +41,18 @@ export default function VertObservatoire() {
     try {
       const query = new URLSearchParams({ limit: '100' })
       Object.entries(filters).forEach(([key, value]) => { if (value) query.set(key, value) })
-      const [summaryResponse, reportsResponse] = await Promise.all([
+      const requests = [
         fetch(`${API_BASE}/api/environmental/reports/summary`, { headers }),
         fetch(`${API_BASE}/api/environmental/reports?${query.toString()}`, { headers }),
-      ])
-      const [summaryData, reportsData] = await Promise.all([summaryResponse.json(), reportsResponse.json()])
-      if (!summaryResponse.ok) throw new Error(summaryData.error || 'Synthèse indisponible.')
-      if (!reportsResponse.ok) throw new Error(reportsData.error || 'Liste des alertes indisponible.')
-      setSummary(summaryData); setReports(reportsData.reports || [])
+      ]
+      if (canSeeTeam) requests.push(fetch(`${API_BASE}/api/environmental/team`, { headers }))
+      const responses = await Promise.all(requests.map(async (response) => ({ ok: response.ok, data: await response.json() })))
+      const failed = responses.find((response) => !response.ok)
+      if (failed) throw new Error(failed.data.error || 'Chargement des données indisponible.')
+      setSummary(responses[0].data); setReports(responses[1].data.reports || [])
+      setTeam(canSeeTeam ? responses[2].data.team || [] : [])
     } catch (err) { setError(err.message) } finally { setBusy(false) }
-  }, [user, token, headers, filters])
+  }, [user, token, headers, filters, canSeeTeam])
 
   useEffect(() => { load() }, [load])
 
@@ -96,6 +102,21 @@ export default function VertObservatoire() {
         {error && <p role="alert" className="mt-6 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error}</p>}
         {notice && <p role="status" className="mt-6 rounded-xl bg-emerald-100 p-4 text-sm text-emerald-900">{notice}</p>}
 
+        {canSeeTeam && <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Coordination opérationnelle</p><h2 className="mt-1 text-xl font-extrabold text-slate-950">Équipe Signal-Moi Vert</h2><p className="mt-1 text-sm text-slate-600">{role === 'coordinateur_vert' ? 'Membres actifs affectés à votre commune.' : 'Vue d’ensemble des membres actifs et de leurs affectations.'}</p></div>
+            <span className="rounded-full bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900">{team.length} membre(s) actif(s)</span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {team.map((member) => <article key={member.id} className="rounded-xl border border-slate-200 p-4">
+              <p className="font-bold text-slate-900">{[member.prenom, member.nom].filter(Boolean).join(' ') || 'Membre Vert'}</p>
+              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-emerald-800">{member.role === 'environnement' ? 'Supervision générale' : member.role === 'environnementaliste' ? 'Environnementaliste' : member.role === 'coordinateur_vert' ? 'Coordinateur Vert' : 'Relais Vert'}</p>
+              <p className="mt-2 text-sm text-slate-600">{member.quartier || 'Affectation non renseignée'}</p>
+            </article>)}
+            {!team.length && <p className="rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-500">Aucun membre Vert actif dans ce périmètre.</p>}
+          </div>
+        </section>}
+
         <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             ['Alertes enregistrées', summary?.totals?.total, '📋'],
@@ -138,7 +159,7 @@ export default function VertObservatoire() {
                 <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Fiche de suivi</p><h3 className="mt-2 text-lg font-extrabold text-slate-950">{selected.title}</h3><p className="mt-1 text-sm text-slate-600">{selected.commune} · {selected.locality || 'Localité non précisée'}</p>
                 {selected.latitude != null && selected.longitude != null && <a className="mt-2 inline-block text-sm font-semibold text-emerald-800 underline" href={`https://www.openstreetmap.org/?mlat=${selected.latitude}&mlon=${selected.longitude}#map=16/${selected.latitude}/${selected.longitude}`} target="_blank" rel="noreferrer">Voir la localisation GPS</a>}
                 <h4 className="mt-5 text-sm font-bold text-slate-800">Historique des étapes</h4><ol className="mt-3 space-y-3 border-l-2 border-emerald-200 pl-4">{events.map((item) => <li key={item.id} className="relative"><span className="absolute -left-[22px] top-1 h-3 w-3 rounded-full bg-emerald-600 ring-4 ring-slate-50" /><p className="text-sm font-bold text-slate-800">{label(statuses, item.new_status)}</p><p className="text-xs text-slate-500">{new Date(item.created_at).toLocaleString('fr-FR')}</p>{item.comment && <p className="mt-1 text-sm text-slate-600">{item.comment}</p>}</li>)}</ol>
-                <form onSubmit={updateStatus} className="mt-6 space-y-3 border-t border-slate-200 pt-5"><label className="block text-sm font-bold text-slate-800" htmlFor="vert-next-status">Mettre à jour le statut</label><select id="vert-next-status" value={nextStatus} onChange={(e) => setNextStatus(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm">{statuses.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select><textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={3} placeholder="Commentaire de suivi (facultatif)" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" /><button disabled={busy} className="w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">Enregistrer l’étape</button></form>
+                {canManageAlerts && <form onSubmit={updateStatus} className="mt-6 space-y-3 border-t border-slate-200 pt-5"><label className="block text-sm font-bold text-slate-800" htmlFor="vert-next-status">Mettre à jour le statut</label><select id="vert-next-status" value={nextStatus} onChange={(e) => setNextStatus(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm">{statuses.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select><textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={3} placeholder="Commentaire de suivi (facultatif)" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" /><button disabled={busy} className="w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">Enregistrer l’étape</button></form>}{!canManageAlerts && <p className="mt-5 border-t border-slate-200 pt-4 text-xs text-slate-500">Consultation seule : la mise à jour du statut est réservée au coordinateur Vert et à la supervision.</p>}
               </>}
             </aside>
           </div>

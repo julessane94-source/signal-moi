@@ -1,4 +1,4 @@
-const { validateReport, canManage } = require('../utils/environmental.validation');
+const { validateReport, canManage, getAccessScope, hasCapability, canAccessCommune } = require('../utils/environmental.validation');
 
 describe('Signal-Moi Vert report validation', () => {
   const valid = {
@@ -85,7 +85,7 @@ describe('Signal-Moi Vert routes module', () => {
     rows.forEach((value) => db.query.mockResolvedValueOnce({ rows: value }));
     const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
 
-    await handler({ user: { id: 'manager-1', role: 'coordinateur_vert' } }, res);
+    await handler({ user: { id: 'manager-1', role: 'coordinateur_vert', quartier: 'Sédhiou' } }, res);
 
     expect(db.query).toHaveBeenCalledTimes(5);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
@@ -95,4 +95,61 @@ describe('Signal-Moi Vert routes module', () => {
     }));
   });
 
+});
+
+describe('Signal-Moi Vert role capabilities and territorial scope', () => {
+  test('uses the assigned commune as a mandatory scope for field roles', () => {
+    expect(getAccessScope({ role: 'relais_vert', quartier: 'Bona' })).toEqual({ global: false, commune: 'Bona' });
+    expect(getAccessScope({ role: 'relais_vert', quartier: 'Non renseigne' })).toEqual({ global: false, commune: null });
+    expect(getAccessScope({ role: 'environnement' })).toEqual({ global: true, commune: null });
+  });
+
+  test('does not allow a field account to access another commune', () => {
+    const relay = { role: 'relais_vert', quartier: 'Bona' };
+    expect(canAccessCommune(relay, 'Bona')).toBe(true);
+    expect(canAccessCommune(relay, 'Goudomp')).toBe(false);
+    expect(canAccessCommune({ role: 'environnement' }, 'Goudomp')).toBe(true);
+  });
+
+  test('separates alert coordination from ecological validation', () => {
+    expect(hasCapability({ role: 'coordinateur_vert' }, 'alerts:manage')).toBe(true);
+    expect(hasCapability({ role: 'coordinateur_vert' }, 'ecology:verify')).toBe(false);
+    expect(hasCapability({ role: 'environnementaliste' }, 'ecology:verify')).toBe(true);
+    expect(hasCapability({ role: 'relais_vert' }, 'field:submit')).toBe(true);
+    expect(hasCapability({ role: 'relais_vert' }, 'ecology:write')).toBe(false);
+  });
+});
+
+describe('Territorial restrictions on environmental routes', () => {
+  test('blocks a scoped manager without an assigned commune', async () => {
+    const db = require('../config/database');
+    db.query.mockClear();
+    const { router } = require('./environmental.routes');
+    const layer = router.stack.find((item) => item.route?.path === '/reports/summary' && item.route.methods.get);
+    const handler = layer.route.stack[1].handle;
+    const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+
+    await handler({ user: { id: 'relay-1', role: 'relais_vert', quartier: 'Non renseigne' } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  test('forces a scoped alert listing to the assigned commune', async () => {
+    const db = require('../config/database');
+    db.query.mockClear();
+    db.query.mockResolvedValueOnce({ rows: [] });
+    const { router } = require('./environmental.routes');
+    const layer = router.stack.find((item) => item.route?.path === '/reports' && item.route.methods.get);
+    const handler = layer.route.stack[1].handle;
+    const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+
+    await handler({ user: { id: 'relay-1', role: 'relais_vert', quartier: 'Bona' }, query: {} }, res);
+
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining('LOWER(commune) = LOWER($1)'),
+      ['Bona', 50]
+    );
+    expect(res.json).toHaveBeenCalledWith({ success: true, reports: [] });
+  });
 });
