@@ -181,7 +181,7 @@ export default function VertTerritoryObservatory() {
     <main className="min-h-screen bg-[#f2f7f3] px-4 pb-16 pt-28 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-700">Signal-Moi Vert · Sept communes pilotes proposées</p><h1 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Observatoire territorial</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Cartographier les alertes, documenter la biodiversité et suivre les ressources naturelles et les risques climatiques.</p></div>
+          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-700">{isGlobal ? 'Signal-Moi Vert · 7 communes pilotes proposées' : 'Signal-Moi Vert · votre zone d’affectation'}</p><h1 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Observatoire territorial</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Cartographier les alertes, documenter la biodiversité et suivre les ressources naturelles et les risques climatiques.</p></div>
           <Link href="/vert/observatoire" className="rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-bold text-emerald-900">← Tableau de bord</Link>
         </div>
         <div className="mt-6 flex flex-wrap gap-2">
