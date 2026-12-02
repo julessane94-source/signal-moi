@@ -40,8 +40,45 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
                  AND LOWER(REPLACE(REPLACE(station.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
                  AND LOWER(COALESCE(station.quartier, '')) = LOWER(COALESCE($3, ''))
              )
+             OR EXISTS (
+               SELECT 1
+               FROM signal_moi.users reporter
+               JOIN signal_moi.users current_station ON current_station.id = $2
+               WHERE reporter.id = s.user_id
+                 AND current_station.is_active = true
+                 AND NULLIF(TRIM(COALESCE(current_station.quartier, '')), '') IS NOT NULL
+                 AND LOWER(TRIM(COALESCE(reporter.quartier, ''))) = LOWER(TRIM(current_station.quartier))
+             )
            )
 
+         LIMIT 1`,
+        [signalementId, user.id, String(user.quartier || '').trim()]
+    );
+    return result.rows.length > 0;
+};
+
+// La consultation est territoriale, mais une action opérationnelle reste limitée
+// aux dossiers affectés au compte ou à son commissariat.
+const assertPoliceSignalementActionAccess = async (signalementId, user) => {
+    const result = await db.query(
+        `SELECT 1
+         FROM signal_moi.signalements s
+         WHERE s.id = $1
+           AND (
+             (s.assigned_to IS NULL AND EXISTS (
+               SELECT 1 FROM signal_moi.users current_user
+               WHERE current_user.id = $2
+                 AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
+             ))
+             OR s.assigned_to = $2
+             OR EXISTS (
+               SELECT 1 FROM signal_moi.users station
+               WHERE station.id = s.assigned_to
+                 AND station.is_active = true
+                 AND LOWER(REPLACE(REPLACE(station.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
+                 AND LOWER(COALESCE(station.quartier, '')) = LOWER(COALESCE($3, ''))
+             )
+           )
          LIMIT 1`,
         [signalementId, user.id, String(user.quartier || '').trim()]
     );
@@ -683,6 +720,15 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                         SELECT 1 FROM signal_moi.users current_user
                         WHERE current_user.id = $1 AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
                       ))
+                      OR EXISTS (
+                        SELECT 1
+                        FROM signal_moi.users reporter
+                        JOIN signal_moi.users current_station ON current_station.id = $1
+                        WHERE reporter.id = s.user_id
+                          AND current_station.is_active = true
+                          AND NULLIF(TRIM(COALESCE(current_station.quartier, '')), '') IS NOT NULL
+                          AND LOWER(TRIM(COALESCE(reporter.quartier, ''))) = LOWER(TRIM(current_station.quartier))
+                      )
                     )`;
 
                     let result;
@@ -1037,7 +1083,7 @@ router.patch('/:id/statut', authMiddleware, async (req, res) => {
 
         // Vérifier le rôle
         const role = normalizeRole(req.user.role);
-        if (!['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre', 'collaborateur', 'admin', 'administrateur'].includes(role)) {
+        if (!['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre', 'collaborateur', 'admin', 'administrateur'].includes(role)) {
             return res.status(403).json({ error: 'Accès refusé' });
         }
 
@@ -1050,7 +1096,7 @@ router.patch('/:id/statut', authMiddleware, async (req, res) => {
             if (!['nouveau', 'en_cours', 'sur_place', 'intervention_terminee', 'traite', 'fausse_alerte'].includes(statut)) {
                 return res.status(403).json({ error: 'Ce statut est réservé à l’administration ou au transfert par le commissariat.' });
             }
-            if (!await assertPoliceSignalementAccess(id, req.user)) {
+            if (!await assertPoliceSignalementActionAccess(id, req.user)) {
                 return res.status(403).json({ error: 'Vous ne pouvez modifier que les dossiers relevant de votre commissariat ou de votre affectation.' });
             }
         }
