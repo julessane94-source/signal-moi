@@ -112,28 +112,45 @@ export default function SignalMoiVertPage() {
         <title>Signal-Moi Vert | Veille environnementale citoyenne</title>
         <meta name="description" content="Signaler et suivre les préoccupations environnementales à Sédhiou avec Signal-Moi Vert." />
       </Head>
-      <main className="min-h-screen bg-slate-50 pb-16 pt-24">
-        <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 text-white">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
-          <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-200">La dimension environnementale de Signal-Moi</p>
-            <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Protégeons notre environnement, ensemble.</h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-emerald-50 sm:text-lg">Repérer les atteintes à l’environnement, documenter les réalités du terrain et suivre les actions pour des territoires plus résilients.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#signaler" className="rounded-xl bg-white px-5 py-3 text-sm font-bold text-emerald-950 shadow-lg transition hover:bg-emerald-50">Faire un signalement ↓</a>
-              <a href="#suivi" className="rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15">Suivre mes alertes</a>
+      <main className="vert-page min-h-screen overflow-hidden bg-[#f4f8f5] pb-16 pt-24">
+        <section className="relative isolate overflow-hidden bg-[#062b25] text-white">
+          <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_15%,rgba(52,211,153,.25),transparent_35%),radial-gradient(ellipse_at_5%_90%,rgba(20,184,166,.18),transparent_35%)]" />
+          <div className="pointer-events-none absolute -right-16 top-12 -z-10 h-80 w-80 rounded-full border border-emerald-300/10" />
+          <div className="pointer-events-none absolute -right-4 top-24 -z-10 h-56 w-56 rounded-full border border-emerald-300/10" />
+          <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.2fr_.8fr] lg:px-8 lg:py-24">
+            <p className="inline-flex items-center gap-2 rounded-full border border-emerald-200/20 bg-emerald-200/10 px-4 py-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-200"><span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_5px_rgba(110,231,183,.12)]" /> La dimension environnementale de Signal-Moi</p>
+            <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.04] tracking-[-.04em] sm:text-5xl lg:text-6xl">Protégeons notre environnement, <span className="text-emerald-300">ensemble.</span></h1>
+            <p className="mt-6 max-w-2xl text-base leading-8 text-emerald-50/85 sm:text-lg">Une plateforme citoyenne pour observer les changements, documenter les réalités du terrain et mobiliser les communautés autour de territoires plus propres, plus vivants et plus résilients.</p>
+            <div className="mt-8 grid max-w-xl grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur"><p className="text-xl font-black text-emerald-300">🌳</p><p className="mt-2 text-xs font-semibold text-emerald-50">Biodiversité</p></div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur"><p className="text-xl font-black text-emerald-300">💧</p><p className="mt-2 text-xs font-semibold text-emerald-50">Ressources</p></div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur"><p className="text-xl font-black text-emerald-300">♻️</p><p className="mt-2 text-xs font-semibold text-emerald-50">Cadre de vie</p></div>
+            </div>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a href="#signaler" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-300 px-6 py-3 text-sm font-extrabold text-emerald-950 shadow-lg shadow-emerald-950/20 transition hover:-translate-y-0.5 hover:bg-emerald-200">Signaler une atteinte <span className="ml-2">↗</span></a>
+              <a href="#suivi" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 bg-white/[0.08] px-6 py-3 text-sm font-bold text-white transition hover:bg-white/15">Suivre mes alertes</a>
+            </div>
+            <div className="relative hidden lg:block">
+              <div className="absolute -inset-5 rounded-[2.5rem] bg-emerald-300/10 blur-2xl" />
+              <div className="relative rounded-[2rem] border border-white/15 bg-white/[0.08] p-7 shadow-2xl backdrop-blur-xl">
+                <div className="flex items-center justify-between"><span className="text-xs font-bold uppercase tracking-[.18em] text-emerald-200">Agir localement</span><span className="rounded-full bg-emerald-300/15 px-3 py-1 text-xs font-bold text-emerald-200">Signal-Moi Vert</span></div>
+                <div className="mt-8 flex h-44 items-center justify-center rounded-2xl bg-[radial-gradient(circle_at_50%_45%,rgba(110,231,183,.22),transparent_55%),linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.02))] text-7xl">🌍</div>
+                <h2 className="mt-6 text-2xl font-extrabold">Du constat à l’action collective</h2>
+                <p className="mt-3 text-sm leading-6 text-emerald-50/75">Chaque observation peut contribuer à mieux comprendre les enjeux environnementaux et à orienter les réponses sur le terrain.</p>
+                <div className="mt-6 flex items-center gap-3 border-t border-white/10 pt-5"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-300/15">📍</span><span className="text-sm font-semibold text-emerald-100">Ancré dans les territoires de Sédhiou</span></div>
+              </div>
             </div>
           </div>
         </section>
 
-        <div className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
           <section className="grid gap-4 sm:grid-cols-3" aria-label="Indicateurs de suivi">
             {[
               { label: 'Mes alertes enregistrées', value: user ? counts.total : '—', icon: '📋' },
               { label: 'Alertes à suivre', value: user ? counts.active : '—', icon: '🔎' },
               { label: 'Alertes résolues', value: user ? counts.resolved : '—', icon: '🌱' },
             ].map((item) => (
-              <article key={item.label} className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+              <article key={item.label} className="vert-stat-card rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg">
                 <div className="flex items-center justify-between"><span className="text-sm font-medium text-slate-600">{item.label}</span><span className="text-2xl">{item.icon}</span></div>
                 <p className="mt-3 text-3xl font-black text-emerald-800">{item.value}</p>
               </article>
@@ -148,8 +165,8 @@ export default function SignalMoiVertPage() {
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 {categories.map((category) => (
-                  <article key={category.value} className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-xl">{category.icon}</span>
+                  <article key={category.value} className="vert-category-card group flex items-start gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-xl transition duration-300 group-hover:scale-110 group-hover:bg-emerald-100">{category.icon}</span>
                     <div><h3 className="font-bold text-slate-900">{category.label}</h3><p className="mt-1 text-sm leading-5 text-slate-600">{category.help}</p></div>
                   </article>
                 ))}
@@ -160,7 +177,7 @@ export default function SignalMoiVertPage() {
               </div>
             </div>
 
-            <section id="signaler" className="scroll-mt-28 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+            <section id="signaler" className="scroll-mt-28 rounded-[1.75rem] border border-slate-200/80 bg-white p-5 shadow-xl shadow-slate-900/[0.04] sm:p-8 lg:p-9">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Contribuer</p>
               <h2 className="mt-2 text-2xl font-extrabold text-slate-950">Signaler un problème environnemental</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">Décrivez le problème et indiquez la commune concernée. La position GPS est facultative.</p>
