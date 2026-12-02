@@ -19,7 +19,7 @@ const parseLimit = (value, fallback = 100, max = 500) => {
     return Math.min(parsed, max);
 };
 
-const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
 const isCommissariatRole = (role) => ['commissariat', 'compte commissariat'].includes(normalizeRole(role));
 const isPoliceLikeRole = (role) => ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'].includes(normalizeRole(role));
 const assertPoliceSignalementAccess = async (signalementId, user) => {
