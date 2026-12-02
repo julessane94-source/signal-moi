@@ -403,6 +403,17 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
       }
     }
 
+    if (role === undefined && quartier !== undefined) {
+      const current = await db.query('SELECT role FROM signal_moi.users WHERE id = $1', [id]);
+      if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
+      const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
+      const nextQuartier = String(quartier || '').trim();
+      if (['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(currentRole) &&
+          (!nextQuartier || ['non renseigne', 'non renseigné', '-', '—'].includes(nextQuartier.toLowerCase()))) {
+        return res.status(400).json({ error: 'Un compte Vert doit conserver une commune ou zone d’affectation.' });
+      }
+    }
+
     if (is_active === false) {
       const current = await db.query('SELECT role FROM signal_moi.users WHERE id = $1', [id]);
       if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
