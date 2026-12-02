@@ -253,7 +253,7 @@ router.get('/reports/periodic', protect, async (req, res) => {
         WHERE ($3::text IS NULL OR LOWER(pilot.commune) = LOWER($3))
         ORDER BY alerts DESC, pilot.commune`, [from, to, scope.commune])
     ]);
-    res.json({ success: true, period: { from, to }, communesPilotes: COMMUNES,
+    res.json({ success: true, period: { from, to }, communesPilotes: scope.global ? COMMUNES : [scope.commune],
       alerts: alerts.rows[0], observations: observations.rows,
       biodiversity: biodiversity.rows[0], communes: communeStats.rows });
   } catch (error) {
