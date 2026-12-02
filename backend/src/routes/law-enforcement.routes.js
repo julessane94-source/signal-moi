@@ -68,18 +68,7 @@ const assignedCaseCondition = (signalementAlias = 's') => `(
       AND LOWER(COALESCE(station.quartier, '')) = LOWER($2)
   ))
 )
-AND (
-  ${signalementAlias}.assigned_to IS NULL
-  OR NOT EXISTS (
-    SELECT 1 FROM signal_moi.police_signalement_types pst
-    WHERE pst.recipient_id = ${signalementAlias}.assigned_to
-  )
-  OR EXISTS (
-    SELECT 1 FROM signal_moi.police_signalement_types pst
-    WHERE pst.recipient_id = ${signalementAlias}.assigned_to
-      AND pst.type_code = ${signalementAlias}.type
-  )
-)`;
+`;
 
 const assertAssignedCaseAccess = async (caseId, user) => {
   const result = await db.query(
