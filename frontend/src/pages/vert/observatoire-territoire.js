@@ -191,11 +191,14 @@ export default function VertTerritoryObservatory() {
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {[
-              ['carte','Carte GPS'],['releves','Déchets · Eau · Climat'],['biodiversite','Espèces'],['habitats','Habitats'],['rapport','Rapports']
+              ['carte','Carte GPS'],
+              ['releves','Déchets · Eau · Climat'],
+              ...(!isRelay ? [['biodiversite','Espèces'],['habitats','Habitats']] : []),
+              ['rapport','Rapports']
             ].map(([v,t]) => <button key={v} onClick={() => setTab(v)} className={`rounded-xl px-4 py-3 text-sm font-bold ${tab === v ? 'bg-emerald-800 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>{t}</button>)}
           </div>
           <div className="flex gap-2">
-            <select aria-label="Filtrer par commune" className={`${inputClass} min-w-44`} value={filterCommune} onChange={(e) => setFilterCommune(e.target.value)}><option value="">Toutes les communes</option>{communes.map((c) => <option key={c}>{c}</option>)}</select>
+            {isGlobal ? <select aria-label="Filtrer par commune" className={`${inputClass} min-w-44`} value={filterCommune} onChange={(e) => setFilterCommune(e.target.value)}><option value="">Toutes les communes</option>{communes.map((c) => <option key={c}>{c}</option>)}</select> : <span className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm font-semibold text-emerald-900">Zone : {hasAssignedCommune ? assignedCommune : "Aucune affectation"}</span>}
             <button onClick={load} disabled={busy} className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold disabled:opacity-50">{busy ? '…' : 'Actualiser'}</button>
           </div>
         </div>
@@ -210,7 +213,7 @@ export default function VertTerritoryObservatory() {
           <form onSubmit={saveObservation} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
             <div><h2 className="text-xl font-extrabold">Nouveau relevé environnemental</h2><p className="mt-1 text-sm text-slate-600">Enregistrer une mesure ou une observation de terrain.</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {selectField('Commune', observation.commune, e => setObservation({...observation, commune:e.target.value}), communes.map(c=>[c,c]))}
+              {isGlobal ? selectField('Commune', observation.commune, e => setObservation({...observation, commune:e.target.value}), communes.map(c=>[c,c])) : <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">Commune affectée : {assignedCommune}</p>}
               {selectField('Thématique', observation.theme, e => setObservation({...observation, theme:e.target.value}), themes)}
             </div>
             {field('Indicateur (ex. dépôts sauvages, niveau du puits)', observation.indicator, e=>setObservation({...observation,indicator:e.target.value}), 'text', true)}
@@ -237,7 +240,7 @@ export default function VertTerritoryObservatory() {
           <form onSubmit={saveSpecies} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
             <div><h2 className="text-xl font-extrabold">Documenter une espèce ou un habitat</h2><p className="mt-1 text-sm text-slate-600">Une fiche commence au statut « à vérifier ».</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {selectField('Commune', record.commune, e=>setRecord({...record,commune:e.target.value}), communes.map(c=>[c,c]))}
+              {isGlobal ? selectField('Commune', record.commune, e=>setRecord({...record,commune:e.target.value}), communes.map(c=>[c,c])) : <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">Commune affectée : {assignedCommune}</p>}
               {selectField('Groupe', record.taxon, e=>setRecord({...record,taxon:e.target.value}), taxa)}
             </div>
             {field('Nom local / nom usuel', record.speciesName, e=>setRecord({...record,speciesName:e.target.value}), 'text', true)}
@@ -265,7 +268,7 @@ export default function VertTerritoryObservatory() {
           <form onSubmit={saveHabitat} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
             <div><h2 className="text-xl font-extrabold">Documenter un habitat naturel</h2><p className="mt-1 text-sm text-slate-600">Mangrove, forêt, bolong, zone humide, vallée rizicole, savane ou autre milieu.</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {selectField('Commune', habitatForm.commune, e=>setHabitatForm({...habitatForm,commune:e.target.value}), communes.map(c=>[c,c]))}
+              {isGlobal ? selectField('Commune', habitatForm.commune, e=>setHabitatForm({...habitatForm,commune:e.target.value}), communes.map(c=>[c,c])) : <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">Commune affectée : {assignedCommune}</p>}
               {selectField('État écologique', habitatForm.ecologicalState, e=>setHabitatForm({...habitatForm,ecologicalState:e.target.value}), [['non_evalue','Non évalué'],['bon','Bon'],['degrade','Dégradé'],['tres_degrade','Très dégradé']])}
             </div>
             {field('Nom de l’habitat / du site', habitatForm.habitatName, e=>setHabitatForm({...habitatForm,habitatName:e.target.value}), 'text', true)}
