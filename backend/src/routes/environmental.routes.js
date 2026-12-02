@@ -10,8 +10,6 @@ router.post('/reports', protect, async (req, res) => {
   if (validation.error) return res.status(400).json({ success: false, error: validation.error });
   const report = validation.value;
   try {
-    // Une seule instruction SQL atomique : évite les doublons si le mobile
-    // renvoie la même requête après une réponse réseau perdue.
     const result = await db.query(
       `WITH inserted AS (
          INSERT INTO signal_moi.environmental_reports
@@ -44,6 +42,35 @@ router.post('/reports', protect, async (req, res) => {
     return res.status(500).json({ success: false, error: 'Enregistrement environnemental indisponible.' });
   }
 });
+
+// Synthèse agrégée réservée aux responsables : aucune donnée personnelle n'est exposée.
+router.get('/reports/summary', protect, async (req, res) => {
+  if (!canManage(req.user)) return res.status(403).json({ success: false, error: 'Accès réservé aux responsables Signal-Moi Vert.' });
+  try {
+    const [totals, statuses, categories, communes, monthly] = await Promise.all([
+      db.query(`SELECT COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE status NOT IN ('resolu','rejete'))::int AS active,
+        COUNT(*) FILTER (WHERE status = 'resolu')::int AS resolved,
+        COUNT(*) FILTER (WHERE latitude IS NOT NULL AND longitude IS NOT NULL)::int AS geolocated
+        FROM signal_moi.environmental_reports`),
+      db.query(`SELECT status, COUNT(*)::int AS count FROM signal_moi.environmental_reports GROUP BY status ORDER BY count DESC`),
+      db.query(`SELECT category, COUNT(*)::int AS count FROM signal_moi.environmental_reports GROUP BY category ORDER BY count DESC`),
+      db.query(`SELECT commune, COUNT(*)::int AS count,
+        COUNT(*) FILTER (WHERE status NOT IN ('resolu','rejete'))::int AS active
+        FROM signal_moi.environmental_reports GROUP BY commune ORDER BY count DESC, commune ASC LIMIT 12`),
+      db.query(`SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') AS month,
+        COUNT(*)::int AS count FROM signal_moi.environmental_reports
+        WHERE created_at >= NOW() - INTERVAL '6 months'
+        GROUP BY DATE_TRUNC('month', created_at) ORDER BY DATE_TRUNC('month', created_at)`)
+    ]);
+    return res.json({ success: true, totals: totals.rows[0], statuses: statuses.rows,
+      categories: categories.rows, communes: communes.rows, monthly: monthly.rows });
+  } catch (error) {
+    console.error('[ENVIRONMENTAL SUMMARY] ', error.message);
+    return res.status(500).json({ success: false, error: 'Synthèse environnementale indisponible.' });
+  }
+});
+
 router.get('/reports', protect, async (req, res) => {
   try {
     const values = [];
@@ -86,7 +113,6 @@ router.patch('/reports/:id/status', protect, async (req, res) => {
   const comment = cleanText(req.body.comment, 1000) || null;
   if (!STATUSES.has(status)) return res.status(400).json({ success: false, error: 'Statut environnemental invalide.' });
   try {
-    // Mise à jour et journalisation dans une même instruction atomique.
     const result = await db.query(
       `WITH previous AS (
          SELECT id, status FROM signal_moi.environmental_reports
@@ -113,6 +139,7 @@ router.patch('/reports/:id/status', protect, async (req, res) => {
     return res.status(500).json({ success: false, error: 'Mise à jour du statut impossible.' });
   }
 });
+
 router.get('/reports/:id/events', protect, async (req, res) => {
   try {
     const report = await db.query(
