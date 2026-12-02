@@ -22,7 +22,9 @@ export default function VertTerritoryObservatory() {
   const [alerts, setAlerts] = useState([])
   const [observations, setObservations] = useState([])
   const [species, setSpecies] = useState([])
+  const [habitats, setHabitats] = useState([])
   const [report, setReport] = useState(null)
+  const [habitatForm, setHabitatForm] = useState({ commune: 'Sédhiou', locality: '', habitatName: '', habitatType: 'mangrove', ecologicalState: 'non_evalue', areaEstimate: '', areaUnit: 'ha', threats: '', notes: '', latitude: '', longitude: '', observedAt: '' })
   const [filterCommune, setFilterCommune] = useState('')
   const [tab, setTab] = useState('carte')
   const [observation, setObservation] = useState(emptyObservation)
@@ -37,19 +39,21 @@ export default function VertTerritoryObservatory() {
     setBusy(true); setError('')
     try {
       const q = filterCommune ? `?commune=${encodeURIComponent(filterCommune)}` : ''
-      const [mapRes, obsRes, bioRes, reportRes] = await Promise.all([
+      const [mapRes, obsRes, bioRes, reportRes, habitatsRes] = await Promise.all([
         fetch(`${API_BASE}/api/environmental/map/alerts${q}`, { headers }),
         fetch(`${API_BASE}/api/environmental/observations${q}`, { headers }),
         fetch(`${API_BASE}/api/environmental/biodiversity${q}`, { headers }),
         fetch(`${API_BASE}/api/environmental/reports/periodic`, { headers }),
+        fetch(`${API_BASE}/api/environmental/habitats${q}`, { headers }),
       ])
-      const values = await Promise.all([mapRes, obsRes, bioRes, reportRes].map(async (r) => ({ ok: r.ok, data: await r.json() })))
+      const values = await Promise.all([mapRes, obsRes, bioRes, reportRes, habitatsRes].map(async (r) => ({ ok: r.ok, data: await r.json() })))
       const failed = values.find((v) => !v.ok)
       if (failed) throw new Error(failed.data.error || 'Chargement des données impossible.')
       setAlerts(values[0].data.alerts || [])
       setObservations(values[1].data.observations || [])
       setSpecies(values[2].data.records || [])
       setReport(values[3].data)
+      setHabitats(values[4].data.habitats || [])
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }, [token, user, headers, filterCommune])
 
@@ -80,6 +84,23 @@ export default function VertTerritoryObservatory() {
       })
       const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Enregistrement impossible.')
       setRecord(emptySpecies); setNotice('Observation ajoutée au registre. Elle reste « à vérifier » jusqu’à validation.'); await load()
+    } catch (e) { setError(e.message) } finally { setBusy(false) }
+  }
+
+
+  const saveHabitat = async (e) => {
+    e.preventDefault(); setBusy(true); setError(''); setNotice('')
+    try {
+      const res = await fetch(`${API_BASE}/api/environmental/habitats`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({ ...habitatForm,
+          areaEstimate: habitatForm.areaEstimate === '' ? null : Number(habitatForm.areaEstimate),
+          latitude: habitatForm.latitude === '' ? null : Number(habitatForm.latitude),
+          longitude: habitatForm.longitude === '' ? null : Number(habitatForm.longitude) }),
+      })
+      const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Enregistrement impossible.')
+      setHabitatForm({ commune: 'Sédhiou', locality: '', habitatName: '', habitatType: 'mangrove', ecologicalState: 'non_evalue', areaEstimate: '', areaUnit: 'ha', threats: '', notes: '', latitude: '', longitude: '', observedAt: '' })
+      setNotice('Habitat ajouté au registre, en attente de vérification.'); await load()
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
@@ -138,7 +159,7 @@ export default function VertTerritoryObservatory() {
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {[
-              ['carte','Carte GPS'],['releves','Déchets · Eau · Climat'],['biodiversite','Biodiversité'],['rapport','Rapports']
+              ['carte','Carte GPS'],['releves','Déchets · Eau · Climat'],['biodiversite','Espèces'],['habitats','Habitats'],['rapport','Rapports']
             ].map(([v,t]) => <button key={v} onClick={() => setTab(v)} className={`rounded-xl px-4 py-3 text-sm font-bold ${tab === v ? 'bg-emerald-800 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>{t}</button>)}
           </div>
           <div className="flex gap-2">
@@ -205,6 +226,35 @@ export default function VertTerritoryObservatory() {
             <button disabled={busy} className="w-full rounded-xl bg-emerald-800 px-5 py-3 font-bold text-white disabled:opacity-50">{busy ? 'Enregistrement…' : 'Ajouter au registre'}</button>
           </form>
           <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-xl font-extrabold">Registre de biodiversité</h2><div className="mt-4 space-y-3">{species.map(s=><article key={s.id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><strong>{s.species_name}</strong>{s.scientific_name && <p className="text-sm italic text-slate-500">{s.scientific_name}</p>}</div><span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-bold text-amber-900">{s.verification_status === 'verifie' ? 'Vérifié' : s.verification_status === 'rejete' ? 'Rejeté' : 'À vérifier'}</span></div><p className="mt-2 text-sm text-slate-600">{s.commune} · {s.locality || 'Localité non précisée'} · {s.habitat}</p><p className="mt-1 text-xs text-slate-500">{taxa.find(x=>x[0]===s.taxon)?.[1]} · {s.observed_at} · {s.conservation_status || 'Statut de conservation non renseigné'}</p><p className="mt-2 text-sm text-slate-700">{s.threats || s.notes || 'Aucune note de terrain.'}</p><div className="mt-3 flex flex-wrap gap-2"><button onClick={()=>verify(s.id,'verifie')} className="rounded-lg bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-900">Valider</button><button onClick={()=>verify(s.id,'a_verifier')} className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">À vérifier</button><button onClick={()=>verify(s.id,'rejete')} className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">Rejeter</button></div></article>)}{!species.length && <p className="text-sm text-slate-500">Aucune observation documentée.</p>}</div></div>
+        </section>}
+
+
+        {tab === 'habitats' && <section className="mt-6 grid gap-6 xl:grid-cols-[.85fr_1.15fr]">
+          <form onSubmit={saveHabitat} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+            <div><h2 className="text-xl font-extrabold">Documenter un habitat naturel</h2><p className="mt-1 text-sm text-slate-600">Mangrove, forêt, bolong, zone humide, vallée rizicole, savane ou autre milieu.</p></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {selectField('Commune', habitatForm.commune, e=>setHabitatForm({...habitatForm,commune:e.target.value}), communes.map(c=>[c,c]))}
+              {selectField('État écologique', habitatForm.ecologicalState, e=>setHabitatForm({...habitatForm,ecologicalState:e.target.value}), [['non_evalue','Non évalué'],['bon','Bon'],['degrade','Dégradé'],['tres_degrade','Très dégradé']])}
+            </div>
+            {field('Nom de l’habitat / du site', habitatForm.habitatName, e=>setHabitatForm({...habitatForm,habitatName:e.target.value}), 'text', true)}
+            {field('Type d’habitat', habitatForm.habitatType, e=>setHabitatForm({...habitatForm,habitatType:e.target.value}), 'text', true)}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field('Localité', habitatForm.locality, e=>setHabitatForm({...habitatForm,locality:e.target.value}))}
+              {field('Superficie estimée', habitatForm.areaEstimate, e=>setHabitatForm({...habitatForm,areaEstimate:e.target.value}), 'number')}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field('Unité (ha, m²…)', habitatForm.areaUnit, e=>setHabitatForm({...habitatForm,areaUnit:e.target.value}))}
+              {field('Date d’observation', habitatForm.observedAt, e=>setHabitatForm({...habitatForm,observedAt:e.target.value}), 'date')}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {field('Latitude', habitatForm.latitude, e=>setHabitatForm({...habitatForm,latitude:e.target.value}), 'number')}
+              {field('Longitude', habitatForm.longitude, e=>setHabitatForm({...habitatForm,longitude:e.target.value}), 'number')}
+            </div>
+            <label className="block text-sm font-semibold text-slate-700">Menaces<textarea className={`${inputClass} mt-1`} rows={2} value={habitatForm.threats} onChange={e=>setHabitatForm({...habitatForm,threats:e.target.value})}/></label>
+            <label className="block text-sm font-semibold text-slate-700">Notes de terrain<textarea className={`${inputClass} mt-1`} rows={2} value={habitatForm.notes} onChange={e=>setHabitatForm({...habitatForm,notes:e.target.value})}/></label>
+            <button disabled={busy} className="w-full rounded-xl bg-emerald-800 px-5 py-3 font-bold text-white disabled:opacity-50">{busy ? 'Enregistrement…' : 'Ajouter l’habitat'}</button>
+          </form>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="text-xl font-extrabold">Registre des habitats</h2><div className="mt-4 space-y-3">{habitats.map(h=><article key={h.id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{h.habitat_name}</strong><span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-bold text-amber-900">{h.ecological_state.replaceAll('_',' ')}</span></div><p className="mt-1 text-sm text-slate-600">{h.commune} · {h.locality || 'Localité non précisée'} · {h.habitat_type}</p><p className="mt-1 text-xs text-slate-500">{h.area_estimate ? `${h.area_estimate} ${h.area_unit || ''}` : 'Superficie non estimée'} · {h.observed_at} · {h.verification_status === 'verifie' ? 'Vérifié' : 'À vérifier'}</p><p className="mt-2 text-sm text-slate-700">{h.threats || h.notes || 'Aucune menace documentée.'}</p></article>)}{!habitats.length && <p className="text-sm text-slate-500">Aucun habitat documenté.</p>}</div></div>
         </section>}
 
         {tab === 'rapport' && <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
