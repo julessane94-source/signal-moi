@@ -89,7 +89,7 @@ export default function VertObservatoire() {
     <main className="min-h-screen bg-[#f2f7f3] px-4 pb-16 pt-28 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-700">Pilotage territorial</p><h1 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Observatoire Signal-Moi Vert</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Suivre les alertes, comprendre les tendances et préparer le diagnostic des trois communes pilotes.</p></div>
+          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-700">Pilotage territorial</p><h1 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Observatoire Signal-Moi Vert</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Suivre les alertes, comprendre les tendances et préparer le diagnostic des sept communes pilotes.</p></div>
           <Link href="/vert" className="rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-bold text-emerald-900">← Espace Vert</Link>
         </div>
 
@@ -145,9 +145,25 @@ export default function VertObservatoire() {
         </section>
 
         <section className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-800">Préparation du pilote territorial</p><h2 className="mt-2 text-xl font-extrabold text-emerald-950">Trois communes à retenir après diagnostic</h2>
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-800">Préparation du pilote territorial</p><h2 className="mt-2 text-xl font-extrabold text-emerald-950">Sept communes proposées pour le pilote</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-emerald-900">Les volumes de signalements aident à repérer les zones à approfondir, mais ne suffisent pas à choisir les communes. La sélection finale devra croiser les observations citoyennes, les visites de terrain, la vulnérabilité environnementale, l’engagement des collectivités et la présence de relais communautaires.</p>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">{['Commune pilote 1 — à confirmer', 'Commune pilote 2 — à confirmer', 'Commune pilote 3 — à confirmer'].map((item, i) => <div key={item} className="rounded-xl border border-emerald-200 bg-white/80 p-4"><p className="text-xs font-bold uppercase text-emerald-700">Zone pilote 0{i + 1}</p><p className="mt-1 font-bold text-slate-900">{item}</p><p className="mt-2 text-xs text-slate-600">Décision après diagnostic participatif.</p></div>)}</div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {[
+              ['Sédhiou', 'Déchets, assainissement et cadre de vie'],
+              ['Djirédji', 'Mangrove, biodiversité et restauration des écosystèmes'],
+              ['Goudomp', 'Eau, pêche et milieux estuariens'],
+              ['Oudoucar', 'Ressources en eau, salinisation et agriculture'],
+              ['Bona', 'Forêts, sols et résilience des terroirs'],
+              ['Diannah Malary', 'Vallées rizicoles, eau et adaptation agricole'],
+              ['Diannah Ba', 'Bassin du Soumboundou, eau et vulnérabilité hydroclimatique'],
+            ].map(([commune, enjeu], i) => <article key={commune} className="rounded-xl border border-emerald-200 bg-white/90 p-4">
+              <p className="text-xs font-bold uppercase text-emerald-700">Commune pilote 0{i + 1}</p>
+              <p className="mt-1 font-bold text-slate-900">{commune}</p>
+              <p className="mt-2 text-xs leading-5 text-slate-600">{enjeu}</p>
+              <p className="mt-2 text-[11px] font-semibold text-amber-700">Proposée — validation terrain requise</p>
+            </article>)}
+          </div>
+          <p className="mt-4 text-xs leading-5 text-emerald-900">Les sept communes constituent le périmètre proposé du pilote. Les profils environnementaux sont des axes d'investigation fondés sur les sources documentaires disponibles ; ils devront être vérifiés avec les collectivités, les services techniques et les communautés avant toute validation définitive.</p>
         </section>
       </div>
     </main>
