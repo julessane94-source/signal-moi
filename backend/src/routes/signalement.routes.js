@@ -40,17 +40,7 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
                  AND LOWER(COALESCE(station.quartier, '')) = LOWER(COALESCE($3, ''))
              )
            )
-           AND (
-             s.assigned_to IS NULL
-             OR NOT EXISTS (
-               SELECT 1 FROM signal_moi.police_signalement_types pst
-               WHERE pst.recipient_id = s.assigned_to
-             )
-             OR EXISTS (
-               SELECT 1 FROM signal_moi.police_signalement_types pst
-               WHERE pst.recipient_id = s.assigned_to AND pst.type_code = s.type
-             )
-           )
+
          LIMIT 1`,
         [signalementId, user.id, String(user.quartier || '').trim()]
     );
