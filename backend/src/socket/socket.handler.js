@@ -10,7 +10,7 @@ const withoutVideoChunks = (session = {}) => {
 };
 
 const setupSocket = (io) => {
-  const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+  const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
   const isCommissariatRole = (role) => ['commissariat', 'compte commissariat'].includes(normalizeRole(role));
   const isPoliceRole = (role) => [...['police', 'policier', 'gendarmerie', 'force ordre'], 'commissariat', 'compte commissariat'].includes(normalizeRole(role));
   const isCitizenRole = (role) => normalizeRole(role) === 'citoyen';
