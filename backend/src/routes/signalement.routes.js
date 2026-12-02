@@ -9,7 +9,7 @@ const { validateUploadedMedia } = require('../middlewares/validateUploadedMedia'
 const FollowedCase = require('../models/FollowedCase');
 const fs = require('fs');
 const path = require('path');
-const { dispatchLiveToStation } = require('../utils/policeDispatch');
+const { dispatchLiveToStation, assignNearestCommissariat } = require('../utils/policeDispatch');
 const { activeLiveSessions } = require('../utils/liveSessions');
 const mediaCacheHeader = 'private, no-store';
 const publicListCacheHeader = 'public, max-age=30, stale-while-revalidate=120';
@@ -29,7 +29,7 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
            AND (
              (s.assigned_to IS NULL AND EXISTS (
                SELECT 1 FROM signal_moi.users current_user
-               WHERE current_user.id = $2 AND LOWER(current_user.role) = 'commissariat'
+               WHERE current_user.id = $2 AND LOWER(current_user.role) = ANY(ARRAY['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'])
              ))
              OR s.assigned_to = $2
              OR EXISTS (
@@ -242,65 +242,37 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
         // commissariats peuvent le voir ; le premier qui le prend en charge
         // devient ensuite responsable de son suivi.
 
-        // Notify only collaborators configured by the administrator for this type.
-        try {
-            const recipients = await db.query(
-                `SELECT cst.collaborator_id
-                 FROM signal_moi.collaborator_signalement_types cst
-                 JOIN signal_moi.users u ON u.id = cst.collaborator_id
-                 WHERE cst.type_code = $1 AND u.is_active = true`,
-                [signalement.type]
-            );
-            if (global.io) {
-                recipients.rows.forEach(({ collaborator_id }) => {
-                    global.io.to(`user_${collaborator_id}`).emit('signalement_received', {
-                        id: signalement.id,
-                        titre: signalement.titre,
-                        title: signalement.titre,
-                        type: signalement.type,
-                        localisation: signalement.localisation,
-                        timestamp: new Date()
-                    });
-                });
-            }
-        } catch (notificationError) {
-            // The report is still valid when the optional routing migration is not applied yet.
-            if (notificationError.code !== '42P01') console.warn('[POST /signalements] Notification collaborateurs:', notificationError.message);
-        }
-
-        // Gérer les fichiers uploadés (s'il y en a)
-        // Le formulaire citoyen utilise l'API REST : émettre l'événement ici
-        // garantit que le tableau de bord police se rafraîchit immédiatement.
-        if (global.io) {
-            const policeNotification = {
-                id: signalement.id,
-                titre: signalement.titre,
-                title: signalement.titre,
-                type: signalement.type,
-                localisation: signalement.localisation,
-                priorite: signalement.priorite,
-                timestamp: new Date()
-            };
-            // Aucun commissariat n'est choisi automatiquement : toute la file
-            // commissariat reçoit l'alerte et le premier poste disponible la prend.
-            global.io.to('commissariat_room').emit('signalement_received', policeNotification);
-            global.io.to('admin_room').emit('new_signalement_notification', policeNotification);
-        }
-
+        // Les notifications sont envoyées après validation de la transaction.
         if (req.files && req.files.length > 0) {
             for (const f of req.files) {
                 const fileType = f.mimetype.startsWith('image') ? 'image' : f.mimetype.startsWith('video') ? 'video' : f.mimetype.startsWith('audio') ? 'audio' : 'document';
                 const fileId = uuidv4();
-                let chemin = f.path || `uploads/signalements/${f.filename}`;
+                let chemin = f.key
+                    ? `s3://${process.env.S3_BUCKET}/${f.key}`
+                    : (f.path || `uploads/signalements/${f.filename}`);
                 chemin = chemin.replace(/\\/g, '/');
-                if (chemin.startsWith('/')) chemin = chemin.substring(1);
-                if (!chemin.startsWith('uploads/')) chemin = `uploads/signalements/${f.filename}`;
+                if (chemin.startsWith('/') && !chemin.startsWith('s3://')) chemin = chemin.substring(1);
+                if (!chemin.startsWith('uploads/') && !chemin.startsWith('s3://')) chemin = `uploads/signalements/${f.filename}`;
 
                 let fileData = null;
                 try {
-                    fileData = await fs.promises.readFile(f.path);
+                    if (f.buffer) {
+                        fileData = f.buffer;
+                    } else if (f.path) {
+                        fileData = await fs.promises.readFile(f.path);
+                    } else if (f.key && process.env.S3_BUCKET) {
+                        const S3 = require('aws-sdk/clients/s3');
+                        const s3 = new S3({
+                            accessKeyId: process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID,
+                            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY,
+                            region: process.env.S3_REGION || process.env.AWS_REGION
+                        });
+                        fileData = (await s3.getObject({ Bucket: process.env.S3_BUCKET, Key: f.key }).promise()).Body;
+                    } else {
+                        throw new Error('Le stockage de la preuve ne permet pas de lire son contenu.');
+                    }
                 } catch (readErr) {
-                    console.error('[POST /signalements] Impossible de lire le fichier uploadé:', readErr);
+                    console.error('[POST /signalements] Impossible de lire la preuve uploadée:', readErr);
                     throw readErr;
                 }
 
@@ -315,7 +287,50 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
         }
 
         await db.query('COMMIT');
-        console.log('Signalement créé:', signalement);
+
+        // Affectation automatique au commissariat le plus proche si sa position
+        // est connue. Sinon, le dossier reste dans la file partagée de triage.
+        let assignedStation = null;
+        try {
+            assignedStation = await assignNearestCommissariat(signalement);
+            if (assignedStation?.id) signalement.assigned_to = assignedStation.id;
+        } catch (dispatchError) {
+            console.warn('[POST /signalements] Affectation automatique différée:', dispatchError.message);
+        }
+
+        // Aucune alerte ne part avant la validation du dossier et de toutes ses preuves.
+        if (global.io) {
+            const policeNotification = {
+                id: signalement.id,
+                titre: signalement.titre,
+                title: signalement.titre,
+                type: signalement.type,
+                localisation: signalement.localisation,
+                latitude: signalement.latitude,
+                longitude: signalement.longitude,
+                assignedCommissariatId: assignedStation?.id || null,
+                priorite: signalement.priorite,
+                timestamp: new Date()
+            };
+            try {
+                const recipients = await db.query(
+                    `SELECT cst.collaborator_id
+                     FROM signal_moi.collaborator_signalement_types cst
+                     JOIN signal_moi.users u ON u.id = cst.collaborator_id
+                     WHERE cst.type_code = $1 AND u.is_active = true`,
+                    [signalement.type]
+                );
+                recipients.rows.forEach(({ collaborator_id }) => {
+                    global.io.to(`user_${collaborator_id}`).emit('signalement_received', policeNotification);
+                });
+            } catch (notificationError) {
+                if (notificationError.code !== '42P01') console.warn('[POST /signalements] Notification collaborateurs:', notificationError.message);
+            }
+            global.io.to('commissariat_room').emit('signalement_received', policeNotification);
+            global.io.to('admin_room').emit('new_signalement_notification', policeNotification);
+        }
+
+        console.log('Signalement créé avec ses preuves:', signalement.id, (req.files || []).length);
         res.status(201).json(signalement);
     } catch (err) {
         await db.query('ROLLBACK').catch(() => {});
@@ -675,7 +690,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                                                      END FROM signal_moi.users me WHERE me.id = $1), $1::uuid)
                       OR (s.assigned_to IS NULL AND EXISTS (
                         SELECT 1 FROM signal_moi.users current_user
-                        WHERE current_user.id = $1 AND LOWER(current_user.role) = 'commissariat'
+                        WHERE current_user.id = $1 AND LOWER(current_user.role) = ANY(ARRAY['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'])
                       ))
                     )`;
 
