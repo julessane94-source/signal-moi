@@ -20,6 +20,7 @@ export default function VertObservatoire() {
   const { user, loading: authLoading } = useAuth()
   const [summary, setSummary] = useState(null)
   const [reports, setReports] = useState([])
+  const [team, setTeam] = useState([])
   const [selected, setSelected] = useState(null)
   const [events, setEvents] = useState([])
   const [filters, setFilters] = useState({ status: '', category: '', commune: '' })
@@ -30,6 +31,7 @@ export default function VertObservatoire() {
   const [notice, setNotice] = useState('')
   const role = String(user?.role || '').trim().toLowerCase()
   const canManageAlerts = ['admin', 'administrateur', 'environnement', 'coordinateur_vert'].includes(role)
+  const canSeeTeam = ['admin', 'administrateur', 'environnement', 'coordinateur_vert'].includes(role)
   const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null
   const headers = useMemo(() => token ? { Authorization: `Bearer ${token}` } : {}, [token])
 
@@ -39,16 +41,18 @@ export default function VertObservatoire() {
     try {
       const query = new URLSearchParams({ limit: '100' })
       Object.entries(filters).forEach(([key, value]) => { if (value) query.set(key, value) })
-      const [summaryResponse, reportsResponse] = await Promise.all([
+      const requests = [
         fetch(`${API_BASE}/api/environmental/reports/summary`, { headers }),
         fetch(`${API_BASE}/api/environmental/reports?${query.toString()}`, { headers }),
-      ])
-      const [summaryData, reportsData] = await Promise.all([summaryResponse.json(), reportsResponse.json()])
-      if (!summaryResponse.ok) throw new Error(summaryData.error || 'Synthèse indisponible.')
-      if (!reportsResponse.ok) throw new Error(reportsData.error || 'Liste des alertes indisponible.')
-      setSummary(summaryData); setReports(reportsData.reports || [])
+      ]
+      if (canSeeTeam) requests.push(fetch(`${API_BASE}/api/environmental/team`, { headers }))
+      const responses = await Promise.all(requests.map(async (response) => ({ ok: response.ok, data: await response.json() })))
+      const failed = responses.find((response) => !response.ok)
+      if (failed) throw new Error(failed.data.error || 'Chargement des données indisponible.')
+      setSummary(responses[0].data); setReports(responses[1].data.reports || [])
+      setTeam(canSeeTeam ? responses[2].data.team || [] : [])
     } catch (err) { setError(err.message) } finally { setBusy(false) }
-  }, [user, token, headers, filters])
+  }, [user, token, headers, filters, canSeeTeam])
 
   useEffect(() => { load() }, [load])
 
@@ -97,6 +101,21 @@ export default function VertObservatoire() {
 
         {error && <p role="alert" className="mt-6 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error}</p>}
         {notice && <p role="status" className="mt-6 rounded-xl bg-emerald-100 p-4 text-sm text-emerald-900">{notice}</p>}
+
+        {canSeeTeam && <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Coordination opérationnelle</p><h2 className="mt-1 text-xl font-extrabold text-slate-950">Équipe Signal-Moi Vert</h2><p className="mt-1 text-sm text-slate-600">{role === 'coordinateur_vert' ? 'Membres actifs affectés à votre commune.' : 'Vue d’ensemble des membres actifs et de leurs affectations.'}</p></div>
+            <span className="rounded-full bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900">{team.length} membre(s) actif(s)</span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {team.map((member) => <article key={member.id} className="rounded-xl border border-slate-200 p-4">
+              <p className="font-bold text-slate-900">{[member.prenom, member.nom].filter(Boolean).join(' ') || 'Membre Vert'}</p>
+              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-emerald-800">{member.role === 'environnement' ? 'Supervision générale' : member.role === 'environnementaliste' ? 'Environnementaliste' : member.role === 'coordinateur_vert' ? 'Coordinateur Vert' : 'Relais Vert'}</p>
+              <p className="mt-2 text-sm text-slate-600">{member.quartier || 'Affectation non renseignée'}</p>
+            </article>)}
+            {!team.length && <p className="rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-500">Aucun membre Vert actif dans ce périmètre.</p>}
+          </div>
+        </section>}
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
