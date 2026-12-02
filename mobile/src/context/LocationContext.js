@@ -25,7 +25,8 @@ export function LocationProvider({ children }) {
       }
 
       const current = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced
+        accuracy: Location.Accuracy.High,
+        mayShowUserSettingsDialog: true
       })
       const coords = current.coords
       setPosition(coords)
