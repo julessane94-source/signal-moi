@@ -118,6 +118,7 @@ export default function SignalMoiVertPage() {
           <div className="pointer-events-none absolute -right-16 top-12 -z-10 h-80 w-80 rounded-full border border-emerald-300/10" />
           <div className="pointer-events-none absolute -right-4 top-24 -z-10 h-56 w-56 rounded-full border border-emerald-300/10" />
           <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.2fr_.8fr] lg:px-8 lg:py-24">
+            <div className="relative z-10">
             <p className="inline-flex items-center gap-2 rounded-full border border-emerald-200/20 bg-emerald-200/10 px-4 py-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-200"><span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_5px_rgba(110,231,183,.12)]" /> La dimension environnementale de Signal-Moi</p>
             <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.04] tracking-[-.04em] sm:text-5xl lg:text-6xl">Protégeons notre environnement, <span className="text-emerald-300">ensemble.</span></h1>
             <p className="mt-6 max-w-2xl text-base leading-8 text-emerald-50/85 sm:text-lg">Une plateforme citoyenne pour observer les changements, documenter les réalités du terrain et mobiliser les communautés autour de territoires plus propres, plus vivants et plus résilients.</p>
@@ -129,6 +130,7 @@ export default function SignalMoiVertPage() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href="#signaler" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-300 px-6 py-3 text-sm font-extrabold text-emerald-950 shadow-lg shadow-emerald-950/20 transition hover:-translate-y-0.5 hover:bg-emerald-200">Signaler une atteinte <span className="ml-2">↗</span></a>
               <a href="#suivi" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 bg-white/[0.08] px-6 py-3 text-sm font-bold text-white transition hover:bg-white/15">Suivre mes alertes</a>
+            </div>
             </div>
             <div className="relative hidden lg:block">
               <div className="absolute -inset-5 rounded-[2.5rem] bg-emerald-300/10 blur-2xl" />
