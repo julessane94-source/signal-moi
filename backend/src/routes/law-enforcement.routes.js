@@ -68,6 +68,12 @@ const assignedCaseCondition = (signalementAlias = 's') => `(
       AND LOWER(REPLACE(REPLACE(station.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
       AND LOWER(COALESCE(station.quartier, '')) = LOWER($2)
   ))
+  OR ($2 <> '' AND EXISTS (
+    SELECT 1
+    FROM signal_moi.users reporter
+    WHERE reporter.id = ${signalementAlias}.user_id
+      AND LOWER(TRIM(COALESCE(reporter.quartier, ''))) = LOWER(TRIM($2))
+  ))
 )
 `;
 
