@@ -532,6 +532,8 @@ export default function NewSignalement() {
       titre: prev.titre || 'Alerte citoyenne urgente',
       description: prev.description || SIMPLE_DESCRIPTIONS[emergencyType]
     }))
+    setIsTypePickerOpen(false)
+    setShowVideoPrompt(true)
   }, [router.isReady, router.query.alerte])
 
   useEffect(() => {
