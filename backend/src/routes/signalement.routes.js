@@ -692,6 +692,15 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                         SELECT 1 FROM signal_moi.users current_user
                         WHERE current_user.id = $1 AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
                       ))
+                      OR EXISTS (
+                        SELECT 1
+                        FROM signal_moi.users reporter
+                        JOIN signal_moi.users current_station ON current_station.id = $1
+                        WHERE reporter.id = s.user_id
+                          AND current_station.is_active = true
+                          AND NULLIF(TRIM(COALESCE(current_station.quartier, '')), '') IS NOT NULL
+                          AND LOWER(TRIM(COALESCE(reporter.quartier, ''))) = LOWER(TRIM(current_station.quartier))
+                      )
                     )`;
 
                     let result;
