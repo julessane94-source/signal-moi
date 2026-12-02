@@ -10,7 +10,7 @@ const ROLE_CAPABILITIES = {
   environnement: ['alerts:read', 'alerts:manage', 'ecology:read', 'ecology:write', 'ecology:verify', 'reports:read', 'field:submit'],
   environnementaliste: ['alerts:read', 'ecology:read', 'ecology:write', 'ecology:verify', 'reports:read', 'field:submit'],
   coordinateur_vert: ['alerts:read', 'alerts:manage', 'ecology:read', 'reports:read', 'field:submit'],
-  relais_vert: ['alerts:read', 'field:submit']
+  relais_vert: ['alerts:read', 'reports:read', 'field:submit']
 };
 const isGlobalManager = (user) => GLOBAL_ROLES.has(normalizeRole(user?.role));
 const getAssignedCommune = (user) => {
