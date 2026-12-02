@@ -58,7 +58,9 @@ const setupSocket = (io) => {
           if (!isCommissariatRole(socket.user.role) && !isAssignedAgent && (payload.assignedCommissariatId || recipientIds.length > 0)) return;
           const sessionPayload = withoutVideoChunks(payload);
           socket.emit('live_recording_started', sessionPayload);
-          if (payload.latitude || payload.longitude || payload.localisation) {
+          const hasGps = payload.latitude !== null && payload.latitude !== undefined
+            && payload.longitude !== null && payload.longitude !== undefined;
+          if (hasGps || payload.localisation) {
             socket.emit('live_recording_location', sessionPayload);
           }
           if (payload.frame) {
