@@ -58,6 +58,7 @@ describe('Signal-Moi Vert routes module', () => {
   });
   test('protects aggregated environmental indicators from citizen accounts', async () => {
     const db = require('../config/database');
+    db.query.mockClear();
     const { router } = require('./environmental.routes');
     const layer = router.stack.find((item) => item.route?.path === '/reports/summary' && item.route.methods.get);
     const handler = layer.route.stack[1].handle;
