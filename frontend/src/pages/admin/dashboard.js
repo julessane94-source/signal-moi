@@ -144,6 +144,10 @@ export default function AdminDashboard() {
     if (normalized === 'police') return 'Agent de commissariat'
     if (normalized === 'gendarmerie') return 'Agent de gendarmerie'
     if (normalized === 'collaborateur') return 'Collaborateur'
+    if (normalized === 'environnement') return 'Responsable environnement'
+    if (normalized === 'environnementaliste') return 'Environnementaliste'
+    if (normalized === 'coordinateur_vert') return 'Coordinateur Vert'
+    if (normalized === 'relais_vert') return 'Relais Vert'
     if (['admin', 'administrateur'].includes(normalized)) return 'Administrateur'
     return 'Citoyen'
   }
@@ -328,6 +332,7 @@ export default function AdminDashboard() {
     if (!formData.telephone?.trim()) newErrors.telephone = 'Téléphone requis'
     if (!formData.ville?.trim()) newErrors.ville = 'Ville requise'
     if (formData.role === 'commissariat' && !formData.quartier?.trim()) newErrors.quartier = 'Nom du commissariat requis'
+    if (['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(formData.role) && !formData.quartier?.trim()) newErrors.quartier = 'Commune ou zone d’affectation requise'
     if (!editingUser && !formData.password) newErrors.password = 'Mot de passe requis'
     return newErrors
   }
@@ -942,7 +947,7 @@ export default function AdminDashboard() {
                     ))}
                   </div>
                   <Button icon={Plus} onClick={() => openModal()}>
-                    Ajouter un commissariat ou utilisateur
+                    Ajouter un utilisateur / membre Vert
                   </Button>
                 </div>
               </div>
@@ -1756,6 +1761,12 @@ export default function AdminDashboard() {
                 <option value="citoyen">Citoyen</option>
                 <option value="commissariat">Commissariat</option>
                 <option value="collaborateur">Collaborateur</option>
+                <optgroup label="Équipe Signal-Moi Vert">
+                  <option value="environnement">Responsable environnement</option>
+                  <option value="environnementaliste">Environnementaliste</option>
+                  <option value="coordinateur_vert">Coordinateur Vert</option>
+                  <option value="relais_vert">Relais Vert</option>
+                </optgroup>
                 <option value="admin">Admin</option>
               </select>
             </FormField>
@@ -1803,7 +1814,7 @@ export default function AdminDashboard() {
                 error={!!errors.ville}
               />
             </FormField>
-            {formData.role === 'commissariat' && <FormField label="Nom du commissariat ou brigade" error={errors.quartier} required>
+            {(formData.role === 'commissariat' || ['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(formData.role)) && <FormField label={formData.role === 'commissariat' ? 'Nom du commissariat ou brigade' : 'Commune / zone d’affectation'} error={errors.quartier} required>
               <Input
                 name="quartier"
                 placeholder="Ex. Commissariat central de Sédhiou"
