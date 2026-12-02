@@ -104,7 +104,7 @@ export default function Login() {
                 if (body.user?.email) localStorage.setItem('signal-moi-google-email', body.user.email)
                 axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
                 await fetchUser()
-                const role = String(body.user?.role || 'citoyen').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ')
+                const role = String(body.user?.role || 'citoyen').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ')
                 const normalizedRole = ['commissariat', 'commissaire', 'compte commissariat'].includes(role) ? 'commissariat' : role
                 const dashboards = {
                   admin: '/admin/dashboard',
