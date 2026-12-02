@@ -3,7 +3,7 @@ const router = express.Router();
 const db = require('../config/database');
 const { protect } = require('../middleware/auth.middleware');
 
-const { validateReport, canManage, STATUSES } = require('../utils/environmental.validation');
+const { validateReport, canManage, cleanText, CATEGORIES, STATUSES } = require('../utils/environmental.validation');
 
 router.post('/reports', protect, async (req, res) => {
   const validation = validateReport(req.body);
