@@ -40,6 +40,7 @@ export default function VertTerritoryObservatory() {
   const canVerifyEcology = canWriteEcology
   const assignedCommune = String(user?.quartier || '').trim()
   const hasAssignedCommune = assignedCommune && !['non renseigne', 'non renseigné', '-', '—'].includes(assignedCommune.toLowerCase())
+  const visibleCommunes = isGlobal ? communes : hasAssignedCommune ? [assignedCommune] : []
 
   useEffect(() => {
     if (hasAssignedCommune && !isGlobal) {
@@ -184,7 +185,7 @@ export default function VertTerritoryObservatory() {
           <Link href="/vert/observatoire" className="rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-bold text-emerald-900">← Tableau de bord</Link>
         </div>
         <div className="mt-6 flex flex-wrap gap-2">
-          {communes.map((c) => <span key={c} className="rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-900">{c}</span>)}
+          {visibleCommunes.map((c) => <span key={c} className="rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-900">{c}</span>)}
         </div>
         {error && <p role="alert" className="mt-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error}</p>}
         {notice && <p role="status" className="mt-5 rounded-xl bg-emerald-100 p-4 text-sm text-emerald-900">{notice}</p>}
