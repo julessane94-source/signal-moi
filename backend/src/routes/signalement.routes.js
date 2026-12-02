@@ -40,6 +40,15 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
                  AND LOWER(REPLACE(REPLACE(station.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
                  AND LOWER(COALESCE(station.quartier, '')) = LOWER(COALESCE($3, ''))
              )
+             OR EXISTS (
+               SELECT 1
+               FROM signal_moi.users reporter
+               JOIN signal_moi.users current_station ON current_station.id =            )
+               WHERE reporter.id = s.user_id
+                 AND current_station.is_active = true
+                 AND NULLIF(TRIM(COALESCE(current_station.quartier, '')), '') IS NOT NULL
+                 AND LOWER(TRIM(COALESCE(reporter.quartier, ''))) = LOWER(TRIM(current_station.quartier))
+             )
            )
 
          LIMIT 1`,
