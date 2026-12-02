@@ -8,7 +8,7 @@ const AuthContext = createContext()
 export const useAuth = () => useContext(AuthContext)
 
 const normalizeRole = (role) => {
-  const value = String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ')
+  const value = String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ')
   if (['admin', 'administrateur'].includes(value)) return 'admin'
   // Les libellés historiques du compte commissariat doivent ouvrir le même espace.
   if (['commissariat', 'commissaire', 'compte commissariat'].includes(value)) return 'commissariat'
