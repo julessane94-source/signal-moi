@@ -43,6 +43,7 @@ const statisticsRoutes = require('./routes/statistics');
 const postsRoutes = require('./routes/posts.routes');
 const accountRoutes = require('./routes/account');
 const environmentalRoutes = require('./routes/environmental.routes');
+const environmentalObservatoryRoutes = require('./routes/environmental.observatory.routes');
 
 const app = express();
 // Render termine TLS et transmet l'IP client via un seul proxy de confiance.
@@ -119,6 +120,7 @@ app.use('/api/law-enforcement', lawEnforcementRoutes); // Dashboard police/genda
 app.use('/api/statistics', statisticsRoutes); // Statistiques pour admin et collaborateur
 app.use('/api/posts', postsRoutes); // Blog posts
 app.use('/api/environmental', environmentalRoutes.router); // Registre Signal-Moi Vert, indépendant du circuit Police
+app.use('/api/environmental', environmentalObservatoryRoutes); // Cartographie, biodiversité, relevés et rapports
 
 // Debug routes (dev only)
 if (process.env.NODE_ENV === 'development') {
