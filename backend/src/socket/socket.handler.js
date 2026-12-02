@@ -116,7 +116,6 @@ const setupSocket = (io) => {
         io.to('commissariat_room').emit('new_signalement_notification', notification);
         const dispatchedPayload = await dispatchLiveToStation(io, payload, 'live_recording_started');
         if (payload.sessionId) activeLiveSessions.set(payload.sessionId, dispatchedPayload || payload);
-        io.to('admin_room').emit('live_recording_started', payload);
       } catch (error) {
         logger.error('Erreur live_recording_started:', error);
       }
@@ -194,7 +193,6 @@ const setupSocket = (io) => {
         const recipientIds = nextSession.assignedRecipientIds || [];
         recipientIds.forEach((recipientId) => io.to(`user_${recipientId}`).emit('live_recording_chunk', outboundPayload));
         io.to('commissariat_room').emit('live_recording_chunk', outboundPayload);
-        io.to('admin_room').emit('live_recording_chunk', payload);
       } catch (error) {
         logger.error('Erreur live_recording_chunk:', error);
       }
