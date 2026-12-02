@@ -124,6 +124,7 @@ export default function Navbar() {
     { name: 'Accueil', href: '/', icon: Home },
     { name: 'A propos', href: '/about', icon: InformationCircle },
     { name: 'Signalements', href: '/signalements', icon: DocumentText },
+    { name: 'Signal-Moi Vert', href: '/vert', icon: Heart },
     { name: 'Campagnes', href: '/campagnes', icon: UserGroup },
     { name: 'Plaidoyers', href: '/plaidoyers', icon: DocumentText },
     { name: 'Contact', href: '/contact', icon: Envelope },
@@ -184,6 +185,11 @@ export default function Navbar() {
           </div>
         )}
 
+        <div className="hidden lg:block">
+          <Link href="/vert" className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition ${router.pathname.startsWith('/vert') ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>
+            <span aria-hidden="true">🌿</span> Signal-Moi Vert
+          </Link>
+        </div>
         <div className="hidden md:flex items-center gap-3">
           <Link href="/donate">
             <motion.a whileHover={{ scale: 1.03 }} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2 font-semibold text-white shadow-lg shadow-emerald-700/20 transition hover:from-emerald-700 hover:to-teal-700">
@@ -337,6 +343,11 @@ export default function Navbar() {
               </div>
             )}
             <div className="space-y-2 py-4">
+              <Link href="/vert" onClick={() => setMobileMenuOpen(false)}>
+                <motion.a className="flex items-center justify-center gap-2 w-full rounded-full border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-900 transition hover:bg-emerald-100">
+                  <span aria-hidden="true">🌿</span> Signal-Moi Vert
+                </motion.a>
+              </Link>
               <Link href="/donate" onClick={() => setMobileMenuOpen(false)}>
                 <motion.a className="flex items-center justify-center gap-2 w-full rounded-full bg-emerald-600 px-4 py-3 font-semibold text-white transition hover:bg-emerald-700">
                   <Heart className="h-5 w-5" />
