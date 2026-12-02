@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Head from 'next/head'
 import Link from 'next/link'
-import { useAuth } from '../../../context/AuthContext'
-import { API_BASE } from '../../../config/api'
+import { useAuth } from '../../context/AuthContext'
+import { API_BASE } from '../../config/api'
 
-const AlertsMap = dynamic(() => import('../../../components/vert/AlertsMap'), { ssr: false, loading: () => <div className="flex h-[440px] items-center justify-center rounded-2xl bg-emerald-50 text-sm text-emerald-800">Chargement de la carte…</div> })
+const AlertsMap = dynamic(() => import('../../components/vert/AlertsMap'), { ssr: false, loading: () => <div className="flex h-[440px] items-center justify-center rounded-2xl bg-emerald-50 text-sm text-emerald-800">Chargement de la carte…</div> })
 const communes = ['Sédhiou', 'Djirédji', 'Goudomp', 'Oudoucar', 'Bona', 'Diannah Malary', 'Diannah Ba']
 const roles = ['admin', 'administrateur', 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert']
 const themes = [['dechets', 'Déchets'], ['eau', 'Eau'], ['climat', 'Risques climatiques']]
