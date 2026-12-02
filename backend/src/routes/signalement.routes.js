@@ -56,6 +56,34 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
     );
     return result.rows.length > 0;
 };
+
+// La consultation est territoriale, mais une action opérationnelle reste limitée
+// aux dossiers affectés au compte ou à son commissariat.
+const assertPoliceSignalementActionAccess = async (signalementId, user) => {
+    const result = await db.query(
+        `SELECT 1
+         FROM signal_moi.signalements s
+         WHERE s.id = $1
+           AND (
+             (s.assigned_to IS NULL AND EXISTS (
+               SELECT 1 FROM signal_moi.users current_user
+               WHERE current_user.id = $2
+                 AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
+             ))
+             OR s.assigned_to = $2
+             OR EXISTS (
+               SELECT 1 FROM signal_moi.users station
+               WHERE station.id = s.assigned_to
+                 AND station.is_active = true
+                 AND LOWER(REPLACE(REPLACE(station.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
+                 AND LOWER(COALESCE(station.quartier, '')) = LOWER(COALESCE($3, ''))
+             )
+           )
+         LIMIT 1`,
+        [signalementId, user.id, String(user.quartier || '').trim()]
+    );
+    return result.rows.length > 0;
+};
 const canViewLiveSessions = (role) => ['admin', 'administrateur'].includes(normalizeRole(role)) || isPoliceLikeRole(role);
 const canAccessLiveSession = (user, session) => {
     const role = normalizeRole(user?.role);
@@ -1068,7 +1096,7 @@ router.patch('/:id/statut', authMiddleware, async (req, res) => {
             if (!['nouveau', 'en_cours', 'sur_place', 'intervention_terminee', 'traite', 'fausse_alerte'].includes(statut)) {
                 return res.status(403).json({ error: 'Ce statut est réservé à l’administration ou au transfert par le commissariat.' });
             }
-            if (!await assertPoliceSignalementAccess(id, req.user)) {
+            if (!await assertPoliceSignalementActionAccess(id, req.user)) {
                 return res.status(403).json({ error: 'Vous ne pouvez modifier que les dossiers relevant de votre commissariat ou de votre affectation.' });
             }
         }
