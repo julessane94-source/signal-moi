@@ -262,27 +262,30 @@ export async function createSignalement(payload) {
     if (value === undefined || value === null || value === '') return
     if (key === 'files') {
       value.forEach((file, index) => {
-        const uriParts = String(file.uri || '').split('.')
-        const extension = uriParts.length > 1 ? uriParts.pop() : 'jpg'
-        form.append('fichiers', {
-          uri: file.uri,
-          name: file.fileName || file.name || `preuve-${index + 1}.${extension}`,
-          type: file.mimeType || file.type || (extension === 'png' ? 'image/png' : 'image/jpeg')
-        })
+        const cleanUri = String(file.uri || '').split(/[?#]/)[0]
+        const extension = cleanUri.includes('.') ? cleanUri.split('.').pop().toLowerCase() : ''
+        const fallbackMime = {
+          jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+          mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
+          mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav'
+        }[extension] || 'application/octet-stream'
+        const declaredType = String(file.mimeType || file.type || '')
+        const mimeType = declaredType.includes('/')
+          ? declaredType
+          : (declaredType === 'video' ? (fallbackMime.startsWith('video/') ? fallbackMime : 'video/mp4')
+            : declaredType === 'audio' ? (fallbackMime.startsWith('audio/') ? fallbackMime : 'audio/mp4')
+              : declaredType === 'image' ? (fallbackMime.startsWith('image/') ? fallbackMime : 'image/jpeg') : fallbackMime)
+        const name = file.fileName || file.filename || file.name || `preuve-${index + 1}.${extension || (mimeType.startsWith('video/') ? 'mp4' : 'jpg')}`
+        form.append('fichiers', { uri: file.uri, name, type: mimeType })
       })
       return
     }
     form.append(key, String(value))
   })
-
-  const { data } = await api.post('/signalements', form, {
-    headers: {
-      'Content-Type': 'multipart/form-data'
-    }
-  })
+  // Axios/React Native ajoute lui-même le boundary multipart nécessaire.
+  const { data } = await api.post('/signalements', form)
   return data
 }
-
 export async function takePoliceAction(caseId, action = 'intervenir') {
   const { data } = await api.post(`/law-enforcement/case/${caseId}/take-action`, { action })
   return data

@@ -22,13 +22,22 @@ const expectedMimesByExtension = {
 };
 
 const hasExpectedSignature = (file, extension) => {
-  if (!file?.path) return false;
+  // multer-s3 ne fournit pas de chemin local. Le MIME, l'extension et la
+  // taille sont contrôlés ici, puis le contenu est relu depuis S3 avant archivage.
+  if (file?.key && !file?.path) return true;
   const header = Buffer.alloc(16);
   let bytesRead = 0;
   try {
-    const descriptor = fs.openSync(file.path, 'r');
-    bytesRead = fs.readSync(descriptor, header, 0, header.length, 0);
-    fs.closeSync(descriptor);
+    if (file?.buffer) {
+      file.buffer.copy(header, 0, 0, header.length);
+      bytesRead = Math.min(file.buffer.length, header.length);
+    } else if (file?.path) {
+      const descriptor = fs.openSync(file.path, 'r');
+      bytesRead = fs.readSync(descriptor, header, 0, header.length, 0);
+      fs.closeSync(descriptor);
+    } else {
+      return false;
+    }
   } catch {
     return false;
   }

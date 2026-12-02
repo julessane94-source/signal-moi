@@ -23,6 +23,10 @@ function phoneLink(phone) {
 
 async function openExternal(url, unavailableMessage) {
   try {
+    if (/^https:\/\//i.test(url)) {
+      await Linking.openURL(url)
+      return
+    }
     const supported = await Linking.canOpenURL(url)
     if (!supported) {
       Alert.alert('Action indisponible', unavailableMessage)
@@ -35,25 +39,25 @@ async function openExternal(url, unavailableMessage) {
 }
 
 function getCoordinates(item = {}) {
-  const lat = item.latitude || item.lat || item.coordinates?.lat
-  const lng = item.longitude || item.lng || item.coordinates?.lng
-  return { lat, lng }
+  const latValue = item.latitude ?? item.lat ?? item.coordinates?.lat ?? item.coords?.latitude
+  const lngValue = item.longitude ?? item.lng ?? item.coordinates?.lng ?? item.coords?.longitude
+  const lat = latValue === null || latValue === undefined || latValue === '' ? NaN : Number(latValue)
+  const lng = lngValue === null || lngValue === undefined || lngValue === '' ? NaN : Number(lngValue)
+  return { lat, lng, valid: Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 }
 }
 
 export function openVictimMap(item) {
-  const { lat, lng } = getCoordinates(item)
-  if (lat && lng) {
-    openExternal(`https://www.google.com/maps/?q=${lat},${lng}`, 'Impossible d ouvrir la carte sur ce telephone.')
+  const { lat, lng, valid } = getCoordinates(item)
+  if (valid) {
+    openExternal(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`, 'Impossible d ouvrir la carte sur ce telephone.')
     return
   }
-
-  const place = item.localisation || item.adresse || item.location
-  if (place) {
-    openExternal(`https://www.google.com/maps/search/${encodeURIComponent(place)}`, 'Impossible d ouvrir la carte sur ce telephone.')
+  const place = item.localisation || item.adresse || item.location || item.address
+  if (typeof place === 'string' && place.trim()) {
+    openExternal(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.trim())}`, 'Impossible d ouvrir la carte sur ce telephone.')
     return
   }
-
-  Alert.alert('Position indisponible', 'Aucune position GPS ou adresse disponible pour ce dossier.')
+  Alert.alert('Position indisponible', 'Aucune coordonnée GPS ni adresse exploitable n’est disponible pour ce dossier.')
 }
 
 export default function VictimActions({ item, compact = false }) {

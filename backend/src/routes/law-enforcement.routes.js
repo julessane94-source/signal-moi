@@ -56,7 +56,8 @@ const getUrgencyLevel = (type, description) => {
 const assignedCaseCondition = (signalementAlias = 's') => `(
   (${signalementAlias}.assigned_to IS NULL AND EXISTS (
     SELECT 1 FROM signal_moi.users current_user
-    WHERE current_user.id = $1 AND LOWER(current_user.role) = 'commissariat'
+    WHERE current_user.id = $1
+      AND LOWER(current_user.role) = ANY(ARRAY['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'])
   ))
   OR ${signalementAlias}.assigned_to = $1
   OR ($2 <> '' AND EXISTS (
@@ -246,7 +247,9 @@ router.get('/alerts', authMiddleware, async (req, res) => {
       statut: s.statut,
       urgency: getUrgencyLevel(s.type, s.description),
       localisation: s.localisation,
-      coordinates: { lat: parseFloat(s.latitude || 0), lng: parseFloat(s.longitude || 0) },
+      latitude: s.latitude === null ? null : Number(s.latitude),
+      longitude: s.longitude === null ? null : Number(s.longitude),
+      coordinates: { lat: s.latitude === null ? null : Number(s.latitude), lng: s.longitude === null ? null : Number(s.longitude) },
       createdAt: s.created_at,
       reporter: { id: s.user_id, prenom: s.prenom, nom: s.nom, telephone: s.telephone, email: s.email }
     }));
