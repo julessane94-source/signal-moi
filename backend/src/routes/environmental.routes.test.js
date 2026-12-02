@@ -31,16 +31,29 @@ describe('Signal-Moi Vert report validation', () => {
 });
 
  
-// Vérifie que le routeur peut être chargé avec ses dépendances isolées.
+
 jest.mock('../config/database', () => ({ query: jest.fn() }));
 jest.mock('../middleware/auth.middleware', () => ({ protect: (req, res, next) => next() }));
 
 describe('Signal-Moi Vert routes module', () => {
-  test('loads the router and exports the environmental categories and statuses', () => {
+  test('loads the router and exposes the environmental categories and statuses', () => {
     const routes = require('./environmental.routes');
     expect(routes.router).toBeDefined();
     expect(routes.CATEGORIES.has('dechets')).toBe(true);
     expect(routes.STATUSES.has('nouveau')).toBe(true);
-    expect(routes.cleanText).toBeUndefined();
+  });
+
+  test('lists reports without missing validation helpers', async () => {
+    const db = require('../config/database');
+    const { router } = require('./environmental.routes');
+    db.query.mockResolvedValueOnce({ rows: [] });
+    const layer = router.stack.find((item) => item.route?.path === '/reports' && item.route.methods.get);
+    const handler = layer.route.stack[0].handle;
+    const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+
+    await handler({ user: { id: 'citizen-1', role: 'citoyen' }, query: {} }, res);
+
+    expect(db.query).toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith({ success: true, reports: [] });
   });
 });
