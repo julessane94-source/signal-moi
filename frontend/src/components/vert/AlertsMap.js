@@ -1,12 +1,15 @@
+import { useEffect } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet'
 
 function FitPoints({ alerts }) {
   const map = useMap()
-  if (alerts.length > 0) {
-    const points = alerts.map((item) => [Number(item.latitude), Number(item.longitude)])
-    if (points.length > 1) map.fitBounds(points, { padding: [28, 28], maxZoom: 13 })
-    else map.setView(points[0], 13)
-  }
+  useEffect(() => {
+    if (alerts.length > 0) {
+      const points = alerts.map((item) => [Number(item.latitude), Number(item.longitude)])
+      if (points.length > 1) map.fitBounds(points, { padding: [28, 28], maxZoom: 13 })
+      else map.setView(points[0], 13)
+    }
+  }, [alerts, map])
   return null
 }
 
