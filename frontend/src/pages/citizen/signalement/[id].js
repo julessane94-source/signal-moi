@@ -43,6 +43,69 @@ const formatDateTime = (value) => {
   }
 }
 
+
+function AuthenticatedProof({ file, fileUrl }) {
+  const [mediaUrl, setMediaUrl] = useState('')
+  const [failed, setFailed] = useState(false)
+  const mime = String(file.mime_type || '')
+  const isImage = mime.startsWith('image/') || file.type === 'image'
+  const isVideo = mime.startsWith('video/') || file.type === 'video'
+  const isAudio = mime.startsWith('audio/') || file.type === 'audio'
+
+  useEffect(() => {
+    let active = true
+    let objectUrl = null
+    const token = localStorage.getItem('token')
+    fetch(fileUrl, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Chargement refusé (${response.status})`)
+        return response.blob()
+      })
+      .then((blob) => {
+        if (!active) return
+        objectUrl = URL.createObjectURL(blob)
+        setMediaUrl(objectUrl)
+      })
+      .catch((error) => {
+        console.warn('[Preuve jointe] Chargement impossible:', error)
+        if (active) setFailed(true)
+      })
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [fileUrl])
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      {mediaUrl ? (
+        isImage ? (
+          <a href={mediaUrl} target="_blank" rel="noreferrer" className="block">
+            <img src={mediaUrl} alt={file.nom_fichier || file.nom || 'Preuve jointe'} loading="lazy" className="max-h-[28rem] w-full bg-slate-100 object-contain" />
+          </a>
+        ) : isVideo ? (
+          <video controls playsInline preload="metadata" className="max-h-[28rem] w-full bg-black">
+            <source src={mediaUrl} type={mime || undefined} />
+            Votre navigateur ne peut pas lire cette vidéo.
+          </video>
+        ) : isAudio ? (
+          <div className="p-3"><audio controls preload="metadata" className="w-full"><source src={mediaUrl} type={mime || undefined} /></audio></div>
+        ) : (
+          <div className="p-4"><a href={mediaUrl} download={file.nom_fichier || 'preuve'} className="break-all font-semibold text-indigo-700 underline">Télécharger {file.nom_fichier || 'la preuve'}</a></div>
+        )
+      ) : (
+        <div role="status" className="flex min-h-32 items-center justify-center bg-slate-50 p-4 text-center text-sm text-slate-500">
+          {failed ? 'Cette preuve ne peut pas être chargée avec votre session actuelle.' : 'Chargement de la preuve…'}
+        </div>
+      )}
+      <div className="border-t border-slate-100 bg-slate-50 p-3">
+        <p className="break-all text-sm font-semibold text-slate-800">{file.nom_fichier || file.nom || 'Fichier joint'}</p>
+        {failed && <button type="button" onClick={() => window.open(fileUrl, '_blank', 'noopener,noreferrer')} className="mt-2 text-sm font-semibold text-indigo-700 underline">Réessayer dans un nouvel onglet</button>}
+      </div>
+    </div>
+  )
+}
+
 export default function SignalementDetail() {
   const router = useRouter()
   const { id } = router.query
@@ -393,72 +456,7 @@ export default function SignalementDetail() {
                     const fileUrl = f.url
                       ? `${API_BASE}${f.url.startsWith('/') ? f.url : `/${f.url}`}`
                       : `${API_BASE}/${(f.chemin || `uploads/signalements/${f.id}`).replace(/^\/+/, '')}`
-                    const isImage = f.type === 'image' || f.mime_type?.startsWith('image/')
-                    
-                    return (
-                      <div key={i} className="border rounded-lg overflow-hidden">
-                        {isImage ? (
-                          <div className="flex flex-col">
-                            <img 
-                              src={fileUrl} 
-                              alt={f.nom_fichier || f.nom}
-                              className="w-full h-64 object-cover"
-                              onError={(e) => {
-                                e.target.style.display = 'none'
-                                e.target.parentElement.querySelector('[data-fallback]').style.display = 'flex'
-                              }}
-                            />
-                            <div data-fallback style={{display: 'none'}} className="bg-gray-100 h-64 flex items-center justify-center">
-                              <p className="text-gray-500">Impossible de charger l'image</p>
-                            </div>
-                            <div className="p-2 bg-gray-50 text-sm">
-                              <p className="font-medium truncate">{f.nom_fichier || f.nom}</p>
-                              <a 
-                                href={fileUrl} 
-                                target="_blank" 
-                                rel="noreferrer"
-                                className="text-indigo-600 hover:underline"
-                              >
-                                Ouvrir en plein écran
-                              </a>
-                            </div>
-                          </div>
-                        ) : f.type === 'video' ? (
-                          <div className="flex flex-col">
-                            <video 
-                              controls 
-                              className="w-full h-64 bg-black"
-                            >
-                              <source src={fileUrl} type={f.mime_type} />
-                              Votre navigateur ne supporte pas la lecture video
-                            </video>
-                            <div className="p-2 bg-gray-50 text-sm">
-                              <p className="font-medium truncate">{f.nom_fichier || f.nom}</p>
-                            </div>
-                          </div>
-                        ) : f.type === 'audio' ? (
-                          <div className="flex flex-col p-3 bg-gray-100">
-                            <p className="font-medium mb-2">{f.nom_fichier || f.nom}</p>
-                            <audio controls className="w-full">
-                              <source src={fileUrl} type={f.mime_type} />
-                              Votre navigateur ne supporte pas la lecture audio
-                            </audio>
-                          </div>
-                        ) : (
-                          <div className="p-4 bg-gray-50 flex items-center gap-2">
-                            <span className="text-2xl">📎</span>
-                            <a 
-                              href={fileUrl} 
-                              target="_blank" 
-                              rel="noreferrer"
-                              className="text-indigo-600 hover:underline"
-                            >
-                              {f.nom_fichier || f.nom}
-                            </a>
-                          </div>
-                        )}
-                      </div>
-                    )
+                    return <AuthenticatedProof key={f.id || i} file={f} fileUrl={fileUrl} />
                   })}
                 </div>
               </div>

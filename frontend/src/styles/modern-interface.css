@@ -164,3 +164,42 @@ nav.fixed.inset-x-0 {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Formulaire citoyen : préserver le défilement vertical sur Android.
+   La carte Leaflet reste interactive, sans capturer le geste vertical de la page. */
+.citizen-report-page {
+  min-height: 100svh;
+  overflow: visible;
+  overscroll-behavior-y: auto;
+}
+.citizen-report-page .report-form {
+  min-width: 0;
+  touch-action: pan-y;
+  overscroll-behavior-y: auto;
+}
+.citizen-report-page .report-form > *,
+.citizen-report-page .report-form section {
+  min-width: 0;
+}
+.citizen-report-page .leaflet-container {
+  touch-action: pan-y pinch-zoom;
+}
+@media (max-width: 640px) {
+  .citizen-report-page {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+  .citizen-report-page .report-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .citizen-report-page .report-form > div,
+  .citizen-report-page .report-form aside {
+    min-width: 0;
+  }
+  .citizen-report-page .report-form aside {
+    position: static;
+  }
+}

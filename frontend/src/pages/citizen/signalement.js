@@ -200,6 +200,9 @@ export default function NewSignalement() {
 
   const sendLiveSessionFallback = (payload = {}) => {
     if (!liveSessionIdRef.current || typeof window === 'undefined') return
+    // Socket.IO est le canal prioritaire. Le POST ne sert que de secours
+    // lorsque le téléphone n'est pas connecté au canal temps réel.
+    if (socketRef.current?.connected) return
     const token = localStorage.getItem('token')
     if (!token) return
 
@@ -220,7 +223,11 @@ export default function NewSignalement() {
         localisation: formData.localisation || null,
         ...payload
       })
-    }).catch(() => {})
+    }).then(async (response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    }).catch((error) => {
+      console.warn('[Direct urgence] Canal de secours indisponible:', error)
+    })
   }
 
   const startLiveFrameBroadcast = (stream) => {
@@ -258,10 +265,6 @@ export default function NewSignalement() {
           frame
         })
       }
-      sendLiveSessionFallback({
-        action: 'frame',
-        frame
-      })
     }, 800)
   }
 
@@ -529,6 +532,8 @@ export default function NewSignalement() {
       titre: prev.titre || 'Alerte citoyenne urgente',
       description: prev.description || SIMPLE_DESCRIPTIONS[emergencyType]
     }))
+    setIsTypePickerOpen(false)
+    setShowVideoPrompt(true)
   }, [router.isReady, router.query.alerte])
 
   useEffect(() => {
@@ -544,7 +549,14 @@ export default function NewSignalement() {
   }, [router.isReady, router.query.type])
 
   const handleFileChange = (e) => {
-    setFiles(prev => [...prev, ...Array.from(e.target.files)])
+    const selected = Array.from(e.target.files || [])
+    e.target.value = ''
+    if (!selected.length) return
+    setFiles(prev => {
+      const remaining = Math.max(0, 5 - prev.length)
+      if (selected.length > remaining) toast.info('Cinq fichiers maximum par signalement.')
+      return [...prev, ...selected.slice(0, remaining)]
+    })
   }
 
   const removeFile = (index) => {
@@ -995,7 +1007,7 @@ export default function NewSignalement() {
 
   return (
     <>
-      <div data-no-reveal className="min-h-screen bg-slate-100 pt-16">
+      <div data-no-reveal className="citizen-report-page min-h-screen bg-slate-100 pt-16">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="page-hero-animated mb-6 overflow-hidden rounded-[2rem] bg-slate-950 text-white shadow-2xl">
             <div className="hero-copy-enter grid gap-8 p-6 sm:p-8 lg:grid-cols-[1fr_320px] lg:items-end">
