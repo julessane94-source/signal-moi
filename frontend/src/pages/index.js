@@ -309,6 +309,58 @@ export default function Home() {
           </div>
         </section>
 
+
+        <section className="home-section relative overflow-hidden bg-slate-950 text-white">
+          <div className="pointer-events-none absolute -right-24 top-0 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl" />
+          <div className="home-container relative">
+            <div className="mx-auto mb-10 max-w-3xl text-center">
+              <p className="home-eyebrow border-emerald-400/20 bg-emerald-400/10 text-emerald-300">Une plateforme, plusieurs leviers d’action</p>
+              <h2 className="home-title mt-4 text-white">Le numérique au service des communautés</h2>
+              <p className="mt-4 text-base leading-7 text-slate-300">Signaler, protéger notre environnement et renforcer les initiatives locales : Signal-Moi évolue avec les besoins des territoires.</p>
+            </div>
+            <div className="grid gap-5 md:grid-cols-3">
+              <Link href="/signalements" className="group rounded-3xl border border-white/10 bg-white/[0.06] p-6 transition duration-300 hover:-translate-y-1 hover:border-emerald-300/50 hover:bg-white/10">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-2xl">🤝</span>
+                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-300">01 · Citoyenneté</p>
+                <h3 className="mt-2 text-xl font-extrabold">Signal-Moi Citoyen</h3>
+                <p className="mt-3 text-sm leading-6 text-slate-300">Participation citoyenne, signalement des préoccupations et suivi des réponses avec les acteurs concernés.</p>
+                <span className="mt-5 inline-flex font-bold text-emerald-300">Découvrir <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
+              </Link>
+              <Link href="/vert" className="group rounded-3xl border border-emerald-300/30 bg-emerald-400/[0.12] p-6 shadow-xl shadow-emerald-950/20 transition duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:bg-emerald-400/[0.18]">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-300/20 text-2xl">🌿</span>
+                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-200">02 · Environnement</p>
+                <h3 className="mt-2 text-xl font-extrabold">Signal-Moi Vert</h3>
+                <p className="mt-3 text-sm leading-6 text-emerald-50/90">Veille environnementale, biodiversité, gestion des déchets et résilience climatique à l’échelle locale.</p>
+                <span className="mt-5 inline-flex font-bold text-emerald-200">Explorer l’espace Vert <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
+              </Link>
+              <Link href="/campagnes" className="group rounded-3xl border border-white/10 bg-white/[0.06] p-6 transition duration-300 hover:-translate-y-1 hover:border-emerald-300/50 hover:bg-white/10">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-300/15 text-2xl">🚀</span>
+                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-cyan-200">03 · Mobilisation</p>
+                <h3 className="mt-2 text-xl font-extrabold">Initiatives locales</h3>
+                <p className="mt-3 text-sm leading-6 text-slate-300">Campagnes de sensibilisation, actions collectives et collaboration entre citoyens et partenaires.</p>
+                <span className="mt-5 inline-flex font-bold text-cyan-200">Voir les initiatives <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+
+        <section className="home-section relative overflow-hidden bg-emerald-50">
+          <div className="home-container grid items-center gap-10 lg:grid-cols-[.85fr_1.15fr]">
+            <div>
+              <p className="home-eyebrow text-emerald-800">Signal-Moi Vert · du terrain à l’action</p>
+              <h2 className="home-title mt-3 text-slate-950">Une observation peut déclencher un changement.</h2>
+              <p className="home-copy mt-4 text-slate-700">Habitants, jeunes, associations et acteurs locaux peuvent contribuer à documenter les enjeux environnementaux et à mieux orienter les réponses.</p>
+              <Link href="/vert" className="mt-7 inline-flex min-h-12 items-center justify-center rounded-2xl bg-emerald-800 px-6 py-3 font-bold text-white shadow-lg shadow-emerald-900/10 transition hover:-translate-y-0.5 hover:bg-emerald-900">Participer à la veille environnementale <span className="ml-2">↗</span></Link>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <article className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm"><span className="text-3xl">👀</span><h3 className="mt-4 font-extrabold text-slate-950">Observer</h3><p className="mt-2 text-sm leading-6 text-slate-600">Repérer un problème dans son quartier ou sa commune.</p></article>
+              <article className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm"><span className="text-3xl">📍</span><h3 className="mt-4 font-extrabold text-slate-950">Documenter</h3><p className="mt-2 text-sm leading-6 text-slate-600">Décrire la situation et préciser le lieu, avec GPS facultatif.</p></article>
+              <article className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm"><span className="text-3xl">🌱</span><h3 className="mt-4 font-extrabold text-slate-950">Suivre</h3><p className="mt-2 text-sm leading-6 text-slate-600">Retrouver ses alertes et consulter leur état d’avancement.</p></article>
+            </div>
+          </div>
+        </section>
+
         <section className="home-section bg-white">
           <div className="home-container">
             <div className="home-panel grid items-center gap-6 border-emerald-200 bg-emerald-50/80 p-6 md:grid-cols-[1.2fr_0.8fr] md:p-8">
