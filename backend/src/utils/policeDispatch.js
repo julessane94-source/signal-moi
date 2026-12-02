@@ -21,12 +21,10 @@ const findNearestStation = async ({ latitude, longitude, type }) => {
         FROM signal_moi.police_station_locations psl
         JOIN signal_moi.users u ON u.id = psl.commissariat_id
         WHERE LOWER(u.role) = 'commissariat' AND u.is_active = true
-          AND (NOT EXISTS (SELECT 1 FROM signal_moi.police_signalement_types pst WHERE pst.recipient_id = u.id)
-            OR EXISTS (SELECT 1 FROM signal_moi.police_signalement_types pst WHERE pst.recipient_id = u.id AND pst.type_code = $3))
       ) stations
-      WHERE distance_km <= $4
+      WHERE distance_km <= $3
       ORDER BY distance_km ASC
-      LIMIT 1`, [lat, lng, String(type || '').toLowerCase(), COVERAGE_RADIUS_KM]);
+      LIMIT 1`, [lat, lng, COVERAGE_RADIUS_KM]);
     return result.rows[0] || null;
   } catch (error) {
     // La plateforme continue à fonctionner tant que la migration de dispatch
