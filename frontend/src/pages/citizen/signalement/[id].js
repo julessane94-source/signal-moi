@@ -455,7 +455,7 @@ export default function SignalementDetail() {
                   {signal.fichiers.map((f, i) => {
                     const fileUrl = f.url
                       ? `${API_BASE}${f.url.startsWith('/') ? f.url : `/${f.url}`}`
-                      : `${API_BASE}/${(f.chemin || `uploads/signalements/${f.id}`).replace(/^\\/+/, '')}`
+                      : `${API_BASE}/${(f.chemin || `uploads/signalements/${f.id}`).replace(/^\/+/, '')}`
                     return <AuthenticatedProof key={f.id || i} file={f} fileUrl={fileUrl} />
                   })}
                 </div>
