@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import Head from 'next/head'
+import Link from 'next/link'
+import { useAuth } from '../context/AuthContext'
+import { API_BASE } from '../config/api'
+
+const categories = [
+  { value: 'dechets', label: 'Déchets', icon: '♻️', help: 'Dépôts sauvages, collecte ou brûlage' },
+  { value: 'eau', label: 'Eau', icon: '💧', help: 'Pollution, accès ou qualité de l’eau' },
+  { value: 'biodiversite', label: 'Biodiversité', icon: '🦋', help: 'Faune, flore et habitats naturels' },
+  { value: 'foret', label: 'Forêt', icon: '🌳', help: 'Déboisement et dégradation forestière' },
+  { value: 'pollution', label: 'Pollution', icon: '🏭', help: 'Air, sols, nuisances et rejets' },
+  { value: 'erosion', label: 'Érosion', icon: '🌊', help: 'Érosion des sols et des berges' },
+  { value: 'climat', label: 'Climat', icon: '☀️', help: 'Impacts et risques climatiques' },
+  { value: 'autre', label: 'Autre', icon: '📍', help: 'Autre préoccupation environnementale' },
+]
+const statusLabels = {
+  nouveau: 'Nouveau', en_verification: 'En vérification', confirme: 'Confirmé',
+  transmis: 'Transmis', en_cours: 'En cours', resolu: 'Résolu', rejete: 'Rejeté',
+}
+const emptyForm = { title: '', description: '', category: 'dechets', commune: 'Sédhiou', locality: '', latitude: '', longitude: '' }
+
+export default function SignalMoiVertPage() {
+  const { user, loading: authLoading } = useAuth()
+  const [form, setForm] = useState(emptyForm)
+  const [reports, setReports] = useState([])
+  const [loadingReports, setLoadingReports] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [locationMessage, setLocationMessage] = useState('')
+
+  const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null
+  const headers = useMemo(() => token ? { Authorization: `Bearer ${token}` } : {}, [token])
+
+  const loadReports = useCallback(async () => {
+    if (!user || !token) return
+    setLoadingReports(true)
+    try {
+      const response = await fetch(`${API_BASE}/api/environmental/reports?limit=50`, { headers })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Chargement des signalements impossible.')
+      setReports(Array.isArray(data.reports) ? data.reports : [])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoadingReports(false)
+    }
+  }, [user, token, headers])
+
+  useEffect(() => { loadReports() }, [loadReports])
+
+  const updateField = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationMessage('La géolocalisation n’est pas disponible sur cet appareil.')
+      return
+    }
+    setLocationMessage('Recherche de votre position…')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setForm((current) => ({ ...current, latitude: coords.latitude.toFixed(6), longitude: coords.longitude.toFixed(6) }))
+        setLocationMessage('Position ajoutée. Elle sera jointe à ce signalement.')
+      },
+      () => setLocationMessage('Position indisponible. Vous pouvez envoyer le signalement sans GPS.'),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 }
+    )
+  }
+
+  const submitReport = async (event) => {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    if (!token) {
+      setError('Votre session a expiré. Connectez-vous pour envoyer un signalement.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      const response = await fetch(`${API_BASE}/api/environmental/reports`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({
+          ...form,
+          latitude: form.latitude === '' ? null : Number(form.latitude),
+          longitude: form.longitude === '' ? null : Number(form.longitude),
+          clientRequestId: window.crypto?.randomUUID ? window.crypto.randomUUID() : null,
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Envoi impossible.')
+      setMessage('Votre alerte environnementale a bien été enregistrée.')
+      setForm(emptyForm)
+      await loadReports()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const counts = useMemo(() => ({
+    total: reports.length,
+    active: reports.filter((item) => !['resolu', 'rejete'].includes(item.status)).length,
+    resolved: reports.filter((item) => item.status === 'resolu').length,
+  }), [reports])
+
+  return (
+    <>
+      <Head>
+        <title>Signal-Moi Vert | Veille environnementale citoyenne</title>
+        <meta name="description" content="Signaler et suivre les préoccupations environnementales à Sédhiou avec Signal-Moi Vert." />
+      </Head>
+      <main className="min-h-screen bg-slate-50 pb-16 pt-24">
+        <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 text-white">
+          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
+          <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-200">La dimension environnementale de Signal-Moi</p>
+            <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Protégeons notre environnement, ensemble.</h1>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-emerald-50 sm:text-lg">Repérer les atteintes à l’environnement, documenter les réalités du terrain et suivre les actions pour des territoires plus résilients.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#signaler" className="rounded-xl bg-white px-5 py-3 text-sm font-bold text-emerald-950 shadow-lg transition hover:bg-emerald-50">Faire un signalement ↓</a>
+              <a href="#suivi" className="rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15">Suivre mes alertes</a>
+            </div>
+          </div>
+        </section>
+
+        <div className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
+          <section className="grid gap-4 sm:grid-cols-3" aria-label="Indicateurs de suivi">
+            {[
+              { label: 'Mes alertes enregistrées', value: user ? counts.total : '—', icon: '📋' },
+              { label: 'Alertes à suivre', value: user ? counts.active : '—', icon: '🔎' },
+              { label: 'Alertes résolues', value: user ? counts.resolved : '—', icon: '🌱' },
+            ].map((item) => (
+              <article key={item.label} className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+                <div className="flex items-center justify-between"><span className="text-sm font-medium text-slate-600">{item.label}</span><span className="text-2xl">{item.icon}</span></div>
+                <p className="mt-3 text-3xl font-black text-emerald-800">{item.value}</p>
+              </article>
+            ))}
+          </section>
+
+          <section className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
+            <div className="space-y-5">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Nos domaines d’action</p>
+                <h2 className="mt-2 text-2xl font-extrabold text-slate-950">Observer pour mieux agir</h2>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                {categories.map((category) => (
+                  <article key={category.value} className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-xl">{category.icon}</span>
+                    <div><h3 className="font-bold text-slate-900">{category.label}</h3><p className="mt-1 text-sm leading-5 text-slate-600">{category.help}</p></div>
+                  </article>
+                ))}
+              </div>
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                <h3 className="font-bold text-emerald-950">Une démarche de terrain</h3>
+                <p className="mt-2 text-sm leading-6 text-emerald-900">Les informations recueillies contribueront au diagnostic territorial de Sédhiou et à la préparation d’actions avec les communautés et les collectivités.</p>
+              </div>
+            </div>
+
+            <section id="signaler" className="scroll-mt-28 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Contribuer</p>
+              <h2 className="mt-2 text-2xl font-extrabold text-slate-950">Signaler un problème environnemental</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Décrivez le problème et indiquez la commune concernée. La position GPS est facultative.</p>
+              {!authLoading && !user && (
+                <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                  Vous devez être connecté pour envoyer et suivre un signalement.
+                  <Link href="/login" className="ml-1 font-bold underline underline-offset-2">Se connecter</Link>
+                </div>
+              )}
+              <form onSubmit={submitReport} className="mt-6 space-y-5">
+                <div><label htmlFor="title" className="mb-2 block text-sm font-semibold text-slate-700">Titre du signalement</label><input id="title" name="title" required maxLength={180} value={form.title} onChange={updateField} placeholder="Ex. Dépôt sauvage près du marché" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" /></div>
+                <div><label htmlFor="category" className="mb-2 block text-sm font-semibold text-slate-700">Catégorie</label><select id="category" name="category" value={form.category} onChange={updateField} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 focus:border-emerald-600">{categories.map((item) => <option key={item.value} value={item.value}>{item.icon} {item.label}</option>)}</select></div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div><label htmlFor="commune" className="mb-2 block text-sm font-semibold text-slate-700">Commune</label><input id="commune" name="commune" required maxLength={120} value={form.commune} onChange={updateField} className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 focus:border-emerald-600" /></div>
+                  <div><label htmlFor="locality" className="mb-2 block text-sm font-semibold text-slate-700">Quartier / localité</label><input id="locality" name="locality" maxLength={180} value={form.locality} onChange={updateField} placeholder="Facultatif" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 focus:border-emerald-600" /></div>
+                </div>
+                <div><label htmlFor="description" className="mb-2 block text-sm font-semibold text-slate-700">Description</label><textarea id="description" name="description" required minLength={8} maxLength={5000} rows={5} value={form.description} onChange={updateField} placeholder="Décrivez le lieu, la situation observée et ses conséquences…" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" /></div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold text-slate-800">📍 Localisation GPS</p><p className="mt-1 text-xs text-slate-500">Facultative — votre navigateur demandera votre autorisation.</p></div><button type="button" onClick={useMyLocation} className="rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Utiliser ma position</button></div>
+                  {locationMessage && <p role="status" className="mt-3 text-xs text-slate-600">{locationMessage}</p>}
+                  {form.latitude && <p className="mt-2 text-xs font-medium text-emerald-800">Coordonnées prêtes : {form.latitude}, {form.longitude}</p>}
+                </div>
+                {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+                {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
+                <button type="submit" disabled={!user || submitting} className="w-full rounded-xl bg-emerald-700 px-5 py-3.5 font-bold text-white shadow-lg shadow-emerald-900/10 transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">{submitting ? 'Envoi en cours…' : 'Envoyer mon signalement'}</button>
+              </form>
+            </section>
+          </section>
+
+          <section id="suivi" className="scroll-mt-28">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Transparence</p><h2 className="mt-2 text-2xl font-extrabold text-slate-950">Suivi de mes signalements</h2></div>{user && <button type="button" onClick={loadReports} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Actualiser</button>}</div>
+            {!user ? <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Connectez-vous pour consulter vos alertes. <Link href="/login" className="font-bold text-emerald-700 underline">Connexion</Link></div>
+              : loadingReports ? <div className="rounded-2xl bg-white p-6 text-sm text-slate-500">Chargement de vos signalements…</div>
+              : reports.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">Aucun signalement environnemental pour le moment.</div>
+              : <div className="space-y-3">{reports.map((report) => <article key={report.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{categories.find((item) => item.value === report.category)?.label || report.category} · {report.commune}</p><h3 className="mt-1 text-lg font-bold text-slate-950">{report.title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{report.description}</p><p className="mt-2 text-xs text-slate-400">{report.locality || 'Localité non précisée'} · {report.created_at ? new Date(report.created_at).toLocaleDateString('fr-FR') : ''}</p></div><span className="inline-flex w-fit rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">{statusLabels[report.status] || report.status}</span></div></article>)}</div>}
+          </section>
+        </div>
+      </main>
+    </>
+  )
+}
