@@ -89,7 +89,7 @@ export default function VertObservatoire() {
     <main className="min-h-screen bg-[#f2f7f3] px-4 pb-16 pt-28 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-700">Pilotage territorial</p><h1 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Observatoire Signal-Moi Vert</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Suivre les alertes, comprendre les tendances et préparer le diagnostic des trois communes pilotes.</p></div>
+          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-700">Pilotage territorial</p><h1 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Observatoire Signal-Moi Vert</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Suivre les alertes, comprendre les tendances et préparer le diagnostic des sept communes pilotes proposées.</p></div>
           <div className="flex flex-wrap gap-2"><Link href="/vert/observatoire-territoire" className="rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white">Ouvrir l’observatoire territorial ↗</Link><Link href="/vert" className="rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-bold text-emerald-900">← Espace Vert</Link></div>
         </div>
 
