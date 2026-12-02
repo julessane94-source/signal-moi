@@ -192,6 +192,13 @@ export default function SignalMoiVertPage() {
               </div>
             </section>
 
+            {user && ['admin', 'administrateur', 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(String(user.role || '').trim().toLowerCase()) && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-950 p-5 text-white sm:flex sm:items-center sm:justify-between">
+                <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-300">Espace de coordination</p><h2 className="mt-1 text-lg font-extrabold">Piloter les alertes et le diagnostic territorial</h2><p className="mt-1 text-sm text-emerald-100/80">Indicateurs, historique des alertes et préparation des trois communes pilotes.</p></div>
+                <Link href="/vert/observatoire" className="mt-4 inline-flex rounded-xl bg-emerald-300 px-4 py-3 text-sm font-extrabold text-emerald-950 hover:bg-emerald-200 sm:mt-0">Ouvrir l’observatoire ↗</Link>
+              </div>
+            )}
+
             <section id="signaler" className="scroll-mt-28 rounded-[1.75rem] border border-slate-200/80 bg-white p-5 shadow-xl shadow-slate-900/[0.04] sm:p-8 lg:p-9">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Contribuer</p>
               <h2 className="mt-2 text-2xl font-extrabold text-slate-950">Signaler un problème environnemental</h2>
