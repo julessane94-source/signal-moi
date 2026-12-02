@@ -39,7 +39,8 @@ const initializeDatabase = async () => {
     'migrations/015_add_police_dispatch_settings.sql',
     'migrations/016_sync_signalement_types.sql',
     'migrations/018_add_emergency_live_types_for_police.sql',
-    'migrations/020_create_posts_table.sql'
+    'migrations/020_create_posts_table.sql',
+    'migrations/021_create_environmental_register.sql'
   ].map((relativePath) => path.join(databaseRoot, relativePath));
 
   for (const file of schemaFiles) {

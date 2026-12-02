@@ -28,7 +28,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
-      - run: npm test -- --runInBand --passWithNoTests
+      - run: npm test -- --runInBand
 
   frontend:
     name: Frontend production build
@@ -45,3 +45,40 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+
+  postgres-migration:
+    name: PostgreSQL migration 021 smoke test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: signal_moi_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d signal_moi_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply base schema and migration 021 twice
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f database/init_postgres.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f database/migrations/021_create_environmental_register.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f database/migrations/021_create_environmental_register.sql
+      - name: Verify environmental tables and indexes
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT to_regclass('signal_moi.environmental_reports') AS reports, to_regclass('signal_moi.environmental_report_events') AS events;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT indexname FROM pg_indexes WHERE schemaname = 'signal_moi' AND indexname IN ('idx_environmental_reports_status_created', 'idx_environmental_reports_commune_created', 'idx_environmental_reports_creator', 'idx_environmental_report_events_report') ORDER BY indexname;"
