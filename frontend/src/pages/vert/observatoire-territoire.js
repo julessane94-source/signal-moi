@@ -88,7 +88,7 @@ export default function VertTerritoryObservatory() {
           longitude: observation.longitude === '' ? null : Number(observation.longitude) }),
       })
       const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Enregistrement impossible.')
-      setObservation(emptyObservation); setNotice('Le relevé environnemental a été enregistré.'); await load()
+      setObservation({ ...emptyObservation, commune: hasAssignedCommune && !isGlobal ? assignedCommune : emptyObservation.commune }); setNotice('Le relevé environnemental a été enregistré.'); await load()
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
@@ -102,7 +102,7 @@ export default function VertTerritoryObservatory() {
           longitude: record.longitude === '' ? null : Number(record.longitude) }),
       })
       const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Enregistrement impossible.')
-      setRecord(emptySpecies); setNotice('Observation ajoutée au registre. Elle reste « à vérifier » jusqu’à validation.'); await load()
+      setRecord({ ...emptySpecies, commune: hasAssignedCommune && !isGlobal ? assignedCommune : emptySpecies.commune }); setNotice('Observation ajoutée au registre. Elle reste « à vérifier » jusqu’à validation.'); await load()
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
@@ -118,7 +118,7 @@ export default function VertTerritoryObservatory() {
           longitude: habitatForm.longitude === '' ? null : Number(habitatForm.longitude) }),
       })
       const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Enregistrement impossible.')
-      setHabitatForm({ commune: 'Sédhiou', locality: '', habitatName: '', habitatType: 'mangrove', ecologicalState: 'non_evalue', areaEstimate: '', areaUnit: 'ha', threats: '', notes: '', latitude: '', longitude: '', observedAt: '' })
+      setHabitatForm({ commune: hasAssignedCommune && !isGlobal ? assignedCommune : 'Sédhiou', locality: '', habitatName: '', habitatType: 'mangrove', ecologicalState: 'non_evalue', areaEstimate: '', areaUnit: 'ha', threats: '', notes: '', latitude: '', longitude: '', observedAt: '' })
       setNotice('Habitat ajouté au registre, en attente de vérification.'); await load()
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
