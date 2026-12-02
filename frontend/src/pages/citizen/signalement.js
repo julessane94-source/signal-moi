@@ -537,6 +537,13 @@ export default function NewSignalement() {
   }, [router.isReady, router.query.alerte])
 
   useEffect(() => {
+    if (!router.isReady || router.query.direct !== '1') return
+    // Le tableau de bord peut ouvrir directement le parcours de direct.
+    // La caméra reste soumise à une action explicite et aux permissions du navigateur.
+    startEmergencyLive('violence')
+  }, [router.isReady, router.query.direct])
+
+  useEffect(() => {
     if (!router.isReady || !router.query.type) return
     const requestedType = String(router.query.type)
     const quickType = QUICK_TYPES.find(item => item.value === requestedType)
