@@ -35,6 +35,27 @@ const checkSubmittedCommune = (req, res, commune, scope) => {
   return true;
 };
 
+// Équipe Vert : données professionnelles minimales, limitées au périmètre du responsable.
+router.get('/team', protect, async (req, res) => {
+  const scope = managerOnly(req, res, 'team:read');
+  if (!scope) return;
+  try {
+    const result = await db.query(
+      `SELECT id, prenom, nom, role, quartier, is_active
+       FROM signal_moi.users
+       WHERE LOWER(role) IN ('environnement','environnementaliste','coordinateur_vert','relais_vert')
+         AND is_active = true
+         AND ($1::text IS NULL OR LOWER(quartier) = LOWER($1))
+       ORDER BY LOWER(role), prenom, nom`,
+      [scope.commune]
+    );
+    return res.json({ success: true, team: result.rows });
+  } catch (error) {
+    console.error('[VERT TEAM]', error.message);
+    return res.status(500).json({ success: false, error: 'Consultation de l’équipe Vert indisponible.' });
+  }
+});
+
 // Carte : uniquement les alertes géolocalisées, sans données personnelles.
 router.get('/map/alerts', protect, async (req, res) => {
   const scope = managerOnly(req, res, 'alerts:read');
