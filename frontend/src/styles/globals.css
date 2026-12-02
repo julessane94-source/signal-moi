@@ -1357,3 +1357,33 @@ select {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Correctif accessibilite accueil : aucune section de contenu sombre avec texte sombre. */
+.home-page {
+  color: #334155;
+  background-color: #f8fafc;
+}
+.home-page .page-hero-animated {
+  background-color: #064e3b;
+}
+.home-page .home-section:not(.page-hero-animated) {
+  color: #334155;
+  background-color: #f8fafc;
+}
+.home-page .home-section:not(.page-hero-animated) :is(h1, h2, h3, h4, .home-title) {
+  color: #0f172a;
+}
+.home-page .home-section:not(.page-hero-animated) :is(p, li) {
+  color: #475569;
+}
+.home-page .home-section:not(.page-hero-animated) :is(.home-panel, article, .home-pillar-card) {
+  background-color: #fff;
+  color: #0f172a;
+}
+.home-page .home-section:not(.page-hero-animated) :is(.home-panel, article, .home-pillar-card) :is(h1, h2, h3, h4, p, li) {
+  color: #0f172a;
+}
+.home-page .home-section:not(.page-hero-animated) :is(.home-panel, article, .home-pillar-card) p {
+  color: #475569;
+}
