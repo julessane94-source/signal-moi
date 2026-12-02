@@ -275,7 +275,8 @@ router.post('/users', authMiddleware, async (req, res) => {
     role: String(role || 'citoyen').trim() || 'citoyen'
   };
 
-  const allowedCreationRoles = ['admin', 'citoyen', 'collaborateur', 'commissariat'];
+  const vertRoles = ['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'];
+  const allowedCreationRoles = ['admin', 'citoyen', 'collaborateur', 'commissariat', ...vertRoles];
   if (!allowedCreationRoles.includes(cleanedUser.role.toLowerCase())) {
     return res.status(400).json({ error: 'Rôle non autorisé pour la création de compte.' });
   }
@@ -380,7 +381,7 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
   try {
     if (role !== undefined) {
       const normalizedRole = String(role).trim().toLowerCase();
-      const allowedRoles = ['admin', 'citoyen', 'collaborateur', ...policeRoles];
+      const allowedRoles = ['admin', 'citoyen', 'collaborateur', ...policeRoles, 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'];
       if (!allowedRoles.includes(normalizedRole)) return res.status(400).json({ error: 'Role non autorisé' });
       const current = await db.query('SELECT role FROM signal_moi.users WHERE id = $1', [id]);
       if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
