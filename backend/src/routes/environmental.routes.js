@@ -3,12 +3,28 @@ const router = express.Router();
 const db = require('../config/database');
 const { protect } = require('../middleware/auth.middleware');
 
-const { validateReport, canManage, cleanText, CATEGORIES, STATUSES } = require('../utils/environmental.validation');
+const { validateReport, canManage, cleanText, CATEGORIES, STATUSES, getAccessScope, hasCapability, canAccessCommune } = require('../utils/environmental.validation');
+
+const requireScopedAccess = (req, res, capability) => {
+  if (!hasCapability(req.user, capability)) {
+    res.status(403).json({ success: false, error: 'Cette fonctionnalité n’est pas autorisée pour votre rôle Signal-Moi Vert.' });
+    return null;
+  }
+  const scope = getAccessScope(req.user);
+  if (!scope.global && !scope.commune) {
+    res.status(403).json({ success: false, error: 'Aucune commune/zone n’est affectée à ce compte. Contactez un administrateur.' });
+    return null;
+  }
+  return scope;
+};
 
 router.post('/reports', protect, async (req, res) => {
   const validation = validateReport(req.body);
   if (validation.error) return res.status(400).json({ success: false, error: validation.error });
   const report = validation.value;
+  if (canManage(req.user) && !canAccessCommune(req.user, report.commune)) {
+    return res.status(403).json({ success: false, error: 'Vous ne pouvez enregistrer une alerte que dans votre commune/zone d’affectation.' });
+  }
   try {
     const result = await db.query(
       `WITH inserted AS (
@@ -45,23 +61,24 @@ router.post('/reports', protect, async (req, res) => {
 
 // Synthèse agrégée réservée aux responsables : aucune donnée personnelle n'est exposée.
 router.get('/reports/summary', protect, async (req, res) => {
-  if (!canManage(req.user)) return res.status(403).json({ success: false, error: 'Accès réservé aux responsables Signal-Moi Vert.' });
+  const scope = requireScopedAccess(req, res, 'reports:read');
+  if (!scope) return;
   try {
     const [totals, statuses, categories, communes, monthly] = await Promise.all([
       db.query(`SELECT COUNT(*)::int AS total,
         COUNT(*) FILTER (WHERE status NOT IN ('resolu','rejete'))::int AS active,
         COUNT(*) FILTER (WHERE status = 'resolu')::int AS resolved,
         COUNT(*) FILTER (WHERE latitude IS NOT NULL AND longitude IS NOT NULL)::int AS geolocated
-        FROM signal_moi.environmental_reports`),
-      db.query(`SELECT status, COUNT(*)::int AS count FROM signal_moi.environmental_reports GROUP BY status ORDER BY count DESC`),
-      db.query(`SELECT category, COUNT(*)::int AS count FROM signal_moi.environmental_reports GROUP BY category ORDER BY count DESC`),
+        FROM signal_moi.environmental_reports WHERE ($1::text IS NULL OR LOWER(commune) = LOWER($1))`, [scope.commune]),
+      db.query(`SELECT status, COUNT(*)::int AS count FROM signal_moi.environmental_reports WHERE ($1::text IS NULL OR LOWER(commune) = LOWER($1)) GROUP BY status ORDER BY count DESC`, [scope.commune]),
+      db.query(`SELECT category, COUNT(*)::int AS count FROM signal_moi.environmental_reports WHERE ($1::text IS NULL OR LOWER(commune) = LOWER($1)) GROUP BY category ORDER BY count DESC`, [scope.commune]),
       db.query(`SELECT commune, COUNT(*)::int AS count,
         COUNT(*) FILTER (WHERE status NOT IN ('resolu','rejete'))::int AS active
-        FROM signal_moi.environmental_reports GROUP BY commune ORDER BY count DESC, commune ASC LIMIT 12`),
+        FROM signal_moi.environmental_reports WHERE ($1::text IS NULL OR LOWER(commune) = LOWER($1)) GROUP BY commune ORDER BY count DESC, commune ASC LIMIT 12`, [scope.commune]),
       db.query(`SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') AS month,
         COUNT(*)::int AS count FROM signal_moi.environmental_reports
-        WHERE created_at >= NOW() - INTERVAL '6 months'
-        GROUP BY DATE_TRUNC('month', created_at) ORDER BY DATE_TRUNC('month', created_at)`)
+        WHERE created_at >= NOW() - INTERVAL '6 months' AND ($1::text IS NULL OR LOWER(commune) = LOWER($1))
+        GROUP BY DATE_TRUNC('month', created_at) ORDER BY DATE_TRUNC('month', created_at)`, [scope.commune])
     ]);
     return res.json({ success: true, totals: totals.rows[0], statuses: statuses.rows,
       categories: categories.rows, communes: communes.rows, monthly: monthly.rows });
@@ -72,13 +89,16 @@ router.get('/reports/summary', protect, async (req, res) => {
 });
 
 router.get('/reports', protect, async (req, res) => {
+  const scope = requireScopedAccess(req, res, 'alerts:read');
+  if (!scope) return;
   try {
     const values = [];
     const conditions = [];
     if (!canManage(req.user)) {
       values.push(req.user.id);
-      conditions.push(`created_by = $1`);
+      conditions.push(`created_by = ${values.length}`);
     }
+    if (!scope.global) { values.push(scope.commune); conditions.push(`LOWER(commune) = LOWER(${values.length})`); }
     const status = cleanText(req.query.status, 32);
     const category = cleanText(req.query.category, 40).toLowerCase();
     const commune = cleanText(req.query.commune, 120);
@@ -108,7 +128,8 @@ router.get('/reports', protect, async (req, res) => {
 });
 
 router.patch('/reports/:id/status', protect, async (req, res) => {
-  if (!canManage(req.user)) return res.status(403).json({ success: false, error: 'Accès réservé aux responsables Signal-Moi Vert.' });
+  const scope = requireScopedAccess(req, res, 'alerts:manage');
+  if (!scope) return;
   const status = cleanText(req.body.status, 32);
   const comment = cleanText(req.body.comment, 1000) || null;
   if (!STATUSES.has(status)) return res.status(400).json({ success: false, error: 'Statut environnemental invalide.' });
@@ -116,7 +137,7 @@ router.patch('/reports/:id/status', protect, async (req, res) => {
     const result = await db.query(
       `WITH previous AS (
          SELECT id, status FROM signal_moi.environmental_reports
-         WHERE id = $1 FOR UPDATE
+         WHERE id = $1 AND ($5::text IS NULL OR LOWER(commune) = LOWER($5)) FOR UPDATE
        ), changed AS (
          UPDATE signal_moi.environmental_reports report
          SET status = $2, updated_at = NOW()
@@ -130,7 +151,7 @@ router.patch('/reports/:id/status', protect, async (req, res) => {
          RETURNING id
        )
        SELECT changed.* FROM changed`,
-      [req.params.id, status, req.user.id, comment]
+      [req.params.id, status, req.user.id, comment, scope.commune]
     );
     if (!result.rows[0]) return res.status(404).json({ success: false, error: 'Alerte environnementale introuvable.' });
     return res.json({ success: true, report: result.rows[0] });
@@ -142,11 +163,13 @@ router.patch('/reports/:id/status', protect, async (req, res) => {
 
 router.get('/reports/:id/events', protect, async (req, res) => {
   try {
+    const scope = requireScopedAccess(req, res, 'alerts:read');
+    if (!scope) return;
     const report = await db.query(
-      'SELECT created_by FROM signal_moi.environmental_reports WHERE id = $1',
+      'SELECT created_by, commune FROM signal_moi.environmental_reports WHERE id = $1',
       [req.params.id]
     );
-    if (!report.rows[0]) return res.status(404).json({ success: false, error: 'Alerte environnementale introuvable.' });
+    if (!report.rows[0] || !canAccessCommune(req.user, report.rows[0].commune)) return res.status(404).json({ success: false, error: 'Alerte environnementale introuvable.' });
     if (!canManage(req.user) && String(report.rows[0].created_by) !== String(req.user.id)) {
       return res.status(403).json({ success: false, error: 'Accès non autorisé.' });
     }
