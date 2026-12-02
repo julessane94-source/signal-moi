@@ -1,4 +1,4 @@
-const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ')
+const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ')
 
 let audioContext = null
 let audioUnlocked = false
