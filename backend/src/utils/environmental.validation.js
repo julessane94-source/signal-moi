@@ -5,11 +5,11 @@ const normalizeRole = (role) => String(role || '').trim().toLowerCase();
 const canManage = (user) => PRIVILEGED_ROLES.has(normalizeRole(user?.role));
 const GLOBAL_ROLES = new Set(['admin', 'administrateur', 'environnement']);
 const ROLE_CAPABILITIES = {
-  admin: ['alerts:read', 'alerts:manage', 'ecology:read', 'ecology:write', 'ecology:verify', 'reports:read', 'field:submit'],
-  administrateur: ['alerts:read', 'alerts:manage', 'ecology:read', 'ecology:write', 'ecology:verify', 'reports:read', 'field:submit'],
-  environnement: ['alerts:read', 'alerts:manage', 'ecology:read', 'ecology:write', 'ecology:verify', 'reports:read', 'field:submit'],
+  admin: ['alerts:read', 'alerts:manage', 'ecology:read', 'ecology:write', 'ecology:verify', 'reports:read', 'field:submit', 'team:read'],
+  administrateur: ['alerts:read', 'alerts:manage', 'ecology:read', 'ecology:write', 'ecology:verify', 'reports:read', 'field:submit', 'team:read'],
+  environnement: ['alerts:read', 'alerts:manage', 'ecology:read', 'ecology:write', 'ecology:verify', 'reports:read', 'field:submit', 'team:read'],
   environnementaliste: ['alerts:read', 'ecology:read', 'ecology:write', 'ecology:verify', 'reports:read', 'field:submit'],
-  coordinateur_vert: ['alerts:read', 'alerts:manage', 'ecology:read', 'reports:read', 'field:submit'],
+  coordinateur_vert: ['alerts:read', 'alerts:manage', 'ecology:read', 'reports:read', 'field:submit', 'team:read'],
   relais_vert: ['alerts:read', 'field:submit']
 };
 const isGlobalManager = (user) => GLOBAL_ROLES.has(normalizeRole(user?.role));
