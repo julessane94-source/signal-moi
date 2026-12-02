@@ -1,4 +1,4 @@
-const normalizeRole = (role) => String(role || '').trim().toLowerCase()
+const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ')
 
 let audioContext = null
 let audioUnlocked = false
@@ -149,7 +149,7 @@ const showBrowserNotification = ({ title, body, urgent = false, url }) => {
 
 export const notifyRealtimeEvent = ({ role, event, payload = {}, toast }) => {
   const normalizedRole = normalizeRole(role)
-  const isPolice = ['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'].includes(normalizedRole)
+  const isPolice = ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'].includes(normalizedRole)
   const isAdmin = ['admin', 'administrateur'].includes(normalizedRole)
   const isCollaborateur = ['collaborateur', 'collaborator'].includes(normalizedRole)
   const isCitizen = normalizedRole === 'citoyen'

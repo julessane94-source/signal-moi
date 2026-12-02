@@ -28,9 +28,9 @@ import {
   ClipboardDocumentCheckIcon as ClipboardCheck
 } from '@heroicons/react/24/outline'
 
-const normalizeRole = (role) => String(role || '').trim().toLowerCase()
-const canAccessPoliceDashboard = (role) => ['commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre'].includes(normalizeRole(role))
-const isCommissariatRole = (role) => normalizeRole(role) === 'commissariat'
+const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ')
+const isCommissariatRole = (role) => ['commissariat', 'compte commissariat'].includes(normalizeRole(role))
+const canAccessPoliceDashboard = (role) => ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'].includes(normalizeRole(role))
 
 export default function PoliceDashboard() {
   const { user, loading: authLoading } = useAuth()
