@@ -60,9 +60,9 @@ export default function VertTerritoryObservatory() {
       const requests = [
         fetch(`${API_BASE}/api/environmental/map/alerts${q}`, { headers }),
         fetch(`${API_BASE}/api/environmental/observations${q}`, { headers }),
-        fetch(`${API_BASE}/api/environmental/reports/periodic`, { headers }),
       ]
       if (!isRelay) {
+        requests.push(fetch(`${API_BASE}/api/environmental/reports/periodic`, { headers }))
         requests.push(fetch(`${API_BASE}/api/environmental/biodiversity${q}`, { headers }))
         requests.push(fetch(`${API_BASE}/api/environmental/habitats${q}`, { headers }))
       }
@@ -71,7 +71,7 @@ export default function VertTerritoryObservatory() {
       if (failed) throw new Error(failed.data.error || 'Chargement des données impossible.')
       setAlerts(values[0].data.alerts || [])
       setObservations(values[1].data.observations || [])
-      setReport(values[2].data)
+      setReport(isRelay ? null : values[2].data)
       setSpecies(isRelay ? [] : values[3].data.records || [])
       setHabitats(isRelay ? [] : values[4].data.habitats || [])
     } catch (e) { setError(e.message) } finally { setBusy(false) }
@@ -195,7 +195,7 @@ export default function VertTerritoryObservatory() {
               ['carte','Carte GPS'],
               ['releves','Déchets · Eau · Climat'],
               ...(!isRelay ? [['biodiversite','Espèces'],['habitats','Habitats']] : []),
-              ['rapport','Rapports']
+              ...(!isRelay ? [['rapport','Rapports']] : [])
             ].map(([v,t]) => <button key={v} onClick={() => setTab(v)} className={`rounded-xl px-4 py-3 text-sm font-bold ${tab === v ? 'bg-emerald-800 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>{t}</button>)}
           </div>
           <div className="flex gap-2">
