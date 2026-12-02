@@ -61,7 +61,7 @@ router.post('/reports', protect, async (req, res) => {
 
 // Synthèse agrégée réservée aux responsables : aucune donnée personnelle n'est exposée.
 router.get('/reports/summary', protect, async (req, res) => {
-  const scope = requireScopedAccess(req, res, 'reports:read');
+  const scope = requireScopedAccess(req, res, 'alerts:read');
   if (!scope) return;
   try {
     const [totals, statuses, categories, communes, monthly] = await Promise.all([
