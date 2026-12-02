@@ -217,3 +217,67 @@ router.get('/reports/periodic', protect, async (req, res) => {
             AND ($2::date IS NULL OR h.observed_at <= $2::date)) AS habitats
         FROM (VALUES ('Sédhiou'),('Djirédji'),('Goudomp'),('Oudoucar'),('Bona'),('Diannah Malary'),('Diannah Ba')) AS pilot(commune)
         ORDER BY alerts DESC, pilot.commune`, [from, to])
+    ]);
+    res.json({ success: true, period: { from, to }, communesPilotes: COMMUNES,
+      alerts: alerts.rows[0], observations: observations.rows,
+      biodiversity: biodiversity.rows[0], communes: communeStats.rows });
+  } catch (error) {
+    console.error('[VERT PERIODIC REPORT]', error.message);
+    res.status(500).json({ success: false, error: 'Génération du rapport périodique impossible.' });
+  }
+});
+
+router.get('/habitats', protect, async (req, res) => {
+  if (!managerOnly(req, res)) return;
+  try {
+    const values = [], where = [];
+    const commune = cleanText(req.query.commune, 120);
+    if (commune) { values.push(commune); where.push(`LOWER(commune) = LOWER($${values.length})`); }
+    values.push(Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 100, 1), 500));
+    const result = await db.query(
+      `SELECT id, commune, locality, habitat_name, habitat_type, ecological_state,
+        area_estimate, area_unit, threats, notes, latitude, longitude, observed_at,
+        verification_status, created_at
+       FROM signal_moi.environmental_habitats ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+       ORDER BY observed_at DESC, created_at DESC LIMIT $${values.length}`, values
+    );
+    res.json({ success: true, habitats: result.rows });
+  } catch (error) {
+    console.error('[VERT HABITATS]', error.message);
+    res.status(500).json({ success: false, error: 'Consultation du registre des habitats impossible.' });
+  }
+});
+
+router.post('/habitats', protect, async (req, res) => {
+  if (!managerOnly(req, res)) return;
+  const body = req.body || {};
+  const commune = cleanText(body.commune, 120);
+  const name = cleanText(body.habitatName, 180);
+  const type = cleanText(body.habitatType, 80);
+  const state = cleanText(body.ecologicalState, 24) || 'non_evalue';
+  const latitude = numberOrNull(body.latitude), longitude = numberOrNull(body.longitude);
+  const area = numberOrNull(body.areaEstimate);
+  const observedAt = cleanText(body.observedAt, 10) || null;
+  if (!commune || !name || !type || !['bon','degrade','tres_degrade','non_evalue'].includes(state) ||
+      (area !== null && (!Number.isFinite(area) || area < 0)) || !validCoordinates(latitude, longitude)) {
+    return res.status(400).json({ success: false, error: 'Commune, nom, type d’habitat et valeurs valides sont requis.' });
+  }
+  try {
+    const result = await db.query(
+      `INSERT INTO signal_moi.environmental_habitats
+       (created_by, commune, locality, habitat_name, habitat_type, ecological_state,
+        area_estimate, area_unit, threats, notes, latitude, longitude, observed_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,COALESCE($13::date,CURRENT_DATE))
+       RETURNING *`,
+      [req.user.id, commune, cleanText(body.locality, 180) || null, name, type, state,
+       area, cleanText(body.areaUnit, 24) || null, cleanText(body.threats, 2000) || null,
+       cleanText(body.notes, 3000) || null, latitude, longitude, observedAt]
+    );
+    res.status(201).json({ success: true, habitat: result.rows[0] });
+  } catch (error) {
+    console.error('[VERT HABITAT CREATE]', error.message);
+    res.status(500).json({ success: false, error: 'Enregistrement de l’habitat impossible.' });
+  }
+});
+
+module.exports = router;
