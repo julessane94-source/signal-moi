@@ -33,29 +33,48 @@ export default function VertTerritoryObservatory() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [period, setPeriod] = useState({ from: '', to: '' })
+  const role = String(user?.role || '').trim().toLowerCase()
+  const isGlobal = ['admin', 'administrateur', 'environnement'].includes(role)
+  const isRelay = role === 'relais_vert'
+  const canWriteEcology = ['admin', 'administrateur', 'environnement', 'environnementaliste'].includes(role)
+  const canVerifyEcology = canWriteEcology
+  const assignedCommune = String(user?.quartier || '').trim()
+  const hasAssignedCommune = assignedCommune && !['non renseigne', 'non renseigné', '-', '—'].includes(assignedCommune.toLowerCase())
+
+  useEffect(() => {
+    if (hasAssignedCommune && !isGlobal) {
+      setObservation((current) => ({ ...current, commune: assignedCommune }))
+      setRecord((current) => ({ ...current, commune: assignedCommune }))
+      setHabitatForm((current) => ({ ...current, commune: assignedCommune }))
+    }
+  }, [assignedCommune, hasAssignedCommune, isGlobal])
 
   const load = useCallback(async () => {
     if (!token || !user || !roles.includes(String(user.role || '').toLowerCase())) return
     setBusy(true); setError('')
     try {
-      const q = filterCommune ? `?commune=${encodeURIComponent(filterCommune)}` : ''
-      const [mapRes, obsRes, bioRes, reportRes, habitatsRes] = await Promise.all([
+      const q = !isGlobal && hasAssignedCommune
+        ? `?commune=${encodeURIComponent(assignedCommune)}`
+        : filterCommune ? `?commune=${encodeURIComponent(filterCommune)}` : ''
+      const requests = [
         fetch(`${API_BASE}/api/environmental/map/alerts${q}`, { headers }),
         fetch(`${API_BASE}/api/environmental/observations${q}`, { headers }),
-        fetch(`${API_BASE}/api/environmental/biodiversity${q}`, { headers }),
         fetch(`${API_BASE}/api/environmental/reports/periodic`, { headers }),
-        fetch(`${API_BASE}/api/environmental/habitats${q}`, { headers }),
-      ])
-      const values = await Promise.all([mapRes, obsRes, bioRes, reportRes, habitatsRes].map(async (r) => ({ ok: r.ok, data: await r.json() })))
+      ]
+      if (!isRelay) {
+        requests.push(fetch(`${API_BASE}/api/environmental/biodiversity${q}`, { headers }))
+        requests.push(fetch(`${API_BASE}/api/environmental/habitats${q}`, { headers }))
+      }
+      const values = await Promise.all(requests.map(async (r) => ({ ok: r.ok, data: await r.json() })))
       const failed = values.find((v) => !v.ok)
       if (failed) throw new Error(failed.data.error || 'Chargement des données impossible.')
       setAlerts(values[0].data.alerts || [])
       setObservations(values[1].data.observations || [])
-      setSpecies(values[2].data.records || [])
-      setReport(values[3].data)
-      setHabitats(values[4].data.habitats || [])
+      setReport(values[2].data)
+      setSpecies(isRelay ? [] : values[3].data.records || [])
+      setHabitats(isRelay ? [] : values[4].data.habitats || [])
     } catch (e) { setError(e.message) } finally { setBusy(false) }
-  }, [token, user, headers, filterCommune])
+  }, [token, user, headers, filterCommune, isGlobal, isRelay, assignedCommune, hasAssignedCommune])
 
   useEffect(() => { load() }, [load])
 
