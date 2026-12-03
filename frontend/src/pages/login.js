@@ -147,7 +147,7 @@ export default function Login() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="auth-modern min-h-screen py-12 px-4 sm:px-6 lg:px-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -174,7 +174,7 @@ export default function Login() {
           {/* Main Card */}
           <motion.div
             whileHover={{ scale: 1.02 }}
-            className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden p-8"
+            className="auth-panel bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden p-8"
           >
             <form className="space-y-6" onSubmit={handleSubmit}>
               {/* Email Field */}
