@@ -90,7 +90,7 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="auth-modern min-h-screen py-12 px-4 sm:px-6 lg:px-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -137,7 +137,7 @@ export default function Register() {
         {/* Main Card */}
         <motion.div
           whileHover={{ scale: 1.01 }}
-          className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden p-8 md:p-12"
+          className="auth-panel bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden p-8 md:p-12"
         >
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Step 1: Personal Information */}
@@ -380,7 +380,7 @@ export default function Register() {
           transition={{ delay: 0.7 }}
           className="text-center mt-8"
         >
-          <p className="text-gray-300">
+          <p className="text-slate-600">
             Vous avez déjà un compte?{' '}
             <Link href="/login" className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 hover:from-purple-300 hover:to-pink-300 transition">
                 Connectez-vous
