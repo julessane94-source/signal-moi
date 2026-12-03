@@ -56,9 +56,9 @@ const getUrgencyLevel = (type, description) => {
 // charge, un dossier devient visible uniquement au commissariat responsable.
 const assignedCaseCondition = (signalementAlias = 's') => `(
   (${signalementAlias}.assigned_to IS NULL AND EXISTS (
-    SELECT 1 FROM signal_moi.users current_user
-    WHERE current_user.id = $1
-      AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
+    SELECT 1 FROM signal_moi.users active_user
+    WHERE active_user.id = $1
+      AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
   ))
   OR ${signalementAlias}.assigned_to = $1
   OR ($2 <> '' AND EXISTS (
