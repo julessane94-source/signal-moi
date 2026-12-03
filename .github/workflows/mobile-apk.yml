@@ -107,7 +107,8 @@ jobs:
           script: |
             adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
             adb logcat -c
-            adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p sn.signalmoi.mobile
+            adb shell pm path sn.signalmoi.mobile
+            adb shell am start -n sn.signalmoi.mobile/.MainActivity
             for attempt in $(seq 1 30); do
               if adb shell pidof sn.signalmoi.mobile >/dev/null 2>&1; then
                 echo "Signal-Moi Android process is running."
