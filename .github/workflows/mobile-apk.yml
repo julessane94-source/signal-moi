@@ -80,23 +80,34 @@ jobs:
           file output/signal-moi.apk
           ls -lh output/signal-moi.apk
 
+      # Keep the built APK available even if the emulator infrastructure fails.
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: signal-moi-android-v0.1.23
+          path: mobile/output/signal-moi.apk
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Install and launch APK on Android emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 30
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 900
-          cores: 2
-          ram-size: 2048
-          heap-size: 512
+          cores: 4
+          ram-size: 4096
+          heap-size: 1024
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none
           disable-animations: false
           script: |
             set -eu
+            adb -s emulator-5554 wait-for-device
+            adb -s emulator-5554 shell getprop sys.boot_completed
             adb -s emulator-5554 install -r "$GITHUB_WORKSPACE/mobile/output/signal-moi.apk"
             adb -s emulator-5554 logcat -c
             adb -s emulator-5554 shell am force-stop sn.signalmoi.mobile
@@ -109,14 +120,6 @@ jobs:
               adb -s emulator-5554 logcat -d -t 700
               exit 1
             fi
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: signal-moi-android-v0.1.23
-          path: mobile/output/signal-moi.apk
-          if-no-files-found: error
-          retention-days: 30
 
   publish-apk:
     name: Publish APK to GitHub Releases
