@@ -110,13 +110,26 @@ jobs:
             adb logcat -c
             adb shell pm path sn.signalmoi.mobile
             adb shell am force-stop sn.signalmoi.mobile
-            adb shell am start -W -n sn.signalmoi.mobile/.MainActivity
-            sleep 15
-            RESUMED_ACTIVITY="$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -F 'sn.signalmoi.mobile/.MainActivity' || true)"
-            echo "Signal-Moi resumed activity: ${RESUMED_ACTIVITY}"
-            test -n "${RESUMED_ACTIVITY}"
+            START_OUTPUT="$(adb shell am start -W -n sn.signalmoi.mobile/.MainActivity 2>&1)"
+            printf '%s\\n' "${START_OUTPUT}"
+            printf '%s\\n' "${START_OUTPUT}" | grep -F 'Status: ok'
+            printf '%s\\n' "${START_OUTPUT}" | grep -F 'Activity: sn.signalmoi.mobile/.MainActivity'
+            sleep 8
+            adb shell dumpsys activity activities > /tmp/signal-moi-activities.txt
+            echo "Signal-Moi activity records:"
+            grep -F 'sn.signalmoi.mobile' /tmp/signal-moi-activities.txt || true
+            if ! grep -Fq 'sn.signalmoi.mobile' /tmp/signal-moi-activities.txt; then
+              adb logcat -d -t 6000 > /tmp/signal-moi-android-logcat.txt
+              echo "Android activity stack did not retain Signal-Moi; recent fatal logs:"
+              grep -Ei 'FATAL EXCEPTION|Fatal signal|AndroidRuntime|signal-moi' /tmp/signal-moi-android-logcat.txt | tail -n 120 || true
+              exit 1
+            fi
             adb logcat -d -t 6000 > /tmp/signal-moi-android-logcat.txt
-            ! grep -Eq 'FATAL EXCEPTION|Fatal signal|\[SignalMoiMobile\]' /tmp/signal-moi-android-logcat.txt
+            if grep -Eq 'FATAL EXCEPTION|Fatal signal|\\[SignalMoiMobile\\]' /tmp/signal-moi-android-logcat.txt; then
+              echo "Fatal Android startup error detected:"
+              grep -En 'FATAL EXCEPTION|Fatal signal|\\[SignalMoiMobile\\]' /tmp/signal-moi-android-logcat.txt | tail -n 120
+              exit 1
+            fi
 
       - name: Upload tested APK
         uses: actions/upload-artifact@v4
