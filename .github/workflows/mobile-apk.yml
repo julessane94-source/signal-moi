@@ -94,19 +94,19 @@ jobs:
           ram-size: 2048
           heap-size: 512
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none
-          disable-animations: true
+          disable-animations: false
           script: |
             set -eu
-            adb install -r output/signal-moi.apk
-            adb logcat -c
-            adb shell am force-stop sn.signalmoi.mobile
-            adb shell monkey -p sn.signalmoi.mobile 1
+            adb -s emulator-5554 install -r "$GITHUB_WORKSPACE/mobile/output/signal-moi.apk"
+            adb -s emulator-5554 logcat -c
+            adb -s emulator-5554 shell am force-stop sn.signalmoi.mobile
+            adb -s emulator-5554 shell monkey -p sn.signalmoi.mobile 1
             sleep 20
-            if adb shell pidof sn.signalmoi.mobile >/dev/null; then
+            if adb -s emulator-5554 shell pidof sn.signalmoi.mobile >/dev/null; then
               echo "APK launched and process is alive."
             else
               echo "APK process exited during startup. Recent Android logs:"
-              adb logcat -d -t 700
+              adb -s emulator-5554 logcat -d -t 700
               exit 1
             fi
 
