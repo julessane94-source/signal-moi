@@ -24,6 +24,10 @@ jobs:
   build-and-smoke-test:
     name: Build APK and verify Android startup
     runs-on: ubuntu-latest
+    # GitHub-hosted Linux runners may not expose KVM to the Android emulator.
+    # Explicitly allow the emulator's supported TCG software CPU backend.
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     defaults:
       run:
         working-directory: mobile
