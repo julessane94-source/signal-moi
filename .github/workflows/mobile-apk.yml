@@ -100,28 +100,23 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           emulator-boot-timeout: 600
-          script: echo "Android emulator is ready"
-
-      - name: Install and verify Signal-Moi startup
-        working-directory: mobile
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK"
-          adb wait-for-device
-          adb install -r "$APK"
-          adb shell monkey -p sn.signalmoi.mobile 1 >/dev/null
-          for attempt in $(seq 1 20); do
-            if adb shell pidof sn.signalmoi.mobile >/dev/null 2>&1; then
-              echo "Signal-Moi installed and started successfully"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "Signal-Moi did not remain running after launch"
-          adb logcat -d -t 300 || true
-          exit 1
+          script: |
+            bash -lc '
+              set -euo pipefail
+              adb wait-for-device
+              adb install -r "$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
+              adb shell monkey -p sn.signalmoi.mobile 1 >/dev/null
+              for attempt in $(seq 1 20); do
+                if adb shell pidof sn.signalmoi.mobile >/dev/null 2>&1; then
+                  echo "Signal-Moi installed and started successfully"
+                  exit 0
+                fi
+                sleep 2
+              done
+              echo "Signal-Moi did not remain running after launch"
+              adb logcat -d -t 300 || true
+              exit 1
+            '
 
       - name: Upload generated APK
         uses: actions/upload-artifact@v4
