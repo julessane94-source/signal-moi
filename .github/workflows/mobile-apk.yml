@@ -105,19 +105,18 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: |
+            set -eu
             adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
             adb logcat -c
             adb shell pm path sn.signalmoi.mobile
-            adb shell am start -n sn.signalmoi.mobile/.MainActivity
-            for attempt in $(seq 1 30); do
-              if adb shell pidof sn.signalmoi.mobile >/dev/null 2>&1; then
-                echo "Signal-Moi Android process is running."
-                break
-              fi
-              sleep 2
-            done
-            adb shell pidof sn.signalmoi.mobile
-            if adb logcat -d -t 6000 | grep -Eq 'FATAL EXCEPTION|Fatal signal|\[SignalMoiMobile\]'; then echo "A fatal startup error was found in Android logcat."; exit 1; fi
+            adb shell am force-stop sn.signalmoi.mobile
+            adb shell am start -W -n sn.signalmoi.mobile/.MainActivity
+            sleep 15
+            APP_PID="$(adb shell pidof sn.signalmoi.mobile | tr -d '\r')"
+            echo "Signal-Moi Android process: ${APP_PID}"
+            test -n "${APP_PID}"
+            adb logcat -d -t 6000 > /tmp/signal-moi-android-logcat.txt
+            ! grep -Eq 'FATAL EXCEPTION|Fatal signal|\[SignalMoiMobile\]' /tmp/signal-moi-android-logcat.txt
 
       - name: Upload tested APK
         uses: actions/upload-artifact@v4
