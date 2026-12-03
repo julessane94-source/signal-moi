@@ -2,15 +2,21 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 import axios from 'axios'
+import { toast } from 'react-toastify'
 import { API_BASE } from '../config/api'
 
 export default function VerifyEmail() {
   const router = useRouter()
   const [state, setState] = useState({ loading: true, success: false, message: 'Vérification de votre adresse e-mail…' })
+  const [resending, setResending] = useState(false)
 
   useEffect(() => {
     if (!router.isReady) return
     const token = typeof router.query.token === 'string' ? router.query.token : ''
+    if (router.query.sent === '1') {
+      setState({ loading: false, success: false, message: 'Un e-mail vient de vous être envoyé. Ouvrez le lien qu’il contient pour activer votre compte. Pensez à vérifier les courriers indésirables.' })
+      return
+    }
     if (!token) {
       setState({ loading: false, success: false, message: 'Lien de vérification absent. Ouvrez le lien reçu par e-mail.' })
       return
@@ -31,7 +37,8 @@ export default function VerifyEmail() {
         <p className="mb-2 text-sm font-bold uppercase tracking-widest text-emerald-700">Signal-Moi</p>
         <h1 className="mb-3 text-2xl font-extrabold text-slate-900">{state.loading ? 'Vérification en cours' : state.success ? 'Adresse confirmée' : 'Vérification impossible'}</h1>
         <p className="text-base leading-7 text-slate-600">{state.message}</p>
-        {!state.loading && <Link href="/login" className="mt-7 inline-flex w-full items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white shadow-lg hover:bg-emerald-800">{state.success ? 'Se connecter' : 'Retour à la connexion'}</Link>}
+        {router.query.sent === '1' && <button type="button" onClick={resendLink} disabled={resending || !router.query.email} className="mt-4 w-full rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 font-bold text-emerald-800 disabled:opacity-50">{resending ? 'Envoi…' : 'Renvoyer le lien de vérification'}</button>}
+        {!state.loading && state.success && <Link href="/login" className="mt-7 inline-flex w-full items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white shadow-lg hover:bg-emerald-800">Se connecter</Link>}
       </section>
     </main>
   )
