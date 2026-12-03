@@ -111,10 +111,7 @@ jobs:
             sleep 25
             adb shell pidof sn.signalmoi.mobile
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'sn.signalmoi.mobile'
-            if adb logcat -d -t 6000 | grep -E 'FATAL EXCEPTION|Fatal signal|\[SignalMoiMobile\]'; then
-              echo "A fatal startup error was found in Android logcat."
-              exit 1
-            fi
+            if adb logcat -d -t 6000 | grep -Eq 'FATAL EXCEPTION|Fatal signal|\[SignalMoiMobile\]'; then echo "A fatal startup error was found in Android logcat."; exit 1; fi
 
       - name: Upload tested APK
         uses: actions/upload-artifact@v4
