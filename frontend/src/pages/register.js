@@ -85,7 +85,8 @@ export default function Register() {
     const { confirmPassword, acceptTerms, ...submitData } = formData
     const success = await register(submitData)
     setLoading(false)
-    if (success) router.push('/')
+    if (success === 'verification-required') router.push(`/verify-email?sent=1&email=${encodeURIComponent(submitData.email)}`)
+    else if (success) router.push('/citizen/dashboard')
   }
 
   return (
@@ -369,6 +370,8 @@ export default function Register() {
             </motion.div>
           </form>
         </motion.div>
+
+        <div className="mt-6 text-center"><p className="text-sm text-slate-600">Vous préférez utiliser Google ?</p><Link href="/login" className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:border-emerald-300 hover:bg-emerald-50">Créer un compte avec Google</Link></div>
 
         {/* Sign In Link */}
         <motion.div
