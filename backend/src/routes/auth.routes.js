@@ -338,24 +338,52 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Ce numero de telephone est deja utilise' });
     }
 
+    if (!isSmtpConfigured) {
+      return res.status(503).json({ success: false, message: 'La vérification par e-mail n’est pas encore configurée. Réessayez ultérieurement.' });
+    }
+
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS signal_moi.email_verification_tokens (
+        id BIGSERIAL PRIMARY KEY,
+        user_id UUID NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
     const hashedPassword = await bcrypt.hash(password, 12);
     const insertResult = await db.query(
-      'INSERT INTO signal_moi.users (prenom, nom, email, password, telephone, ville, quartier, date_naissance, lieu_naissance, role) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id',
+      'INSERT INTO signal_moi.users (prenom, nom, email, password, telephone, ville, quartier, date_naissance, lieu_naissance, role, email_verified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false) RETURNING id',
       [prenom, nom, email, hashedPassword, telephone, ville, quartier, dataNaissance, lieuNaissance, 'citoyen']
     );
 
     const newUserId = insertResult.rows[0].id;
-    const token = jwt.sign({ id: newUserId, role: 'citoyen' }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(verificationToken).digest('hex');
+    await db.query(
+      'INSERT INTO signal_moi.email_verification_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, NOW() + INTERVAL \'24 hours\')',
+      [newUserId, tokenHash]
+    );
+
+    const frontendUrl = String(process.env.FRONTEND_URL || 'https://signal-moi.sn').replace(/\/$/, '');
+    const verificationUrl = frontendUrl + '/verify-email?token=' + encodeURIComponent(verificationToken);
+    try {
+      await sendSimpleEmail({
+        to: email,
+        subject: 'Vérifiez votre adresse e-mail – Signal-Moi',
+        html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#172b24"><h2>Bienvenue sur Signal-Moi</h2><p>Confirmez que cette adresse e-mail vous appartient pour activer votre compte.</p><p><a href="' + verificationUrl + '" style="display:inline-block;padding:13px 20px;background:#087b55;color:white;border-radius:10px;text-decoration:none">Vérifier mon adresse e-mail</a></p><p>Ce lien expire dans 24 heures.</p></div>'
+      });
+    } catch (mailError) {
+      await db.query('DELETE FROM signal_moi.email_verification_tokens WHERE user_id = $1', [newUserId]).catch(() => {});
+      await db.query('DELETE FROM signal_moi.users WHERE id = $1 AND email_verified = false', [newUserId]).catch(() => {});
+      throw mailError;
+    }
+
     res.status(201).json({
       success: true,
-      token,
-      user: { 
-        id: newUserId, 
-        prenom, 
-        nom, 
-        email, 
-        role: 'citoyen' 
-      }
+      verificationRequired: true,
+      message: 'Un lien de vérification vient d’être envoyé à votre adresse e-mail.'
     });
   } catch (error) {
     console.error('[AUTH REGISTER] Erreur:', error.message);
@@ -390,6 +418,27 @@ router.post('/register', async (req, res) => {
   }
 });
 
+// Vérification de l’adresse e-mail à partir du lien envoyé après inscription.
+router.get('/verify-email', async (req, res) => {
+  try {
+    const rawToken = String(req.query.token || '').trim();
+    if (!rawToken || rawToken.length > 256) return res.status(400).json({ success: false, message: 'Lien de vérification invalide.' });
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const found = await db.query(
+      'SELECT id, user_id FROM signal_moi.email_verification_tokens WHERE token_hash = $1 AND expires_at > NOW() LIMIT 1',
+      [tokenHash]
+    );
+    const record = found.rows?.[0];
+    if (!record) return res.status(400).json({ success: false, message: 'Ce lien est invalide ou a expiré. Recommencez l’inscription ou contactez le support.' });
+    await db.query('UPDATE signal_moi.users SET email_verified = true WHERE id = $1', [record.user_id]);
+    await db.query('DELETE FROM signal_moi.email_verification_tokens WHERE user_id = $1', [record.user_id]);
+    return res.json({ success: true, message: 'Adresse e-mail vérifiée. Vous pouvez maintenant vous connecter.' });
+  } catch (error) {
+    console.error('[AUTH VERIFY EMAIL] Erreur:', error.message);
+    return res.status(500).json({ success: false, message: 'Impossible de vérifier cette adresse pour le moment.' });
+  }
+});
+
 // Connexion
 router.post('/login', async (req, res) => {
   try {
@@ -409,6 +458,9 @@ router.post('/login', async (req, res) => {
     }
 
     const user = users[0];
+    if (user.email_verified === false) {
+      return res.status(403).json({ success: false, message: 'Veuillez vérifier votre adresse e-mail avant de vous connecter.' });
+    }
     if (user.is_active === false) {
       return res.status(401).json({ success: false, message: 'Ce compte est desactive' });
     }
