@@ -29,8 +29,8 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
          WHERE s.id = $1
            AND (
              (s.assigned_to IS NULL AND EXISTS (
-               SELECT 1 FROM signal_moi.users current_user
-               WHERE current_user.id = $2 AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
+               SELECT 1 FROM signal_moi.users active_user
+               WHERE active_user.id = $2 AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
              ))
              OR s.assigned_to = $2
              OR EXISTS (
@@ -66,9 +66,9 @@ const assertPoliceSignalementActionAccess = async (signalementId, user) => {
          WHERE s.id = $1
            AND (
              (s.assigned_to IS NULL AND EXISTS (
-               SELECT 1 FROM signal_moi.users current_user
-               WHERE current_user.id = $2
-                 AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
+               SELECT 1 FROM signal_moi.users active_user
+               WHERE active_user.id = $2
+                 AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
              ))
              OR s.assigned_to = $2
              OR EXISTS (
@@ -717,8 +717,8 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                                                        ELSE (SELECT c.id FROM signal_moi.users c WHERE LOWER(REPLACE(REPLACE(c.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat') AND LOWER(COALESCE(c.quartier, '')) = LOWER(COALESCE(me.quartier, '')) LIMIT 1)
                                                      END FROM signal_moi.users me WHERE me.id = $1), $1::uuid)
                       OR (s.assigned_to IS NULL AND EXISTS (
-                        SELECT 1 FROM signal_moi.users current_user
-                        WHERE current_user.id = $1 AND LOWER(REPLACE(REPLACE(current_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
+                        SELECT 1 FROM signal_moi.users active_user
+                        WHERE active_user.id = $1 AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
                       ))
                       OR EXISTS (
                         SELECT 1
