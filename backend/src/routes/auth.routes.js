@@ -694,8 +694,8 @@ router.post('/google', async (req, res) => {
       const hashedPassword = await bcrypt.hash(randomPassword, 12);
       const newUserRes = await db.query(
         `INSERT INTO signal_moi.users
-        (email, password, prenom, nom, role, is_active, email_verified, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, 'citoyen', true, true, NOW(), NOW())
+        (email, password, prenom, nom, telephone, role, is_active, email_verified, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, '', 'citoyen', true, true, NOW(), NOW())
         RETURNING id`,
         [userEmail, hashedPassword, prenom, nom]
       );
