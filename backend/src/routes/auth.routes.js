@@ -437,7 +437,7 @@ router.post('/resend-verification', async (req, res) => {
       const token = crypto.randomBytes(32).toString('hex');
       const hash = crypto.createHash('sha256').update(token).digest('hex');
       await db.query('INSERT INTO signal_moi.email_verification_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, NOW() + INTERVAL \'24 hours\')', [user.id, hash]);
-      const base = String(process.env.FRONTEND_URL || 'https://signal-moi.sn').replace(/\\/$/, '');
+      const base = String(process.env.FRONTEND_URL || 'https://signal-moi.sn').replace(/\/$/, '');
       const url = base + '/verify-email?token=' + encodeURIComponent(token);
       try {
         await sendSimpleEmail({ to: email, subject: 'Votre lien de vérification Signal-Moi', html: '<p>Bonjour ' + String(user.prenom || '') + ',</p><p><a href="' + url + '">Vérifier mon adresse e-mail</a></p><p>Ce lien expire dans 24 heures.</p>' });
