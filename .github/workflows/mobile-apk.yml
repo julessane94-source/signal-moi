@@ -1,4 +1,4 @@
-name: Signal-Moi Android APK (Expo EAS)
+name: Signal-Moi Android APK (GitHub Actions + Gradle)
 
 on:
   workflow_dispatch:
@@ -17,12 +17,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: signal-moi-eas-android-${{ github.ref }}
+  group: signal-moi-android-gradle-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-apk:
-    name: Build APK with Expo EAS Cloud
+    name: Build Android APK with Gradle
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,49 +38,46 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
-      - name: Install EAS CLI and authenticate
-        uses: expo/expo-github-action@v8
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install mobile dependencies
         run: npm ci
 
-      - name: Validate Expo configuration
+      - name: Build release APK
         env:
           CI: "1"
           EXPO_PUBLIC_API_URL: https://signal-moi-backend.onrender.com/api
           EXPO_PUBLIC_SOCKET_URL: https://signal-moi-backend.onrender.com
         run: |
-          npx expo config --type public
-          npx expo export --platform android --output-dir dist-startup-check
+          chmod +x android/gradlew
+          cd android
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease
 
-      - name: Build APK on Expo EAS infrastructure
-        env:
-          EXPO_PUBLIC_API_URL: https://signal-moi-backend.onrender.com/api
-          EXPO_PUBLIC_SOCKET_URL: https://signal-moi-backend.onrender.com
-        run: eas build --platform android --profile preview --non-interactive --wait
-
-      - name: Download generated APK
-        run: eas build:download --latest --platform android --path ./signal-moi.apk
-
-      - name: Verify APK file
+      - name: Prepare APK
         run: |
-          test -s signal-moi.apk
-          file signal-moi.apk
-          ls -lh signal-moi.apk
+          mkdir -p output
+          cp android/app/build/outputs/apk/release/app-release.apk output/signal-moi.apk
+          test -s output/signal-moi.apk
+          file output/signal-moi.apk
+          ls -lh output/signal-moi.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: signal-moi-android-v0.1.23
-          path: mobile/signal-moi.apk
+          path: mobile/output/signal-moi.apk
           if-no-files-found: error
           retention-days: 30
 
   publish-apk:
-    name: Publish EAS-built APK
+    name: Publish APK to GitHub Releases
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: build-apk
     runs-on: ubuntu-latest
