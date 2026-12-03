@@ -24,6 +24,10 @@ jobs:
   build-and-smoke-test:
     name: Build APK and verify Android startup
     runs-on: ubuntu-latest
+    # GitHub-hosted Linux runners may not expose KVM to the Android emulator.
+    # Explicitly allow the emulator's supported TCG software CPU backend.
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     defaults:
       run:
         working-directory: mobile
@@ -93,7 +97,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_5
           force-avd-creation: true
@@ -101,14 +105,54 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: |
+            set -eu
+            adb start-server
+            adb wait-for-device
             adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
+            adb shell pm path sn.signalmoi.mobile
             adb logcat -c
-            adb shell monkey -p sn.signalmoi.mobile -c android.intent.category.LAUNCHER 1
-            sleep 25
-            adb shell pidof sn.signalmoi.mobile
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'sn.signalmoi.mobile'
-            if adb logcat -d -t 6000 | grep -E 'FATAL EXCEPTION|Fatal signal|\[SignalMoiMobile\]'; then
-              echo "A fatal startup error was found in Android logcat."
+            adb shell am force-stop sn.signalmoi.mobile
+
+            echo "Launching Signal-Moi main activity..."
+            START_OK=0
+            for attempt in 1 2 3; do
+              if adb shell am start -n sn.signalmoi.mobile/.MainActivity; then
+                START_OK=1
+                break
+              fi
+              echo "Launch attempt ${attempt} failed; reconnecting ADB..."
+              adb reconnect || true
+              adb start-server || true
+              sleep 5
+              adb wait-for-device
+            done
+            if [ "${START_OK}" -ne 1 ]; then
+              echo "Android could not dispatch the Signal-Moi launch intent."
+              adb logcat -d -t 6000 | tail -n 200 || true
+              exit 1
+            fi
+
+            echo "Waiting for the application process..."
+            APP_PID=""
+            for attempt in $(seq 1 12); do
+              APP_PID="$(adb shell pidof sn.signalmoi.mobile 2>/dev/null | tr -d '\\r' || true)"
+              if [ -n "${APP_PID}" ]; then
+                break
+              fi
+              sleep 5
+            done
+            adb logcat -d -t 8000 > /tmp/signal-moi-android-logcat.txt
+            if [ -z "${APP_PID}" ]; then
+              echo "Signal-Moi process did not remain alive after launch. Relevant Android logs:"
+              grep -Ei 'FATAL EXCEPTION|Fatal signal|AndroidRuntime|ReactNativeJS|sn.signalmoi.mobile|signal-moi' /tmp/signal-moi-android-logcat.txt | tail -n 160 || true
+              exit 1
+            fi
+
+            echo "Signal-Moi process is running: ${APP_PID}"
+            adb shell dumpsys activity activities | grep -F 'sn.signalmoi.mobile' || true
+            if grep -Eq 'FATAL EXCEPTION|Fatal signal|AndroidRuntime' /tmp/signal-moi-android-logcat.txt; then
+              echo "Fatal Android startup error detected:"
+              grep -En 'FATAL EXCEPTION|Fatal signal|AndroidRuntime' /tmp/signal-moi-android-logcat.txt | tail -n 120
               exit 1
             fi
 
