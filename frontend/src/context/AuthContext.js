@@ -103,12 +103,17 @@ export const AuthProvider = ({ children }) => {
   const register = useCallback(async (userData) => {
     try {
       const response = await axios.post(`${API_URL}/api/auth/register`, userData)
+      if (response.data?.verificationRequired) {
+        toast.success(response.data.message || 'Consultez votre boîte e-mail pour vérifier votre adresse.')
+        return 'verification-required'
+      }
       const { token, user: userDataResponse } = response.data
+      if (!token || !userDataResponse) throw new Error('Réponse d’inscription incomplète')
       localStorage.setItem('token', token)
       localStorage.setItem('signal-moi-auth-provider', 'password')
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
       setUser(normalizeUser(userDataResponse))
-      toast.success('Inscription reussie !')
+      toast.success('Inscription réussie !')
       // eslint-disable-next-line react-hooks/exhaustive-deps
       setTimeout(() => router.push('/citizen/dashboard'), 100)
       return true
