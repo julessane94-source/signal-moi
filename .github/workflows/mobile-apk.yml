@@ -22,8 +22,10 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Build Android APK (without emulator test)
+    name: Build and smoke-test Android APK
     runs-on: ubuntu-latest
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     defaults:
       run:
         working-directory: mobile
@@ -89,26 +91,36 @@ jobs:
         working-directory: mobile/android
         run: bash ./gradlew --no-daemon assembleRelease
 
+      - name: Install and launch APK in Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: bash -lc 'set -euo pipefail; APK="$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"; test -s "$APK"; adb wait-for-device; adb install -r "$APK"; adb shell monkey -p sn.signalmoi.mobile 1 >/dev/null; for attempt in $(seq 1 20); do if adb shell pidof sn.signalmoi.mobile >/dev/null 2>&1; then echo "Signal-Moi started successfully"; exit 0; fi; sleep 2; done; echo "Signal-Moi did not remain running after launch"; adb logcat -d -t 200; exit 1'
+
       - name: Upload generated APK
         uses: actions/upload-artifact@v4
         with:
-          name: signal-moi-android-v0.1.21
+          name: signal-moi-android-v0.1.22
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
 
   publish-apk:
-    name: Publish Android APK (build only)
+    name: Publish Android APK after emulator test
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: build-apk
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Download tested APK
+      - name: Download smoke-tested APK
         uses: actions/download-artifact@v4
         with:
-          name: signal-moi-android-v0.1.21
+          name: signal-moi-android-v0.1.22
           path: release
 
       - name: Prepare APK filename
@@ -118,6 +130,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v0.1.21
-          name: Signal-Moi Android v0.1.21
+          name: Signal-Moi Android v0.1.22
           make_latest: true
           files: release/signal-moi.apk
