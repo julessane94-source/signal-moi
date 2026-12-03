@@ -418,6 +418,41 @@ router.post('/register', async (req, res) => {
   }
 });
 
+// Renvoyer le lien de vérification sans révéler si une adresse est inscrite.
+router.post('/resend-verification', async (req, res) => {
+  try {
+    const email = cleanEmail(req.body?.email);
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: 'Adresse e-mail invalide.' });
+    }
+    if (!isSmtpConfigured) return res.status(503).json({ success: false, message: 'Le service e-mail est momentanément indisponible.' });
+    const result = await db.query('SELECT id, prenom, nom, email_verified FROM signal_moi.users WHERE LOWER(email) = LOWER($1) LIMIT 1', [email]);
+    const user = result.rows?.[0];
+    if (user && user.email_verified !== true) {
+      await db.query(`CREATE TABLE IF NOT EXISTS signal_moi.email_verification_tokens (
+        id BIGSERIAL PRIMARY KEY, user_id UUID NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+        expires_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`);
+      await db.query('DELETE FROM signal_moi.email_verification_tokens WHERE user_id = $1', [user.id]);
+      const token = crypto.randomBytes(32).toString('hex');
+      const hash = crypto.createHash('sha256').update(token).digest('hex');
+      await db.query('INSERT INTO signal_moi.email_verification_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, NOW() + INTERVAL \'24 hours\')', [user.id, hash]);
+      const base = String(process.env.FRONTEND_URL || 'https://signal-moi.sn').replace(/\\/$/, '');
+      const url = base + '/verify-email?token=' + encodeURIComponent(token);
+      try {
+        await sendSimpleEmail({ to: email, subject: 'Votre lien de vérification Signal-Moi', html: '<p>Bonjour ' + String(user.prenom || '') + ',</p><p><a href="' + url + '">Vérifier mon adresse e-mail</a></p><p>Ce lien expire dans 24 heures.</p>' });
+      } catch (mailError) {
+        await db.query('DELETE FROM signal_moi.email_verification_tokens WHERE user_id = $1', [user.id]).catch(() => {});
+        throw mailError;
+      }
+    }
+    return res.json({ success: true, message: 'Si ce compte attend une vérification, un nouveau lien vient d’être envoyé.' });
+  } catch (error) {
+    console.error('[AUTH RESEND VERIFICATION] Erreur:', error.message);
+    return res.status(500).json({ success: false, message: 'Impossible d’envoyer un nouveau lien pour le moment.' });
+  }
+});
+
 // Vérification de l’adresse e-mail à partir du lien envoyé après inscription.
 router.get('/verify-email', async (req, res) => {
   try {
