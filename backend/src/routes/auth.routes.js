@@ -494,7 +494,23 @@ router.post('/login', async (req, res) => {
 
     const user = users[0];
     if (user.email_verified === false) {
-      return res.status(403).json({ success: false, message: 'Veuillez vérifier votre adresse e-mail avant de vous connecter.' });
+      // Ne bloquer que les comptes explicitement en attente d'un lien créé par ce flux.
+      // Les anciens comptes, créés avant l'activation de la vérification, restent accessibles.
+      let pendingVerification = { rows: [] };
+      try {
+        pendingVerification = await db.query(
+          'SELECT id FROM signal_moi.email_verification_tokens WHERE user_id = $1 LIMIT 1',
+          [user.id]
+        );
+      } catch (verificationTableError) {
+        const code = verificationTableError.code || verificationTableError.parent?.code;
+        if (code !== '42P01' && !String(verificationTableError.message || '').includes('does not exist')) {
+          throw verificationTableError;
+        }
+      }
+      if (pendingVerification.rows.length > 0) {
+        return res.status(403).json({ success: false, message: 'Veuillez vérifier votre adresse e-mail avant de vous connecter.' });
+      }
     }
     if (user.is_active === false) {
       return res.status(401).json({ success: false, message: 'Ce compte est desactive' });
