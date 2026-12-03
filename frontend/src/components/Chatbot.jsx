@@ -5,107 +5,18 @@ import { useRouter } from 'next/router'
 const STORAGE_KEY = 'signal_moi_chat_history_v2'
 
 const KNOWLEDGE = [
-  {
-    id: 'signalement',
-    title: 'Faire un signalement',
-    keywords: ['signalement', 'signaler', 'incident', 'probleme', 'plainte', 'danger', 'photo', 'video', 'preuve', 'localisation', 'gps'],
-    answer: [
-      'Pour faire un signalement, choisissez d abord le gros bouton qui ressemble au probleme.',
-      'Ajoutez votre position ou un repere connu a Sedhiou.',
-      'Ajoutez une photo, une video ou dictez votre description si vous ne voulez pas ecrire.',
-      'Si c est urgent, la police peut recevoir le live en temps reel.'
-    ],
-    links: [{ label: 'Ouvrir le signalement', href: '/citizen/signalement' }]
-  },
-  {
-    id: 'campagne',
-    title: 'Campagnes',
-    keywords: ['campagne', 'participer', 'inscrire', 'rejoindre', 'sensibilisation', 'activite'],
-    answer: [
-      'Les campagnes servent a organiser une action locale: sensibilisation, nettoyage, formation ou mobilisation.',
-      'Un citoyen connecte peut ouvrir une campagne puis cliquer sur Participer.',
-      'Les collaborateurs peuvent creer et suivre leurs campagnes depuis leur espace.'
-    ],
-    links: [{ label: 'Voir les campagnes', href: '/campagnes' }]
-  },
-  {
-    id: 'compte',
-    title: 'Compte et connexion',
-    keywords: ['compte', 'connexion', 'connecter', 'inscription', 'inscrire', 'mot de passe', 'login', 'profil'],
-    answer: [
-      'Pour utiliser toutes les fonctions, connectez-vous avec votre email et votre mot de passe.',
-      'Si vous n avez pas encore de compte, creez un compte citoyen.',
-      'Le profil permet de modifier vos informations et votre mot de passe.'
-    ],
-    links: [{ label: 'Connexion', href: '/login' }, { label: 'Inscription', href: '/register' }]
-  },
-  {
-    id: 'suivi',
-    title: 'Suivre un dossier',
-    keywords: ['suivi', 'statut', 'dossier', 'traitement', 'nouveau', 'en cours', 'traite', 'mes signalements'],
-    answer: [
-      'Dans votre espace citoyen, vous voyez vos signalements et leur statut.',
-      'Nouveau signifie que le dossier est recu.',
-      'En cours signifie qu une equipe travaille dessus.',
-      'Traite signifie que le dossier a ete pris en charge.'
-    ],
-    links: [{ label: 'Espace citoyen', href: '/citizen/dashboard' }]
-  },
-  {
-    id: 'police',
-    title: 'Police et urgences',
-    keywords: ['police', 'urgence', 'live', 'direct', 'securite', 'violence', 'vol', 'accident'],
-    answer: [
-      'Les alertes de securite comme violence, vol ou accident peuvent etre vues par la police.',
-      'Pendant un live, la police peut voir les images et la localisation en temps reel.',
-      'L espace police est reserve aux comptes autorises.'
-    ],
-    links: [{ label: 'Faire une alerte', href: '/citizen/signalement' }]
-  },
-  {
-    id: 'collaborateur',
-    title: 'Espace collaborateur',
-    keywords: ['collaborateur', 'ong', 'association', 'statistique', 'rapport', 'export', 'plaidoyer'],
-    answer: [
-      'Le collaborateur peut creer des campagnes, suivre des dossiers et consulter les statistiques.',
-      'Il peut telecharger les statistiques en PDF ou Excel pour ses rapports.',
-      'Il peut aussi creer des plaidoyers pour mobiliser les citoyens.'
-    ],
-    links: [{ label: 'Espace collaborateur', href: '/collaborator/dashboard' }]
-  },
-  {
-    id: 'admin',
-    title: 'Administration',
-    keywords: ['admin', 'administrateur', 'utilisateur', 'logo', 'statistiques', 'configuration', 'site'],
-    answer: [
-      'L administrateur gere les utilisateurs, le logo, les contenus du site et les statistiques completes.',
-      'Les rapports statistiques peuvent etre telecharges avec le logo de la plateforme.',
-      'Les comptes sensibles comme police et collaborateur doivent rester reserves aux personnes autorisees.'
-    ],
-    links: [{ label: 'Administration', href: '/admin/dashboard' }]
-  },
-  {
-    id: 'don',
-    title: 'Dons et paiements',
-    keywords: ['don', 'payer', 'paiement', 'wave', 'orange', 'money', 'soutenir'],
-    answer: [
-      'La page Don permet de soutenir la plateforme.',
-      'Wave et Orange Money peuvent etre proposes selon les moyens de paiement configures.',
-      'Ne partagez jamais votre code secret dans le chatbot.'
-    ],
-    links: [{ label: 'Faire un don', href: '/donate' }]
-  },
-  {
-    id: 'contact',
-    title: 'Contact et aide',
-    keywords: ['contact', 'aide', 'support', 'assistance', 'message', 'question'],
-    answer: [
-      'Vous pouvez utiliser la page Contact pour envoyer un message a l equipe.',
-      'Vous pouvez aussi poser votre question ici, avec des mots simples.',
-      'Si la question concerne un danger immediat, faites directement un signalement.'
-    ],
-    links: [{ label: 'Contact', href: '/contact' }]
-  }
+  { id:'signalement', title:'Faire un signalement', keywords:['signalement','signaler','incident','probleme','plainte','nid de poule','dechet','ordure','eclairage','route','inondation','eau','photo','video','preuve','localisation','gps'], answer:['Ouvrez la rubrique « Signaler » ou le bouton de signalement.','Choisissez la catégorie qui correspond au problème.','Ajoutez une description précise, la position GPS ou un repère connu, puis une photo ou une vidéo si possible.','Vérifiez les informations avant d’envoyer. Vous pourrez ensuite suivre le dossier depuis votre espace citoyen.'], links:[{label:'Faire un signalement',href:'/citizen/signalement'}] },
+  { id:'suivi', title:'Suivre un signalement', keywords:['suivi','statut','dossier','traitement','mes signalements','reponse','avancement','numero dossier'], answer:['Connectez-vous à votre espace citoyen.','Ouvrez « Mes signalements » pour consulter les dossiers et leur état.','Si le dossier n’apparaît pas, vérifiez que vous êtes connecté avec le compte utilisé lors de l’envoi.'], links:[{label:'Mon espace citoyen',href:'/citizen/dashboard'}] },
+  { id:'campagne', title:'Campagnes citoyennes', keywords:['campagne','participer','rejoindre','sensibilisation','nettoyage','formation','mobilisation','activite'], answer:['Les campagnes permettent de mobiliser les citoyens autour d’actions locales.','Ouvrez une campagne pour lire ses objectifs, sa zone et ses modalités.','Connectez-vous puis utilisez « Participer » si cette option est proposée.'], links:[{label:'Voir les campagnes',href:'/campagnes'}] },
+  { id:'vert', title:'Signal-Moi Vert', keywords:['vert','environnement','environnemental','biodiversite','nature','arbre','foret','climat','climatique','pollution','ecosysteme','ecologique'], answer:['Signal-Moi Vert est le volet consacré aux enjeux environnementaux et aux observations de terrain.','Il aide à documenter les alertes et diagnostics concernant notamment la biodiversité, l’eau, les déchets et la vulnérabilité climatique.','Décrivez le lieu, l’observation et sa date; ajoutez une photo ou une position GPS lorsque c’est possible.'], links:[{label:'Découvrir Signal-Moi Vert',href:'/vert'}] },
+  { id:'observatoire', title:'Observatoire territorial', keywords:['observatoire','indicateur','carte','diagnostic','commune','territoire','donnee','statistique environnement','alerte environnementale'], answer:['L’Observatoire territorial rassemble des informations utiles au suivi des territoires et des enjeux environnementaux.','Les indicateurs et cartes doivent être interprétés avec leur date, leur source et leur niveau de fiabilité.','Une observation de terrain complète les données disponibles; elle ne doit pas être présentée comme une mesure vérifiée sans validation.'], links:[{label:'Accéder à l’observatoire',href:'/vert/observatoire'}] },
+  { id:'police', title:'Police et alertes de sécurité', keywords:['police','commissariat','urgence','live','direct','securite','violence','agression','vol','accident','gendarmerie'], answer:['Pour une situation de sécurité, utilisez le signalement dédié et précisez le lieu.','Le direct vidéo est destiné aux comptes police autorisés; il peut transmettre les images et la localisation lorsque les autorisations et le réseau le permettent.','Signal-Moi ne remplace pas les services d’urgence officiels. En cas de danger immédiat, contactez directement les services compétents.'], links:[{label:'Créer une alerte',href:'/citizen/signalement'}] },
+  { id:'compte', title:'Compte et connexion', keywords:['compte','connexion','connecter','inscription','inscrire','mot de passe','login','profil','google'], answer:['Utilisez votre adresse e-mail et votre mot de passe, ou une méthode de connexion proposée sur la page.','Si vous n’avez pas encore de compte, choisissez l’inscription citoyenne.','Ne communiquez jamais votre mot de passe ni un code de vérification dans le chat.'], links:[{label:'Connexion',href:'/login'},{label:'Créer un compte',href:'/register'}] },
+  { id:'collaborateur', title:'Espace collaborateur', keywords:['collaborateur','ong','association','statistique','rapport','export','plaidoyer','partenaire'], answer:['L’espace collaborateur permet, selon les droits du compte, de suivre des dossiers et de contribuer aux campagnes ou plaidoyers.','Les données et exports accessibles dépendent des autorisations attribuées à votre compte.'], links:[{label:'Espace collaborateur',href:'/collaborator/dashboard'}] },
+  { id:'admin', title:'Administration', keywords:['admin','administrateur','utilisateur','configuration','gestion','site','parametre'], answer:['L’espace d’administration est réservé aux comptes autorisés.','Il permet de gérer les éléments de la plateforme selon les permissions attribuées.','Les accès sensibles ne doivent pas être partagés.'], links:[{label:'Administration',href:'/admin/dashboard'}] },
+  { id:'kanomenak', title:'Kanomenak', keywords:['kanomenak','vendeur','commerce','boutique','pharmacie','boulangerie','livreur','livraison'], answer:['Kanomenak est une plateforme orientée vers les commerces locaux et les livreurs.','Elle vise à faciliter la mise en relation entre vendeurs, clients et services de livraison.','Pour une difficulté précise, indiquez si elle concerne un commerce, une commande ou une livraison.'], links:[] },
+  { id:'contact', title:'Contacter l’équipe', keywords:['contact','aide','support','assistance','message','reclamation','joindre'], answer:['Pour une demande qui nécessite l’intervention de l’équipe, utilisez la page Contact.','Expliquez le problème, la page concernée et ce que vous avez déjà essayé. N’envoyez pas de mot de passe ni de donnée bancaire.'], links:[{label:'Contacter l’équipe',href:'/contact'}] },
+  { id:'don', title:'Dons et soutien', keywords:['don','payer','paiement','wave','orange money','soutenir','contribution'], answer:['Consultez la page de soutien pour connaître les moyens de contribution effectivement proposés.','Ne transmettez jamais votre code PIN ou votre code secret dans le chatbot.'], links:[{label:'Page de soutien',href:'/donate'}] }
 ]
 
 const QUICK_ACTIONS = [
@@ -158,27 +69,25 @@ const scoreItem = (text, item) => {
   let score = 0
   item.keywords.forEach((keyword) => {
     const normalizedKeyword = normalizeText(keyword)
-    if (clean.includes(normalizedKeyword)) score += 8
+    if (!normalizedKeyword) return
+    if (clean === normalizedKeyword) score += 14
+    else if (clean.includes(normalizedKeyword)) score += normalizedKeyword.includes(' ') ? 10 : 7
     words.forEach((word) => {
-      if (normalizedKeyword.includes(word) || word.includes(normalizedKeyword)) score += 2
+      if (word.length >= 4 && normalizedKeyword.split(' ').includes(word)) score += 2
     })
   })
-  if (clean.includes('comment') || clean.includes('comment faire')) score += 1
-  if (clean.includes(item.id)) score += 6
+  if (clean.includes(normalizeText(item.id))) score += 8
   return score
 }
 
-const buildReply = (item, userText) => {
-  const intro = item ? item.title : 'Je vous aide'
-  const steps = item?.answer || [
-    'Je n ai pas encore une reponse certaine.',
-    'Reformulez avec des mots simples comme: signalement, campagne, compte, police ou statistiques.',
-    'Je peux aussi vous orienter vers la page Contact.'
-  ]
-  const confidence = item ? 'Reponse proposee' : 'Je ne suis pas sur a 100%'
+const buildReply = (item) => {
+  if (!item) return {
+    text: 'Je veux vous orienter correctement, mais je n’ai pas encore assez d’éléments pour répondre avec certitude. Précisez le sujet (signalement, suivi, sécurité, environnement, observatoire, compte ou campagne) et ce que vous cherchez à faire.',
+    links: [{ label: 'Contacter l’équipe', href: '/contact' }]
+  }
   return {
-    text: `${confidence} - ${intro}\n\n${steps.map((line, index) => `${index + 1}. ${line}`).join('\n')}`,
-    links: item?.links || [{ label: 'Contact', href: '/contact' }]
+    text: `Voici comment procéder pour « ${item.title} » :\\n\\n${item.answer.map((line, index) => `${index + 1}. ${line}`).join('\\n')}`,
+    links: item.links || []
   }
 }
 
@@ -245,8 +154,13 @@ export default function Chatbot() {
       .map((item) => ({ item, score: scoreItem(text, item) }))
       .sort((a, b) => b.score - a.score)
 
-    if (ranked[0]?.score >= 5) return buildReply(ranked[0].item, text)
-    return buildReply(null, text)
+    if (ranked[0]?.score >= 7) return buildReply(ranked[0].item)
+    const previousUserQuestion = [...messages].reverse().find((message) => message.from === 'user')?.text
+    if (/^(et apres|ensuite|comment ca|ca marche pas|cela ne marche pas|je ne comprends pas|precise|plus de details)$/.test(clean) && previousUserQuestion) {
+      const previous = KNOWLEDGE.map((item) => ({ item, score: scoreItem(previousUserQuestion, item) })).sort((a,b) => b.score-a.score)[0]
+      if (previous?.score >= 7) return { text: `Je reprends votre question sur « ${previous.item.title} ». ${previous.item.answer.join(' ')} Dites-moi à quelle étape vous êtes bloqué.`, links: previous.item.links || [] }
+    }
+    return buildReply(null)
   }
 
   const send = async (rawText) => {
