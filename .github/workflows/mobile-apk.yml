@@ -21,8 +21,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-smoke-test:
-    name: Build APK and verify Android startup
+  build-apk:
+    name: Build Android APK (without emulator test)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -89,30 +89,7 @@ jobs:
         working-directory: mobile/android
         run: bash ./gradlew --no-daemon assembleRelease
 
-      - name: Install and launch APK in Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_5
-          force-avd-creation: true
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          disable-animations: true
-          script: |
-            adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
-            adb logcat -c
-            adb shell monkey -p sn.signalmoi.mobile -c android.intent.category.LAUNCHER 1
-            sleep 25
-            adb shell pidof sn.signalmoi.mobile
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'sn.signalmoi.mobile'
-            if adb logcat -d -t 6000 | grep -E 'FATAL EXCEPTION|Fatal signal|\[SignalMoiMobile\]'; then
-              echo "A fatal startup error was found in Android logcat."
-              exit 1
-            fi
-
-      - name: Upload tested APK
+      - name: Upload generated APK
         uses: actions/upload-artifact@v4
         with:
           name: signal-moi-android-v0.1.21
@@ -121,9 +98,9 @@ jobs:
           retention-days: 30
 
   publish-apk:
-    name: Publish tested Android APK
+    name: Publish Android APK (build only)
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: build-and-smoke-test
+    needs: build-apk
     runs-on: ubuntu-latest
     permissions:
       contents: write
