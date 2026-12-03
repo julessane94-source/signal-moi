@@ -371,7 +371,7 @@ export default function Register() {
           </form>
         </motion.div>
 
-        <div className="mt-6 text-center"><p className="text-sm text-slate-600">Vous préférez utiliser Google ?</p><Link href="/login" className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:border-emerald-300 hover:bg-emerald-50">Créer un compte avec Google</Link></div>
+        <div className="mt-6 text-center"><p className="text-sm text-slate-600">Vous pouvez aussi utiliser votre compte Google existant.</p><Link href="/login#google-signin" className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:border-emerald-300 hover:bg-emerald-50">S’inscrire avec Google</Link></div>
 
         {/* Sign In Link */}
         <motion.div
