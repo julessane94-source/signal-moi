@@ -12,37 +12,46 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let mounted = true
+
     async function bootstrap() {
       try {
         const session = await getSession()
         if (!mounted) return
-        setToken(session.token)
-        setUser(session.user)
 
+        // Afficher immédiatement l'espace local : le démarrage ne doit pas
+        // dépendre du réveil du serveur ou de la qualité du réseau.
+        setToken(session.token || null)
+        setUser(session.user || null)
+        setLoading(false)
+
+        // Actualiser le profil en arrière-plan sans bloquer l'ouverture.
         if (session.token && session.user) {
           try {
             const fresh = await getMe()
             const nextUser = fresh.user || fresh
+            if (!mounted) return
             setUser(nextUser)
-            await saveSession(session.token, nextUser)
+            await saveSession(session.token, nextUser, session.provider)
           } catch (error) {
             const status = error?.response?.status
-            if (status === 401 || status === 403) {
+            if ((status === 401 || status === 403) && mounted) {
               await clearSession()
+              if (!mounted) return
               setToken(null)
               setUser(null)
             }
-            // Sans réseau, conserver la dernière session validée pour permettre
-            // les fonctions locales et l'envoi différé des signalements.
+            // En cas de réseau lent ou indisponible, garder la session locale.
           }
         }
       } catch (error) {
-        setToken(null)
-        setUser(null)
-      } finally {
-        if (mounted) setLoading(false)
+        if (mounted) {
+          setToken(null)
+          setUser(null)
+          setLoading(false)
+        }
       }
     }
+
     bootstrap()
     return () => {
       mounted = false
