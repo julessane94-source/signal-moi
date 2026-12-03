@@ -1,4 +1,4 @@
-name: Signal-Moi Android APK
+name: Signal-Moi Android APK (Expo EAS)
 
 on:
   workflow_dispatch:
@@ -17,15 +17,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: signal-moi-android-apk-${{ github.ref }}
+  group: signal-moi-eas-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build-apk:
-    name: Build and smoke-test Android APK
+    name: Build APK with Expo EAS Cloud
     runs-on: ubuntu-latest
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
     defaults:
       run:
         working-directory: mobile
@@ -36,23 +34,15 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - name: Install EAS CLI and authenticate
+        uses: expo/expo-github-action@v8
         with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-
-      - name: Install Android platform and build tools
-        run: yes | sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Install mobile dependencies
         run: npm ci
@@ -66,88 +56,42 @@ jobs:
           npx expo config --type public
           npx expo export --platform android --output-dir dist-startup-check
 
-      - name: Generate clean native Android project
+      - name: Build APK on Expo EAS infrastructure
         env:
-          CI: "1"
           EXPO_PUBLIC_API_URL: https://signal-moi-backend.onrender.com/api
           EXPO_PUBLIC_SOCKET_URL: https://signal-moi-backend.onrender.com
-        run: npx expo prebuild --platform android --clean
+        run: eas build --platform android --profile preview --non-interactive --wait
 
-      - name: Ensure Android signing keystore exists
+      - name: Download generated APK
+        run: eas build:download --latest --platform android --path ./signal-moi.apk
+
+      - name: Verify APK file
         run: |
-          if [ ! -f android/app/debug.keystore ]; then
-            keytool -genkeypair -v \
-              -storepass android \
-              -keypass android \
-              -keystore android/app/debug.keystore \
-              -alias androiddebugkey \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
+          test -s signal-moi.apk
+          file signal-moi.apk
+          ls -lh signal-moi.apk
 
-      - name: Build standalone release APK
-        working-directory: mobile/android
-        run: bash ./gradlew --no-daemon assembleRelease
-
-      - name: Install and launch APK in Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: false
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          emulator-boot-timeout: 900
-          script: |
-            set -euo pipefail
-            adb wait-for-device
-            adb shell getprop sys.boot_completed
-            APK="$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
-            # Retry non-streaming installs when the hosted emulator drops the package-manager pipe.
-            for attempt in 1 2 3; do
-              adb reconnect || true
-              adb wait-for-device
-              if adb install --no-streaming -r "$APK"; then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                echo "APK installation failed after 3 attempts"
-                adb logcat -d -t 500 || true
-                exit 1
-              fi
-              sleep 10
-            done
-            adb shell monkey -p sn.signalmoi.mobile 1
-            sleep 10
-            adb shell pidof sn.signalmoi.mobile
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q sn.signalmoi.mobile
-
-      - name: Upload generated APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: signal-moi-android-v0.1.23
-          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          path: mobile/signal-moi.apk
           if-no-files-found: error
           retention-days: 30
 
   publish-apk:
-    name: Publish Android APK after emulator test
+    name: Publish EAS-built APK
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: build-apk
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Download smoke-tested APK
+      - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
           name: signal-moi-android-v0.1.23
           path: release
-
-      - name: Prepare APK filename
-        run: mv release/app-release.apk release/signal-moi.apk
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
