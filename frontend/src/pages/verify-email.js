@@ -25,7 +25,21 @@ export default function VerifyEmail() {
     axios.get(`${API_BASE}/api/auth/verify-email`, { params: { token } })
       .then(({ data }) => active && setState({ loading: false, success: true, message: data.message || 'Votre adresse e-mail est vérifiée.' }))
       .catch((error) => active && setState({ loading: false, success: false, message: error.response?.data?.message || 'Ce lien est invalide ou a expiré.' }))
-    return () => { active = false }
+    const resendLink = async () => {
+    const email = typeof router.query.email === 'string' ? router.query.email : ''
+    if (!email) return
+    setResending(true)
+    try {
+      const { data } = await axios.post(`${API_BASE}/api/auth/resend-verification`, { email })
+      toast.success(data.message || 'Demande prise en compte.')
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Impossible de renvoyer le lien.')
+    } finally {
+      setResending(false)
+    }
+  }
+
+  return () => { active = false }
   }, [router.isReady, router.query.token])
 
   return (
