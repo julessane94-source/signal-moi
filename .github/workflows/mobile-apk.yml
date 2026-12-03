@@ -100,12 +100,12 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           emulator-boot-timeout: 600
-          script: adb wait-for-device && adb install -r $GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk && adb shell monkey -p sn.signalmoi.mobile 1 && sleep 5 && adb shell pidof sn.signalmoi.mobile
+          script: adb wait-for-device && adb install -r $GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk && adb shell monkey -p sn.signalmoi.mobile 1 && sleep 5 && adb shell pidof sn.signalmoi.mobile && adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q sn.signalmoi.mobile
 
       - name: Upload generated APK
         uses: actions/upload-artifact@v4
         with:
-          name: signal-moi-android-v0.1.22
+          name: signal-moi-android-v0.1.23
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
@@ -121,7 +121,7 @@ jobs:
       - name: Download smoke-tested APK
         uses: actions/download-artifact@v4
         with:
-          name: signal-moi-android-v0.1.22
+          name: signal-moi-android-v0.1.23
           path: release
 
       - name: Prepare APK filename
@@ -130,7 +130,7 @@ jobs:
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v0.1.22
-          name: Signal-Moi Android v0.1.22
+          tag_name: android-v0.1.23
+          name: Signal-Moi Android v0.1.23
           make_latest: true
           files: release/signal-moi.apk
