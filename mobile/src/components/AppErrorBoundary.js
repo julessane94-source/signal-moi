@@ -22,7 +22,7 @@ export default class AppErrorBoundary extends React.Component {
         <View style={styles.container}>
           <Text style={styles.title}>Signal Moi n a pas pu demarrer</Text>
           <Text style={styles.text}>{String(this.state.error?.message || this.state.error)}</Text>
-          <Text style={styles.hint}>Reinstallez l APK apres `npm install` et `eas build -p android --profile preview`.</Text>
+          <Text style={styles.hint}>Fermez puis relancez l application. Si le problème persiste, transmettez cette erreur à l équipe Signal Moi.</Text>
         </View>
       )
     }
