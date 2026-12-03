@@ -756,6 +756,7 @@ router.post('/forgot-password', async (req, res) => {
         created_at TIMESTAMP DEFAULT NOW()
       );
       CREATE INDEX IF NOT EXISTS idx_reset_email ON signal_moi.password_reset_tokens(email);
+      ALTER TABLE signal_moi.password_reset_tokens ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0;
     `);
 
     // Supprimer les anciens codes pour cet email
@@ -819,9 +820,19 @@ router.post('/verify-reset-code', async (req, res) => {
     );
 
     const resetToken = result.rows[0];
-    const validCode = resetToken && (resetToken.code_hash
+    if (!resetToken) {
+      return res.status(401).json({ success: false, message: 'Code invalide ou expiré' });
+    }
+    const attempt = await db.query(
+      'UPDATE signal_moi.password_reset_tokens SET attempts = attempts + 1 WHERE id = $1 AND used = false AND expires_at > NOW() AND attempts < 5 RETURNING id',
+      [resetToken.id]
+    );
+    if (attempt.rows.length === 0) {
+      return res.status(429).json({ success: false, message: 'Trop de tentatives. Demandez un nouveau code.' });
+    }
+    const validCode = resetToken.code_hash
       ? await bcrypt.compare(String(code), resetToken.code_hash)
-      : resetToken.code === String(code));
+      : resetToken.code === String(code);
     if (!validCode) {
       return res.status(401).json({ success: false, message: 'Code invalide ou expiré' });
     }
@@ -853,15 +864,25 @@ router.post('/reset-password', async (req, res) => {
     );
 
     const resetToken = tokenResult.rows[0];
-    const validCode = resetToken && (resetToken.code_hash
+    if (!resetToken) {
+      return res.status(401).json({ success: false, message: 'Code invalide ou expiré' });
+    }
+    const attempt = await db.query(
+      'UPDATE signal_moi.password_reset_tokens SET attempts = attempts + 1 WHERE id = $1 AND used = false AND expires_at > NOW() AND attempts < 5 RETURNING id',
+      [resetToken.id]
+    );
+    if (attempt.rows.length === 0) {
+      return res.status(429).json({ success: false, message: 'Trop de tentatives. Demandez un nouveau code.' });
+    }
+    const validCode = resetToken.code_hash
       ? await bcrypt.compare(String(code), resetToken.code_hash)
-      : resetToken.code === String(code));
+      : resetToken.code === String(code);
     if (!validCode) {
       return res.status(401).json({ success: false, message: 'Code invalide ou expiré' });
     }
 
     const claimedToken = await db.query(
-      'UPDATE signal_moi.password_reset_tokens SET used = true WHERE id = $1 AND used = false RETURNING user_id',
+      'UPDATE signal_moi.password_reset_tokens SET used = true WHERE id = $1 AND used = false AND attempts <= 5 RETURNING user_id',
       [resetToken.id]
     );
     if (claimedToken.rows.length === 0) {
