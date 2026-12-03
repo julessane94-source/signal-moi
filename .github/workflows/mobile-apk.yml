@@ -106,10 +106,9 @@ jobs:
           disable-animations: true
           script: |
             set -eu
-            APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
             adb start-server
             adb wait-for-device
-            adb install -r "${APK}"
+            adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
             adb shell pm path sn.signalmoi.mobile
             adb logcat -c
             adb shell am force-stop sn.signalmoi.mobile
