@@ -249,13 +249,14 @@ export default function Home() {
                 <div className="hero-slideshow overflow-hidden rounded-[2rem] border border-white/15 bg-white/10 p-2 shadow-2xl backdrop-blur transition duration-500 hover:shadow-emerald-400/20">
                   {slideshowImages.length > 0 ? (
                     <div className="relative">
-                      <div className="relative h-[340px] w-full overflow-hidden rounded-[1.45rem] bg-slate-950 sm:h-[440px]">
+                      <div className="relative h-[300px] w-full overflow-hidden rounded-[1.45rem] bg-slate-950 sm:h-[400px] lg:h-[460px]">
                         <Image
+                          key={`${slideIndex}-${slideshowImages[slideIndex]}`}
                           src={getImageUrl(slideshowImages[slideIndex], { preferApi: true })}
-                          alt={`Aperçu Signal-Moi ${slideIndex + 1}`}
+                          alt={`Photo ${slideIndex + 1} du diaporama Signal-Moi`}
                           fill
                           sizes="(max-width: 768px) 100vw, 620px"
-                          className="object-contain"
+                          className="slideshow-image object-contain"
                           priority={slideIndex === 0}
                         />
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent" />
@@ -291,7 +292,7 @@ export default function Home() {
                   )}
                 </div>
                 {slideshowImages.length > 0 && (
-                  <div className="slideshow-thumbnails mt-4 flex justify-center gap-2">
+                  <div className="slideshow-thumbnails mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Choisir une image du diaporama">
                     {slideshowImages.map((_, i) => (
                       <button
                         key={i}
