@@ -1415,3 +1415,28 @@ select {
 .home-page .page-hero-animated {
   background-color: #064e3b !important;
 }
+
+
+/* Diaporama Signal-Moi : transition douce, zoom lent et commandes accessibles. */
+.hero-slideshow {
+  isolation: isolate;
+  box-shadow: 0 28px 70px rgba(2, 20, 16, .28);
+}
+.slideshow-image {
+  animation: slideshow-image-arrive 900ms cubic-bezier(.2,.75,.25,1) both;
+  will-change: transform, opacity;
+}
+@keyframes slideshow-image-arrive {
+  from { opacity: .35; transform: scale(1.055); }
+  to { opacity: 1; transform: scale(1); }
+}
+.slideshow-arrow:focus-visible,
+.slideshow-thumbnails button:focus-visible {
+  outline: 3px solid #6ee7b7;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slideshow-image { animation: none; }
+  .slideshow-arrow { transition: none; }
+  .slideshow-progress { animation: none; }
+}
