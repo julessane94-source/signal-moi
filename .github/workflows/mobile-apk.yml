@@ -110,7 +110,7 @@ jobs:
       - name: Upload tested APK
         uses: actions/upload-artifact@v4
         with:
-          name: signal-moi-android-v0.1.20
+          name: signal-moi-android-v0.1.21
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
@@ -126,7 +126,7 @@ jobs:
       - name: Download tested APK
         uses: actions/download-artifact@v4
         with:
-          name: signal-moi-android-v0.1.20
+          name: signal-moi-android-v0.1.21
           path: release
 
       - name: Prepare APK filename
@@ -135,7 +135,7 @@ jobs:
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v0.1.20
-          name: Signal-Moi Android v0.1.20
+          tag_name: android-v0.1.21
+          name: Signal-Moi Android v0.1.21
           make_latest: true
           files: release/signal-moi.apk
