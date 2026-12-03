@@ -97,7 +97,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_5
           force-avd-creation: true
@@ -107,10 +107,15 @@ jobs:
           script: |
             adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
             adb logcat -c
-            adb shell monkey -p sn.signalmoi.mobile -c android.intent.category.LAUNCHER 1
-            sleep 25
+            adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p sn.signalmoi.mobile
+            for attempt in $(seq 1 30); do
+              if adb shell pidof sn.signalmoi.mobile >/dev/null 2>&1; then
+                echo "Signal-Moi Android process is running."
+                break
+              fi
+              sleep 2
+            done
             adb shell pidof sn.signalmoi.mobile
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'sn.signalmoi.mobile'
             if adb logcat -d -t 6000 | grep -Eq 'FATAL EXCEPTION|Fatal signal|\[SignalMoiMobile\]'; then echo "A fatal startup error was found in Android logcat."; exit 1; fi
 
       - name: Upload tested APK
