@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - master
       - nouvelle-application-mobile
     paths:
       - "application-mobile/**"
       - ".github/workflows/mobile-application-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-and-test:
@@ -43,6 +44,16 @@ jobs:
       - name: Install application dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Align native packages with the installed Expo SDK
+        run: |
+          npx expo install --fix
+          npx expo install --check
+
+      - name: Inspect Expo native module resolution
+        run: |
+          npx expo-modules-autolinking search
+          npx expo-modules-autolinking resolve --platform android
+
       - name: Generate native Android project
         env:
           CI: "1"
@@ -52,7 +63,17 @@ jobs:
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew --no-daemon --stacktrace :app:assembleRelease
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace --info :app:assembleRelease 2>&1 | tee ../gradle-build.log
+
+      - name: Upload Gradle diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: signal-moi-gradle-diagnostics
+          path: application-mobile/gradle-build.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Prepare APK
         run: |
@@ -72,6 +93,8 @@ jobs:
 
       - name: Install and launch on Android emulator
         uses: ReactiveCircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         timeout-minutes: 25
         with:
           api-level: 34
@@ -84,3 +107,13 @@ jobs:
           heap-size: 512
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none
           script: bash "$GITHUB_WORKSPACE/application-mobile/scripts/smoke-test-android.sh"
+
+      - name: Publish tested APK as GitHub Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create android-v1.0.0 output/signal-moi-citoyen.apk \\
+            --title "Signal-Moi Android v1.0.0" \\
+            --notes "Première version publique de la nouvelle application mobile Signal-Moi. APK construit et testé par le workflow Android." \\
+            --latest

@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "Signal-Moi",
+    "slug": "signal-moi-citoyen",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "signalmoi",
+    "splash": {
+      "backgroundColor": "#F4F8F5"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "sn.signalmoi.citoyen"
+    },
+    "android": {
+      "package": "sn.signalmoi.citoyen",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#dc2626"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Signal-Moi utilise vos photos pour documenter vos signalements.",
+          "cameraPermission": "Signal-Moi utilise la caméra pour documenter une situation.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Votre position est utilisée uniquement si vous choisissez de localiser un signalement."
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#087B55",
+          "defaultChannel": "signal-moi-alerts"
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "https://signal-moi-backend.onrender.com/api"
+    },
+    "icon": "./assets/icon.png"
+  }
+}

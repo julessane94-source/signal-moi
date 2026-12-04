@@ -1,0 +1,28 @@
+{
+  "name": "signal-moi-citoyen-app",
+  "version": "1.0.0",
+  "private": true,
+  "main": "node_modules/expo/AppEntry.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "15.0.3",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "^55.0.0",
+    "expo-image-picker": "~55.0.22",
+    "expo-location": "~55.1.12",
+    "expo-secure-store": "~55.0.16",
+    "expo-status-bar": "~55.0.6",
+    "react": "19.2.0",
+    "react-native": "0.83.10",
+    "react-native-safe-area-context": "~5.6.0",
+    "expo-font": "~55.0.8",
+    "expo-auth-session": "~55.0.17",
+    "expo-web-browser": "~55.0.17",
+    "expo-crypto": "~55.0.16",
+    "expo-notifications": "~55.0.24"
+  }
+}
