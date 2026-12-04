@@ -1,15 +1,22 @@
 name: Publish existing Android APK
 
 on:
+  push:
+    paths:
+      - ".github/workflows/publish-existing-android-apk.yml"
+    branches:
+      - master
   workflow_dispatch:
     inputs:
       artifact_run_id:
         description: "Existing successful Android build run ID"
         required: true
+        default: "47377043792"
         type: string
       release_tag:
         description: "Existing GitHub Release tag"
         required: true
+        default: "android-v1.0.0"
         type: string
 
 permissions:
@@ -19,6 +26,9 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      ARTIFACT_RUN_ID: ${{ github.event.inputs.artifact_run_id || '47377043792' }}
+      RELEASE_TAG: ${{ github.event.inputs.release_tag || 'android-v1.0.0' }}
     steps:
       - name: Download existing APK artifact (no rebuild)
         uses: actions/download-artifact@v4
@@ -26,7 +36,7 @@ jobs:
           name: signal-moi-citoyen-android
           path: output
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.artifact_run_id }}
+          run-id: ${{ env.ARTIFACT_RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify APK file
@@ -40,4 +50,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ inputs.release_tag }}" output/signal-moi-citoyen.apk --clobber
+          gh release upload "$RELEASE_TAG" output/signal-moi-citoyen.apk --clobber
