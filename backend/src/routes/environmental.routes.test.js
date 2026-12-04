@@ -43,6 +43,33 @@ describe('Signal-Moi Vert routes module', () => {
     expect(routes.STATUSES.has('nouveau')).toBe(true);
   });
 
+  test('notifies active admins and scoped Vert accounts when a new alert is created', async () => {
+    const db = require('../config/database');
+    db.query.mockReset();
+    db.query
+      .mockResolvedValueOnce({ rows: [{ id: 'alert-1', title: 'Décharge sauvage', commune: 'Bona', created: true }] })
+      .mockResolvedValueOnce({ rows: [] });
+    const { router } = require('./environmental.routes');
+    const layer = router.stack.find((item) => item.route?.path === '/reports' && item.route.methods.post);
+    const handler = layer.route.stack[1].handle;
+    const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+
+    await handler({ user: { id: 'citizen-1', role: 'citoyen' }, body: {
+      title: 'Décharge sauvage', description: 'Déchets près du cours d’eau.',
+      category: 'dechets', commune: 'Bona',
+      clientRequestId: '8a6c5a91-2e64-4db7-8c35-3f4c9b0f6a12'
+    } }, res);
+
+    expect(db.query).toHaveBeenCalledTimes(2);
+    expect(db.query.mock.calls[1][0]).toContain('INSERT INTO signal_moi.notifications');
+    expect(db.query.mock.calls[1][0]).toContain("'admin','administrateur','environnement','environnementaliste','coordinateur_vert','relais_vert'");
+    expect(db.query.mock.calls[1][1]).toEqual([
+      'Nouvelle alerte « Décharge sauvage » enregistrée à Bona.', 'alert-1', 'Bona'
+    ]);
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true, created: true }));
+  });
+
   test('lists reports without missing validation helpers', async () => {
     const db = require('../config/database');
     const { router } = require('./environmental.routes');
