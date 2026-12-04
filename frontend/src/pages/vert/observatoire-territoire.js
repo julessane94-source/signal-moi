@@ -66,9 +66,18 @@ export default function VertTerritoryObservatory() {
         requests.push(fetch(`${API_BASE}/api/environmental/biodiversity${q}`, { headers }))
         requests.push(fetch(`${API_BASE}/api/environmental/habitats${q}`, { headers }))
       }
-      const values = await Promise.all(requests.map(async (r) => ({ ok: r.ok, data: await r.json() })))
-      const failed = values.find((v) => !v.ok)
-      if (failed) throw new Error(failed.data.error || 'Chargement des données impossible.')
+      const responses = await Promise.all(requests)
+      const values = await Promise.all(responses.map(async (response) => {
+        let data = {}
+        try {
+          data = await response.json()
+        } catch {
+          data = { error: `Réponse serveur illisible (HTTP ${response.status}).` }
+        }
+        return { ok: response.ok, status: response.status, data }
+      }))
+      const failed = values.find((value) => !value.ok)
+      if (failed) throw new Error(failed.data.error || `Chargement des données impossible (HTTP ${failed.status}).`)
       setAlerts(values[0].data.alerts || [])
       setObservations(values[1].data.observations || [])
       setReport(isRelay ? null : values[2].data)
