@@ -24,7 +24,8 @@
         "ACCESS_FINE_LOCATION",
         "CAMERA",
         "READ_MEDIA_IMAGES",
-        "READ_MEDIA_VIDEO"
+        "READ_MEDIA_VIDEO",
+        "POST_NOTIFICATIONS"
       ]
     },
     "plugins": [
@@ -42,7 +43,15 @@
           "locationWhenInUsePermission": "Votre position est utilisée uniquement si vous choisissez de localiser un signalement."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#087B55",
+          "defaultChannel": "signal-moi-alerts"
+        }
+      ]
     ],
     "extra": {
       "apiUrl": "https://signal-moi-backend.onrender.com/api"

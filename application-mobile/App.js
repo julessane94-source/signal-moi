@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable,
+  ActivityIndicator, Alert, Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable,
   RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TextInput, View
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -10,36 +10,41 @@ import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
-import { api, getToken, saveToken, clearToken } from './src/api';
-
-WebBrowser.maybeCompleteAuthSession();
-const GOOGLE_WEB_CLIENT_ID = '912214570168-31s5lpn11tak5kfp3arplc0sbrq0vh1v.apps.googleusercontent.com';
-const GOOGLE_ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '';
+import * as Notifications from 'expo-notifications';
+import { api, API_URL, getToken, saveToken, clearToken } from './src/api';
 import { C, shadow } from './src/theme';
 
+WebBrowser.maybeCompleteAuthSession();
+Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: true }) });
+const GOOGLE_WEB_CLIENT_ID = '912214570168-31s5lpn11tak5kfp3arplc0sbrq0vh1v.apps.googleusercontent.com';
+const GOOGLE_ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '';
 const TABS = [
   { id: 'home', label: 'Accueil', icon: 'home-outline' },
   { id: 'report', label: 'Signaler', icon: 'add-circle-outline' },
   { id: 'tracking', label: 'Suivi', icon: 'time-outline' },
   { id: 'vert', label: 'Vert', icon: 'leaf-outline' },
+  { id: 'superman', label: 'SUPERMAN', icon: 'chatbubbles-outline' },
   { id: 'profile', label: 'Compte', icon: 'person-outline' }
 ];
 const ADMIN_TABS = [
   { id: 'admin-home', label: 'Tableau', icon: 'grid-outline' },
   { id: 'admin-reports', label: 'Signalements', icon: 'alert-circle-outline' },
   { id: 'admin-users', label: 'Utilisateurs', icon: 'people-outline' },
+  { id: 'superman', label: 'SUPERMAN', icon: 'chatbubbles-outline' },
   { id: 'profile', label: 'Compte', icon: 'person-outline' }
 ];
 const POLICE_TABS = [
   { id: 'police-home', label: 'Tableau', icon: 'shield-checkmark-outline' },
   { id: 'police-alerts', label: 'Alertes', icon: 'alert-circle-outline' },
   { id: 'police-stats', label: 'Statistiques', icon: 'stats-chart-outline' },
+  { id: 'superman', label: 'SUPERMAN', icon: 'chatbubbles-outline' },
   { id: 'profile', label: 'Compte', icon: 'person-outline' }
 ];
 const COLLAB_TABS = [
   { id: 'collab-home', label: 'Tableau', icon: 'grid-outline' },
   { id: 'collab-cases', label: 'Dossiers', icon: 'folder-open-outline' },
   { id: 'collab-campaigns', label: 'Campagnes', icon: 'calendar-outline' },
+  { id: 'superman', label: 'SUPERMAN', icon: 'chatbubbles-outline' },
   { id: 'profile', label: 'Compte', icon: 'person-outline' }
 ];
 const normalizeRole = role => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
@@ -136,6 +141,14 @@ function AppContent() {
   const [authDistrict, setAuthDistrict] = useState('');
   const [resetCode, setResetCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [homePage, setHomePage] = useState({});
+  const [homeSlides, setHomeSlides] = useState([]);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [weather, setWeather] = useState(null);
+  const [weatherBusy, setWeatherBusy] = useState(false);
+  const [weatherAlertsEnabled, setWeatherAlertsEnabled] = useState(false);
+  const [supermanInput, setSupermanInput] = useState('');
+  const [supermanMessages, setSupermanMessages] = useState([{ from: 'bot', text: 'Bonjour ! Je suis SUPERMAN, votre assistant Signal-Moi. Je peux vous aider à signaler un problème, suivre un dossier, participer à une campagne ou comprendre les services de la plateforme.' }]);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [googleRequest, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
     webClientId: GOOGLE_WEB_CLIENT_ID,
@@ -162,6 +175,27 @@ function AppContent() {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    api('/pages/home').then(page => {
+      setHomePage(page || {});
+      const images = Array.isArray(page?.images) ? page.images : Array.isArray(page?.home_page?.images) ? page.home_page.images : [];
+      const base = API_URL.replace(/\\/api\\/?$/, '');
+      setHomeSlides(images.filter(Boolean).map((item, index) => {
+        const raw = typeof item === 'string' ? item : item.url || item.src || item.image;
+        if (!raw) return null;
+        return { uri: /^https?:\\/\\//i.test(raw) || raw.startsWith('data:') ? raw : `${base}${raw.startsWith('/') ? '' : '/'}${raw}`, title: item.title || page?.heroText || 'La voix des communautés', text: item.description || page?.content || 'Signaler, agir et suivre les réponses au sein de votre communauté.', key: String(index) };
+      }).filter(Boolean));
+    }).catch(() => {});
+    Notifications.getPermissionsAsync().then(p => setWeatherAlertsEnabled(!!p.granted && false)).catch(() => {});
+    if (Platform.OS === 'android') Notifications.setNotificationChannelAsync('signal-moi-alerts', { name: 'Alertes Signal-Moi', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 250, 250], lightColor: '#087B55' }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (homeSlides.length < 2) return undefined;
+    const timer = setInterval(() => setSlideIndex(index => (index + 1) % homeSlides.length), 5500);
+    return () => clearInterval(timer);
+  }, [homeSlides.length]);
 
   useEffect(() => {
     if (token && user) loadData();
@@ -300,7 +334,7 @@ function AppContent() {
       setToken(result.token);
       setUser(result.user);
       setScreen('main');
-      setTab(isAdminRole(result.user?.role) ? 'admin-home' : 'home');
+      setTab(homeTabForRole(result.user?.role));
       setPassword('');
     } catch (e) { Alert.alert('Connexion impossible', e.message); }
     finally { setBusy(false); }
@@ -375,6 +409,113 @@ function AppContent() {
     setPoliceDashboard(null); setPoliceAlerts([]); setPoliceStats(null);
     setCollabDashboard(null); setCollabReports([]); setCollabFollowed([]);
     setScreen('main'); setTab('home');
+  }
+
+  async function enableWeatherAlerts() {
+    setWeatherBusy(true);
+    try {
+      const permission = await Notifications.requestPermissionsAsync();
+      if (!permission.granted && permission.status !== 'granted') {
+        Alert.alert('Notifications désactivées', 'Autorisez les notifications dans les paramètres du téléphone pour recevoir les alertes météo.');
+        return;
+      }
+      const locationPermission = await Location.requestForegroundPermissionsAsync();
+      if (locationPermission.status !== 'granted') {
+        Alert.alert('Localisation nécessaire', 'Les alertes météo locales nécessitent votre autorisation GPS. Votre position n’est utilisée que pour obtenir les prévisions.');
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      setCoords(point);
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${point.latitude}&longitude=${point.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=precipitation_probability,precipitation,weather_code,wind_speed_10m&forecast_days=1&timezone=auto`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Le service météo est momentanément indisponible.');
+      const data = await response.json();
+      setWeather(data);
+      const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+      await Promise.all(scheduled.filter(item => item.content?.data?.kind === 'signal-moi-weather').map(item => Notifications.cancelScheduledNotificationAsync(item.identifier)));
+      const times = data.hourly?.time || [];
+      const probabilities = data.hourly?.precipitation_probability || [];
+      const rain = data.hourly?.precipitation || [];
+      const codes = data.hourly?.weather_code || [];
+      const winds = data.hourly?.wind_speed_10m || [];
+      const now = Date.now();
+      const alerts = [];
+      for (let i = 0; i < times.length; i++) {
+        const at = new Date(times[i]).getTime();
+        if (!Number.isFinite(at) || at <= now + 10 * 60 * 1000 || at > now + 18 * 60 * 60 * 1000) continue;
+        const code = Number(codes[i] || 0), probability = Number(probabilities[i] || 0), amount = Number(rain[i] || 0), wind = Number(winds[i] || 0);
+        let alert = null;
+        if ([95, 96, 99].includes(code)) alert = { title: 'Orages annoncés', body: 'Des orages sont prévus dans votre secteur. Évitez les zones exposées et mettez-vous à l’abri.' };
+        else if ([65, 67, 82].includes(code) || (probability >= 80 && amount >= 5)) alert = { title: 'Fortes pluies annoncées', body: 'Des précipitations importantes sont prévues. Soyez prudents près des cours d’eau et des zones inondables.' };
+        else if (wind >= 55) alert = { title: 'Vents forts annoncés', body: 'Des vents soutenus sont prévus. Éloignez-vous des arbres et objets pouvant tomber.' };
+        if (alert && !alerts.some(item => item.title === alert.title)) alerts.push({ ...alert, date: new Date(at) });
+        if (alerts.length >= 3) break;
+      }
+      for (const alert of alerts) {
+        await Notifications.scheduleNotificationAsync({
+          content: { title: alert.title, body: alert.body, sound: true, data: { kind: 'signal-moi-weather' } },
+          trigger: alert.date
+        });
+      }
+      setWeatherAlertsEnabled(true);
+      Alert.alert('Alertes météo activées', alerts.length ? `${alerts.length} alerte(s) météo prévisionnelle(s) programmée(s) pour les prochaines heures.` : 'Aucun phénomène météo important détecté dans les prochaines heures. Les prévisions sont maintenant consultables ici.');
+    } catch (e) {
+      Alert.alert('Météo indisponible', e.message || 'Impossible de récupérer les prévisions.');
+    } finally {
+      setWeatherBusy(false);
+    }
+  }
+
+  async function refreshWeather() {
+    setWeatherBusy(true);
+    try {
+      let point = coords;
+      if (!point) {
+        const permission = await Location.requestForegroundPermissionsAsync();
+        if (permission.status !== 'granted') throw new Error('Autorisez la localisation pour consulter la météo locale.');
+        const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        point = { latitude: current.coords.latitude, longitude: current.coords.longitude };
+        setCoords(point);
+      }
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${point.latitude}&longitude=${point.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&timezone=auto`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Le service météo est momentanément indisponible.');
+      setWeather(await response.json());
+    } catch (e) { Alert.alert('Météo indisponible', e.message); }
+    finally { setWeatherBusy(false); }
+  }
+
+  function sendSupermanMessage(value = supermanInput) {
+    const question = String(value || '').trim();
+    if (!question) return;
+    const clean = question.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9\\s]/g, ' ').replace(/\\s+/g, ' ').trim();
+    const topics = [
+      { words: ['signalement','signaler','incident','gps','localisation','photo','video'], reply: 'Pour faire un signalement : ouvrez « Signaler », choisissez le type de problème, décrivez les faits, ajoutez le lieu ou le GPS si vous le souhaitez, puis transmettez. Vous pourrez suivre son évolution dans « Suivi ».' },
+      { words: ['campagne','participer','inscrire'], reply: 'Ouvrez la rubrique « Campagnes », choisissez une initiative et appuyez sur « Participer ». Vous pourrez retrouver les informations de la campagne dans la liste.' },
+      { words: ['meteo','pluie','orage','chaleur','alerte'], reply: 'La rubrique météo permet de consulter les prévisions locales et d’activer des notifications en cas de fortes pluies, d’orages ou de vents forts. La localisation GPS doit être autorisée.' },
+      { words: ['police','urgence','live','securite','violence','accident'], reply: 'Les services de police et de gendarmerie disposent d’un espace sécurisé pour consulter les alertes qui leur sont accessibles, prendre un dossier en charge et actualiser son état.' },
+      { words: ['collaborateur','association','ong','plaidoyer','statistique'], reply: 'Les partenaires peuvent consulter les dossiers correspondant à leurs domaines, suivre les signalements, gérer leurs campagnes et consulter les statistiques selon leurs autorisations.' },
+      { words: ['admin','administrateur','utilisateur','compte'], reply: 'L’espace administrateur permet de superviser les signalements, les comptes utilisateurs, les campagnes et les statistiques. Les actions disponibles dépendent des droits du compte.' },
+      { words: ['notification','alerte'], reply: 'Consultez la cloche en haut de l’écran pour lire les notifications Signal-Moi. Vous pouvez autoriser les notifications dans les préférences du compte.' }
+    ];
+    const match = topics.find(topic => topic.words.some(word => clean.includes(word)));
+    const reply = /^(bonjour|salut|bonsoir|salam)/.test(clean)
+      ? 'Bonjour ! Je suis SUPERMAN, votre assistant Signal-Moi. Posez-moi une question sur les signalements, la météo, les campagnes, les notifications ou votre espace utilisateur.'
+      : match?.reply || 'Je n’ai pas encore la réponse précise à cette question. Essayez avec les mots « signalement », « campagne », « météo », « police », « collaborateur », « administrateur » ou « notifications ».';
+    setSupermanMessages(current => [...current, { from: 'user', text: question }, { from: 'bot', text: reply }]);
+    setSupermanInput('');
+  }
+
+  function renderSuperman() {
+    return <View style={{ flex: 1, paddingHorizontal: 16, paddingBottom: 10 }}>
+      <View style={styles.supermanHero}><View style={styles.supermanAvatar}><Ionicons name="chatbubbles" size={27} color={C.white} /></View><View style={{ flex: 1 }}><Text style={styles.supermanTitle}>SUPERMAN</Text><Text style={styles.supermanSub}>Votre assistant Signal-Moi</Text></View><View style={styles.onlineDot} /></View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 12 }}>
+        {supermanMessages.map((item, index) => <View key={index} style={[styles.chatBubble, item.from === 'user' ? styles.chatUser : styles.chatBot]}><Text style={[styles.chatText, item.from === 'user' && { color: C.white }]}>{item.text}</Text></View>)}
+      </ScrollView>
+      <View style={styles.chatQuickRow}>{['Signaler un problème', 'Alertes météo', 'Participer à une campagne'].map(item => <Pressable key={item} onPress={() => sendSupermanMessage(item)} style={styles.chatQuick}><Text style={styles.chatQuickText}>{item}</Text></Pressable>)}</View>
+      <View style={styles.chatInputRow}><TextInput value={supermanInput} onChangeText={setSupermanInput} placeholder="Posez votre question..." style={styles.chatInput} multiline /><Pressable onPress={() => sendSupermanMessage()} style={styles.chatSend}><Ionicons name="send" size={19} color={C.white} /></Pressable></View>
+    </View>;
   }
 
   async function locate() {
@@ -484,7 +625,12 @@ function AppContent() {
 
   function renderHome() {
     const first = user?.prenom || dashboard?.user?.prenom || 'citoyen';
+    const slide = homeSlides[slideIndex] || null;
+    const weatherCurrent = weather?.current;
     return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <ImageBackground source={slide?.uri ? { uri: slide.uri } : require('./assets/home-hero.png')} style={styles.homeCarousel} imageStyle={styles.homeCarouselImage}>
+        <View style={styles.homeCarouselOverlay}><Text style={styles.eyebrow}>SIGNAL-MOI · SÉDHIOU</Text><Text style={styles.homeCarouselTitle}>{slide?.title || homePage?.heroText || 'La voix des communautés, au service de l’action locale.'}</Text><Text style={styles.homeCarouselText}>{slide?.text || homePage?.content || 'Signalez, participez, suivez les actions et contribuez à améliorer votre cadre de vie.'}</Text><View style={styles.carouselDots}>{(homeSlides.length ? homeSlides : [{key:'a'},{key:'b'},{key:'c'}]).slice(0,5).map((item,index)=><Pressable key={item.key || index} onPress={()=>setSlideIndex(index % Math.max(homeSlides.length,1))} style={[styles.carouselDot,(index===slideIndex)&&styles.carouselDotActive]} />)}</View></View>
+      </ImageBackground>
       <View style={styles.hero}>
         <View style={styles.heroTop}><View><Text style={styles.eyebrow}>SIGNAL-MOI · SÉDHIOU</Text><Text style={styles.heroGreeting}>{greeting}, {first}</Text><Text style={styles.heroSub}>Votre voix peut améliorer votre quartier.</Text></View>
           <View style={styles.heroMark}><Ionicons name="megaphone" size={24} color={C.greenDark} /></View></View>
@@ -498,12 +644,14 @@ function AppContent() {
         <View style={styles.statCard}><Text style={styles.statValue}>{environmentReports.length}</Text><Text style={styles.statLabel}>Alertes Vert</Text></View>
         <View style={styles.statCard}><Text style={styles.statValue}>{notifications.filter(n => !n.est_lu).length}</Text><Text style={styles.statLabel}>Notifications</Text></View>
       </View>
+      <View style={styles.weatherCard}><View style={styles.weatherHead}><View style={styles.weatherIcon}><Ionicons name="partly-sunny" size={23} color={C.orange} /></View><View style={{ flex: 1 }}><Text style={styles.weatherTitle}>Météo de votre secteur</Text><Text style={styles.weatherSub}>{weatherCurrent ? `${Math.round(weatherCurrent.temperature_2m)}°C · Vent ${Math.round(weatherCurrent.wind_speed_10m)} km/h · Humidité ${weatherCurrent.relative_humidity_2m}%` : 'Prévisions et vigilance locale'}</Text></View></View><Text style={styles.weatherHint}>Recevez une alerte en cas de fortes pluies, d’orages ou de vents dangereux.</Text><View style={styles.weatherActions}><Button title={weatherAlertsEnabled ? 'Actualiser la météo' : 'Activer les alertes météo'} icon="notifications-outline" onPress={weatherAlertsEnabled ? refreshWeather : enableWeatherAlerts} loading={weatherBusy} /><Pressable onPress={refreshWeather} style={styles.weatherRefresh}><Ionicons name="refresh" size={19} color={C.green} /></Pressable></View></View>
       <SectionTitle title="Accès rapides" />
       <View style={styles.quickGrid}>
         <Quick icon="time-outline" title="Mes suivis" subtitle="État des dossiers" onPress={() => setTab('tracking')} />
         <Quick icon="leaf-outline" title="Signal-Moi Vert" subtitle="Protéger le territoire" onPress={() => setTab('vert')} />
         <Quick icon="calendar-outline" title="Campagnes" subtitle="Agir ensemble" onPress={() => setScreen('campaigns')} />
         <Quick icon="notifications-outline" title="Notifications" subtitle="Vos actualités" onPress={openNotifications} />
+        <Quick icon="chatbubbles-outline" title="SUPERMAN" subtitle="Votre assistant" onPress={() => setTab('superman')} />
       </View>
       <SectionTitle title="Mes dernières actions" action="Tout voir" onAction={() => setTab('tracking')} />
       {[...reports.slice(0, 2), ...environmentReports.slice(0, 2)].slice(0, 3).map((item, i) => <ReportCard key={item.id || i} item={item} environmental={!!item.category} />)}
@@ -729,7 +877,10 @@ function AppContent() {
     return <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.pageTitle}>Mon compte</Text>
       {current ? <View style={styles.profileCard}><View style={styles.avatar}><Text style={styles.avatarText}>{(current.prenom || 'S').charAt(0).toUpperCase()}</Text></View><Text style={styles.profileName}>{current.prenom} {current.nom}</Text><Text style={styles.cardSub}>{current.email}</Text><Text style={styles.cardSub}>{current.telephone || 'Téléphone non renseigné'} · {current.ville || 'Sédhiou'}</Text><View style={styles.profileDivider} /><Text style={styles.roleTag}>{current.role || 'citoyen'}</Text></View> : <View style={styles.profileCard}><Text style={styles.cardTitle}>Connectez-vous à Signal-Moi</Text><Text style={styles.cardSub}>Accédez à vos signalements et à leur suivi.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /></View>}
-      <View style={styles.settingsCard}><Text style={styles.settingsTitle}>Préférences et assistance</Text><Pressable style={styles.settingsRow} onPress={() => setScreen('notifications')}><Ionicons name="notifications-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Mes notifications</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable><Pressable style={styles.settingsRow} onPress={() => Alert.alert('Confidentialité', 'La localisation GPS est facultative et n’est transmise que lorsque vous l’ajoutez à un signalement.')}><Ionicons name="shield-checkmark-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Confidentialité</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable><Pressable style={styles.settingsRow} onPress={() => Alert.alert('Contact Signal-Moi', 'contact@signal-moi.com\n+221 77 885 16 91')}><Ionicons name="help-circle-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Aide et contact</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable></View>
+      <View style={styles.settingsCard}><Text style={styles.settingsTitle}>Préférences et assistance</Text>
+        <Pressable style={styles.settingsRow} onPress={enableWeatherAlerts}><Ionicons name="cloudy-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Activer les alertes météo locales</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable>
+        <Pressable style={styles.settingsRow} onPress={async()=>{const p=await Notifications.requestPermissionsAsync();Alert.alert(p.granted?'Notifications activées':'Autorisation refusée',p.granted?'Les alertes Signal-Moi peuvent apparaître sur ce téléphone.':'Modifiez les autorisations dans les paramètres Android.');}}><Ionicons name="notifications-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Autoriser les notifications</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable>
+        <Pressable style={styles.settingsRow} onPress={()=>setTab('superman')}><Ionicons name="chatbubbles-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Discuter avec SUPERMAN</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable><Pressable style={styles.settingsRow} onPress={() => setScreen('notifications')}><Ionicons name="notifications-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Mes notifications</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable><Pressable style={styles.settingsRow} onPress={() => Alert.alert('Confidentialité', 'La localisation GPS est facultative et n’est transmise que lorsque vous l’ajoutez à un signalement.')}><Ionicons name="shield-checkmark-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Confidentialité</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable><Pressable style={styles.settingsRow} onPress={() => Alert.alert('Contact Signal-Moi', 'contact@signal-moi.com\n+221 77 885 16 91')}><Ionicons name="help-circle-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Aide et contact</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable></View>
       {current ? <Button title="Se déconnecter" secondary onPress={signOut} /> : null}
       <Text style={styles.version}>Signal-Moi · Application citoyenne 1.0.0</Text>
     </ScrollView>;
@@ -792,7 +943,7 @@ function AppContent() {
       <Pressable style={styles.topBell} onPress={() => token ? openNotifications() : setScreen('auth')}><Ionicons name="notifications-outline" size={22} color={C.ink} />{notifications.some(n => !n.est_lu) ? <View style={styles.badgeDot} /> : null}</Pressable>
     </View>
     {error ? <Pressable onPress={refresh} style={styles.errorBanner}><Text style={styles.errorText}>{error} · Réessayer</Text></Pressable> : null}
-    {!token && tab === 'vert' ? renderVert() : !token ? <ScrollView contentContainerStyle={styles.content}><View style={styles.hero}><Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text><Text style={styles.heroGreeting}>Un signalement clair pour une réponse plus rapide.</Text><Text style={styles.heroSub}>Signalez les urgences, les besoins du terrain et les atteintes à l’environnement à Sédhiou.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /><Button title="Découvrir Signal-Moi Vert" secondary onPress={() => setTab('vert')} /></View><SectionTitle title="Comment ça marche ?" /><View style={styles.stepCard}><Text style={styles.stepNumber}>01</Text><Text style={styles.cardTitle}>Décrire</Text><Text style={styles.cardSub}>Expliquez la situation et choisissez sa catégorie.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>02</Text><Text style={styles.cardTitle}>Localiser</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou votre position GPS facultative.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>03</Text><Text style={styles.cardTitle}>Suivre</Text><Text style={styles.cardSub}>Retrouvez l’évolution de vos contributions.</Text></View></ScrollView> : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'profile' ? renderProfile() : renderAdminHome() : isPolice ? tab === 'police-alerts' ? renderPoliceAlerts() : tab === 'police-stats' ? renderPoliceStats() : tab === 'profile' ? renderProfile() : renderPoliceHome() : isCollaborator ? tab === 'collab-cases' ? renderCollaboratorCases() : tab === 'collab-campaigns' ? renderCollaboratorCampaigns() : tab === 'profile' ? renderProfile() : renderCollaboratorHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : renderProfile()}
+    {!token && tab === 'vert' ? renderVert() : !token ? <ScrollView contentContainerStyle={styles.content}><View style={styles.hero}><Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text><Text style={styles.heroGreeting}>Un signalement clair pour une réponse plus rapide.</Text><Text style={styles.heroSub}>Signalez les urgences, les besoins du terrain et les atteintes à l’environnement à Sédhiou.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /><Button title="Découvrir Signal-Moi Vert" secondary onPress={() => setTab('vert')} /></View><SectionTitle title="Comment ça marche ?" /><View style={styles.stepCard}><Text style={styles.stepNumber}>01</Text><Text style={styles.cardTitle}>Décrire</Text><Text style={styles.cardSub}>Expliquez la situation et choisissez sa catégorie.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>02</Text><Text style={styles.cardTitle}>Localiser</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou votre position GPS facultative.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>03</Text><Text style={styles.cardTitle}>Suivre</Text><Text style={styles.cardSub}>Retrouvez l’évolution de vos contributions.</Text></View></ScrollView> : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderAdminHome() : isPolice ? tab === 'police-alerts' ? renderPoliceAlerts() : tab === 'police-stats' ? renderPoliceStats() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderPoliceHome() : isCollaborator ? tab === 'collab-cases' ? renderCollaboratorCases() : tab === 'collab-campaigns' ? renderCollaboratorCampaigns() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderCollaboratorHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : tab === 'superman' ? renderSuperman() : renderProfile()}
     <View style={styles.tabBar}>{visibleTabs.map(item => <Pressable key={item.id} onPress={() => { if (item.id !== 'home' && !token) { setScreen('auth'); return; } setTab(item.id); }} style={styles.tabItem}><Ionicons name={item.icon} size={22} color={tab === item.id ? C.green : '#8A9991'} /><Text style={[styles.tabLabel, tab === item.id && styles.tabLabelActive]}>{item.label}</Text>{tab === item.id ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View>
   </SafeAreaView>;
 }
@@ -815,6 +966,37 @@ const styles = StyleSheet.create({
   brandPlace: { fontSize: 9, fontWeight: '800', letterSpacing: 1.1, color: C.muted, marginTop: 1 },
   topBell: { width: 42, height: 42, borderRadius: 14, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', ...shadow },
   badgeDot: { position: 'absolute', top: 8, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: C.red },
+  homeCarousel: { height: 285, borderRadius: 25, overflow: 'hidden', marginBottom: 2, backgroundColor: C.greenDark },
+  homeCarouselImage: { borderRadius: 25 },
+  homeCarouselOverlay: { flex: 1, justifyContent: 'flex-end', padding: 20, backgroundColor: 'rgba(4,35,24,0.58)', gap: 10 },
+  homeCarouselTitle: { fontSize: 27, lineHeight: 33, fontWeight: '900', color: C.white },
+  homeCarouselText: { fontSize: 13, lineHeight: 20, color: '#E4F4E9' },
+  carouselDots: { flexDirection: 'row', gap: 7, marginTop: 5 },
+  carouselDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.55)' },
+  carouselDotActive: { width: 22, backgroundColor: C.lime },
+  weatherCard: { backgroundColor: C.white, borderRadius: 20, padding: 16, gap: 10, ...shadow },
+  weatherHead: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  weatherIcon: { width: 43, height: 43, borderRadius: 14, backgroundColor: '#FFF4E4', alignItems: 'center', justifyContent: 'center' },
+  weatherTitle: { color: C.ink, fontSize: 14, fontWeight: '900' },
+  weatherSub: { color: C.greenDark, fontSize: 12, fontWeight: '800', marginTop: 3 },
+  weatherHint: { color: C.muted, fontSize: 11, lineHeight: 17 },
+  weatherActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  weatherRefresh: { width: 42, height: 42, borderRadius: 13, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' },
+  supermanHero: { backgroundColor: C.greenDark, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  supermanAvatar: { width: 46, height: 46, borderRadius: 16, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
+  supermanTitle: { color: C.white, fontWeight: '900', fontSize: 15, letterSpacing: 1 },
+  supermanSub: { color: '#D4E9DD', fontSize: 11, marginTop: 3 },
+  onlineDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: C.lime },
+  chatBubble: { maxWidth: '88%', borderRadius: 17, padding: 13 },
+  chatBot: { backgroundColor: C.white, borderWidth: 1, borderColor: C.line, alignSelf: 'flex-start' },
+  chatUser: { backgroundColor: C.green, alignSelf: 'flex-end' },
+  chatText: { color: C.ink, fontSize: 13, lineHeight: 19 },
+  chatQuickRow: { flexDirection: 'row', gap: 6, paddingVertical: 8 },
+  chatQuick: { flex: 1, backgroundColor: C.greenSoft, borderRadius: 10, padding: 8 },
+  chatQuickText: { color: C.greenDark, fontSize: 10, fontWeight: '800', textAlign: 'center' },
+  chatInputRow: { flexDirection: 'row', gap: 9, paddingTop: 8 },
+  chatInput: { flex: 1, minHeight: 46, maxHeight: 90, borderRadius: 14, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, paddingHorizontal: 13, paddingVertical: 10, color: C.ink },
+  chatSend: { width: 47, height: 47, borderRadius: 15, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
   hero: { padding: 20, borderRadius: 25, backgroundColor: C.greenDark, gap: 12, overflow: 'hidden' },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   heroMark: { width: 48, height: 48, borderRadius: 17, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center' },
