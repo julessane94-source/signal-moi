@@ -18,6 +18,8 @@ jobs:
     name: Build and test the new citizen app
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID }}
     defaults:
       run:
         working-directory: application-mobile
@@ -40,6 +42,14 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Check Google Android OAuth configuration
+        run: |
+          if [ -z "$EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID" ]; then
+            echo "::warning::Google Android OAuth client is not configured. Google sign-in will remain unavailable in this APK. Add the repository variable EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID after creating the Android OAuth client in Google Cloud."
+          else
+            echo "Google Android OAuth client variable is configured."
+          fi
 
       - name: Install application dependencies
         run: npm install --no-audit --no-fund
