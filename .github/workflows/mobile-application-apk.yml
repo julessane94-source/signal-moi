@@ -48,6 +48,11 @@ jobs:
           npx expo install --fix
           npx expo install --check
 
+      - name: Inspect Expo native module resolution
+        run: |
+          npx expo-modules-autolinking search
+          npx expo-modules-autolinking resolve --platform android
+
       - name: Generate native Android project
         env:
           CI: "1"
