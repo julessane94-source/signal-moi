@@ -142,8 +142,8 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    if (token) loadData();
-  }, [token]);
+    if (token && user) loadData();
+  }, [token, user?.role]);
 
   useEffect(() => {
     async function finishGoogleSignIn() {
