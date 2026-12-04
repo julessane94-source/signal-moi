@@ -20,6 +20,11 @@ const Post = db.define('Post', {
     type: DataTypes.TEXT,
     allowNull: true
   },
+  category: {
+    type: DataTypes.STRING(80),
+    allowNull: false,
+    defaultValue: 'Actualités'
+  },
   content_html: {
     type: DataTypes.TEXT,
     allowNull: false
