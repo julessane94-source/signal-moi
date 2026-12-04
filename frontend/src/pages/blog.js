@@ -1,201 +1,50 @@
+import { useEffect, useMemo, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
-import { ArrowLeftIcon as ArrowLeft, CalendarIcon as Calendar, UserIcon as User } from '@heroicons/react/24/outline'
-import { useRouter } from 'next/router'
+import { API_BASE } from '../../config/api'
+
+const formatDate = (value) => value ? new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
 export default function Blog() {
-  const router = useRouter()
+  const [posts, setPosts] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
 
-  const blogPosts = [
-    {
-      id: 1,
-      title: 'Lancer une Campagne de Sensibilisation Efficace',
-      excerpt: 'Découvrez les meilleures pratiques pour créer une campagne qui engage votre communauté et génère le changement.',
-      author: 'Équipe Signal-Moi',
-      date: '2026-06-01',
-      category: 'Guides',
-      image: '🎯'
-    },
-    {
-      id: 2,
-      title: 'Comment Signaler un Problème de Sécurité Publique',
-      excerpt: 'Un guide complet pour faire un signalement efficace avec photos, localisation et descriptions détaillées.',
-      author: 'Équipe Signal-Moi',
-      date: '2026-05-28',
-      category: 'Tutoriels',
-      image: '🔒'
-    },
-    {
-      id: 3,
-      title: 'Témoignage : Comment Signal-Moi a Changé Notre Quartier',
-      excerpt: 'Les habitants d\'un quartier partagent comment la plateforme a permis de résoudre des problèmes locaux importants.',
-      author: 'Communauté',
-      date: '2026-05-25',
-      category: 'Témoignages',
-      image: '💬'
-    },
-    {
-      id: 4,
-      title: 'Les Dix Signalements Les Plus Impactants de 2025',
-      excerpt: 'Découvrez les signalements qui ont changé les choses dans les communautés à travers le pays.',
-      author: 'Équipe Signal-Moi',
-      date: '2026-05-20',
-      category: 'Actualités',
-      image: '⭐'
-    },
-    {
-      id: 5,
-      title: 'Comprendre les Rôles : Citoyens, Collaborateurs et Police',
-      excerpt: 'Explications sur comment les différents rôles travaillent ensemble pour améliorer les services publics.',
-      author: 'Équipe Signal-Moi',
-      date: '2026-05-15',
-      category: 'Guides',
-      image: '👥'
-    },
-    {
-      id: 6,
-      title: 'Protéger Votre Vie Privée sur Signal-Moi',
-      excerpt: 'Conseils pratiques pour maintenir votre confidentialité tout en contribuant à l\'amélioration de votre communauté.',
-      author: 'Équipe Signal-Moi',
-      date: '2026-05-10',
-      category: 'Sécurité',
-      image: '🔐'
-    }
-  ]
+  useEffect(() => {
+    let active = true
+    fetch(`${API_BASE}/api/posts`)
+      .then(async response => {
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(payload.error || 'Le blog est momentanément indisponible.')
+        return payload.data || []
+      })
+      .then(data => { if (active) setPosts(data) })
+      .catch(err => { if (active) setError(err.message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
 
-  const categories = ['Tous', 'Guides', 'Tutoriels', 'Témoignages', 'Actualités', 'Sécurité']
+  const filtered = useMemo(() => posts.filter(post => `${post.title} ${post.excerpt || ''}`.toLowerCase().includes(query.toLowerCase())), [posts, query])
 
   return (
     <>
-      <Head>
-        <title>Blog - Signal-Moi</title>
-        <meta name="description" content="Actualités, guides et tutoriels de Signal-Moi" />
-      </Head>
-
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50 pt-20 pb-12">
-        <div className="max-w-6xl mx-auto px-4">
-          {/* Header */}
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-12"
-          >
-            <button
-              onClick={() => router.back()}
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6"
-            >
-              <ArrowLeft className="h-5 w-5" />
-              Retour
-            </button>
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">
-              Blog Signal-Moi
-            </h1>
-            <p className="text-gray-600">
-              Actualités, guides pratiques et témoignages de notre communauté
-            </p>
-          </motion.div>
-
-          {/* Categories */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-12 flex flex-wrap gap-3"
-          >
-            {categories.map((cat, idx) => (
-              <button
-                key={idx}
-                className={`px-4 py-2 rounded-full font-semibold transition ${
-                  cat === 'Tous'
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-white border border-gray-300 text-gray-700 hover:border-indigo-600'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </motion.div>
-
-          {/* Blog Posts Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-            {blogPosts.map((post, idx) => (
-              <motion.article
-                key={post.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition"
-              >
-                {/* Post Image */}
-                <div className="w-full h-48 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-6xl">
-                  {post.image}
-                </div>
-
-                {/* Post Content */}
-                <div className="p-6">
-                  {/* Category */}
-                  <span className="inline-block px-3 py-1 bg-indigo-100 text-indigo-800 text-xs font-semibold rounded-full mb-3">
-                    {post.category}
-                  </span>
-
-                  {/* Title */}
-                  <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2">
-                    {post.title}
-                  </h3>
-
-                  {/* Excerpt */}
-                  <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-                    {post.excerpt}
-                  </p>
-
-                  {/* Meta */}
-                  <div className="space-y-2 pt-4 border-t border-gray-200">
-                    <div className="flex items-center gap-2 text-gray-600 text-sm">
-                      <Calendar className="h-4 w-4" />
-                      {new Date(post.date).toLocaleDateString('fr-FR')}
-                    </div>
-                    <div className="flex items-center gap-2 text-gray-600 text-sm">
-                      <User className="h-4 w-4" />
-                      {post.author}
-                    </div>
-                  </div>
-
-                  {/* Read More */}
-                  <button className="mt-4 w-full py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition">
-                    Lire l'article
-                  </button>
-                </div>
-              </motion.article>
-            ))}
+      <Head><title>Blog Signal-Moi | Actualités et initiatives citoyennes</title><meta name="description" content="Retrouvez les actualités, conseils et initiatives de la communauté Signal-Moi."/><meta property="og:title" content="Blog Signal-Moi"/><meta property="og:description" content="Actualités, conseils et initiatives citoyennes."/></Head>
+      <main className="min-h-screen bg-slate-50 pb-16 pt-24">
+        <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-teal-700 text-white">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+            <Link href="/" className="text-sm font-semibold text-emerald-100 hover:text-white">← Accueil</Link>
+            <p className="mt-8 text-xs font-bold uppercase tracking-[.25em] text-emerald-200">Le journal de la communauté</p>
+            <h1 className="mt-3 max-w-3xl text-4xl font-black tracking-tight sm:text-6xl">Le blog Signal-Moi</h1>
+            <p className="mt-5 max-w-2xl text-lg leading-8 text-emerald-50">Actualités, conseils pratiques, retours d’expérience et initiatives qui font avancer nos communautés.</p>
+            <div className="mt-8 max-w-xl"><label htmlFor="blog-search" className="sr-only">Rechercher un article</label><input id="blog-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher un article…" className="w-full rounded-2xl border border-white/20 bg-white px-5 py-4 text-slate-900 shadow-xl outline-none focus:ring-4 focus:ring-emerald-300/40"/></div>
           </div>
-
-          {/* Newsletter Section */}
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-            className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg p-8 text-white text-center"
-          >
-            <h2 className="text-3xl font-bold mb-2">Recevez nos Actualités</h2>
-            <p className="mb-6 text-indigo-100">
-              Abonnez-vous à notre newsletter pour rester informé des dernières actualités et guides
-            </p>
-            <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-              <input
-                type="email"
-                placeholder="Votre email..."
-                className="flex-1 px-4 py-2 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-              />
-              <button
-                type="submit"
-                className="px-6 py-2 bg-white text-indigo-600 font-semibold rounded-lg hover:bg-gray-50 transition"
-              >
-                S'abonner
-              </button>
-            </form>
-          </motion.section>
-        </div>
-      </div>
+        </section>
+        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <div className="mb-7 flex items-end justify-between gap-4"><div><p className="text-sm font-bold uppercase tracking-wider text-emerald-700">À lire</p><h2 className="mt-1 text-2xl font-black text-slate-950">Nos publications</h2></div><span className="text-sm text-slate-500">{posts.length} article{posts.length > 1 ? 's' : ''}</span></div>
+          {loading ? <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{[1,2,3].map(n=><div key={n} className="h-80 animate-pulse rounded-3xl bg-white shadow-sm"/>)}</div> : error ? <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800">{error}</div> : filtered.length === 0 ? <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center"><p className="text-lg font-bold text-slate-800">{posts.length ? 'Aucun article ne correspond à votre recherche.' : 'Les premières publications arrivent bientôt.'}</p><p className="mt-2 text-sm text-slate-500">{posts.length ? 'Essayez un autre mot-clé.' : 'Revenez prochainement découvrir les actualités de Signal-Moi.'}</p></div> : <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{filtered.map(post=><article key={post.id} className="group flex min-w-0 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">{post.featured_image ? <img src={post.featured_image.startsWith('http') ? post.featured_image : `${API_BASE}${post.featured_image}`} alt="" className="h-52 w-full object-cover"/> : <div className="flex h-52 items-center justify-center bg-gradient-to-br from-emerald-100 to-teal-200 text-5xl">📰</div>}<div className="flex flex-1 flex-col p-6"><p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{formatDate(post.published_at)}</p><h3 className="mt-3 text-xl font-black leading-snug text-slate-950">{post.title}</h3><p className="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-slate-600">{post.excerpt || 'Découvrez cette publication de Signal-Moi.'}</p><div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4"><span className="text-xs text-slate-500">{post.author ? `${post.author.prenom || ''} ${post.author.nom || ''}`.trim() : 'Équipe Signal-Moi'}</span><Link href={`/blog/${post.slug}`} className="font-bold text-emerald-700 group-hover:text-emerald-900">Lire l’article →</Link></div></div></article>)}</div>}
+        </section>
+      </main>
     </>
   )
 }
