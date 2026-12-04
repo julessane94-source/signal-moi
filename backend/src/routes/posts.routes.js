@@ -12,7 +12,7 @@ const attachAuthors = async (posts) => {
     const withoutAuthors = items.map((post) => ({ ...post.toJSON(), author: null }));
     return Array.isArray(posts) ? withoutAuthors : withoutAuthors[0];
   }
-  const placeholders = ids.map((_, index) => `${index + 1}`).join(', ');
+  const placeholders = ids.map((_, index) => `$${index + 1}`).join(', ');
   const result = await db.query(
     `SELECT id, prenom, nom FROM signal_moi.users WHERE id IN (${placeholders})`,
     ids
