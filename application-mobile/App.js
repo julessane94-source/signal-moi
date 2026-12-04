@@ -29,6 +29,7 @@ const TABS = [
 const ADMIN_TABS = [
   { id: 'admin-home', label: 'Tableau', icon: 'grid-outline' },
   { id: 'admin-reports', label: 'Signalements', icon: 'alert-circle-outline' },
+  { id: 'admin-vert', label: 'Vert', icon: 'leaf-outline' },
   { id: 'admin-users', label: 'Utilisateurs', icon: 'people-outline' },
   { id: 'superman', label: 'SUPERMAN', icon: 'chatbubbles-outline' },
   { id: 'profile', label: 'Compte', icon: 'person-outline' }
@@ -48,11 +49,19 @@ const COLLAB_TABS = [
   { id: 'superman', label: 'SUPERMAN', icon: 'chatbubbles-outline' },
   { id: 'profile', label: 'Compte', icon: 'person-outline' }
 ];
+const ENVIRONMENT_TABS = [
+  { id: 'vert-home', label: 'Tableau', icon: 'leaf-outline' },
+  { id: 'vert-reports', label: 'Alertes', icon: 'alert-circle-outline' },
+  { id: 'superman', label: 'SUPERMAN', icon: 'chatbubbles-outline' },
+  { id: 'profile', label: 'Compte', icon: 'person-outline' }
+];
 const normalizeRole = role => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
 const isAdminRole = role => ['admin', 'administrateur'].includes(normalizeRole(role));
 const isPoliceRole = role => ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'].includes(normalizeRole(role));
 const isCollaboratorRole = role => ['collaborateur', 'collaborator'].includes(normalizeRole(role));
-const homeTabForRole = role => isAdminRole(role) ? 'admin-home' : isPoliceRole(role) ? 'police-home' : isCollaboratorRole(role) ? 'collab-home' : 'home';
+const isEnvironmentRole = role => ['environnement', 'environnementaliste', 'coordinateur vert', 'relais vert'].includes(normalizeRole(role));
+const canManageEnvironmentAlerts = role => ['admin', 'administrateur', 'environnement', 'coordinateur vert'].includes(normalizeRole(role));
+const homeTabForRole = role => isAdminRole(role) ? 'admin-home' : isPoliceRole(role) ? 'police-home' : isCollaboratorRole(role) ? 'collab-home' : isEnvironmentRole(role) ? 'vert-home' : 'home';
 const CATEGORIES = [
   { id: 'dechets', label: 'Déchets', icon: 'trash-outline' },
   { id: 'eau', label: 'Eau', icon: 'water-outline' },
@@ -116,6 +125,7 @@ function AppContent() {
   const [notifications, setNotifications] = useState([]);
   const [adminUsers, setAdminUsers] = useState([]);
   const [adminReports, setAdminReports] = useState([]);
+  const [adminEnvironmentReports, setAdminEnvironmentReports] = useState([]);
   const [adminStats, setAdminStats] = useState(null);
   const [adminFormVisible, setAdminFormVisible] = useState(false);
   const [adminForm, setAdminForm] = useState({ id: null, prenom: '', nom: '', email: '', telephone: '', ville: 'Sédhiou', quartier: '', role: 'citoyen', password: '', is_active: true });
@@ -148,6 +158,7 @@ function AppContent() {
   const [authPhone, setAuthPhone] = useState('');
   const [authCity, setAuthCity] = useState('Sédhiou');
   const [authDistrict, setAuthDistrict] = useState('');
+  const [registrationNotice, setRegistrationNotice] = useState('');
   const [resetCode, setResetCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [homePage, setHomePage] = useState({});
@@ -256,22 +267,41 @@ function AppContent() {
       if (isAdminRole(user?.role)) {
         const results = await Promise.allSettled([
           api('/admin/users'), api('/admin/signalements'), api('/admin/statistics'),
-          api('/admin/campagnes'), api('/citizen/notifications'), AsyncStorage.getItem('signal_moi_pending_reports')
+          api('/admin/campagnes'), api('/citizen/notifications'),
+          api('/environmental/reports?limit=100'), AsyncStorage.getItem('signal_moi_pending_reports')
         ]);
         const value = (index, fallback = null) => results[index].status === 'fulfilled' ? results[index].value : fallback;
         const usersResult = value(0, []);
         const reportsResult = value(1, []);
         const campaignsResult = value(3, []);
         const notesResult = value(4, { notifications: [] });
-        const queue = value(5, null);
+        const environmentalResult = value(5, { reports: [] });
+        const queue = value(6, null);
         setAdminUsers(Array.isArray(usersResult) ? usersResult : usersResult.users || []);
         setAdminReports(Array.isArray(reportsResult) ? reportsResult : reportsResult.signalements || []);
+        setAdminEnvironmentReports(environmentalResult.reports || []);
         setAdminStats(value(2));
         setCampaigns(Array.isArray(campaignsResult) ? campaignsResult : campaignsResult.campagnes || []);
         setNotifications(notesResult.notifications || []);
         setPending(queue ? JSON.parse(queue) : []);
-        if (results.slice(0, 5).some(result => result.status === 'rejected')) {
-          setError('Certaines données administrateur n’ont pas pu être chargées. Tirez vers le bas pour réessayer.');
+        if (results.slice(0, 6).some(result => result.status === 'rejected')) {
+          setError('Certaines données administrateur ou Signal-Moi Vert n’ont pas pu être chargées. Tirez vers le bas pour réessayer.');
+        }
+        return;
+      }
+      if (isEnvironmentRole(user?.role)) {
+        const results = await Promise.allSettled([
+          api('/environmental/reports?limit=100'), api('/environmental/reports/summary'),
+          api('/citizen/notifications')
+        ]);
+        const value = (index, fallback = null) => results[index].status === 'fulfilled' ? results[index].value : fallback;
+        const alerts = value(0, { reports: [] });
+        const notes = value(2, { notifications: [] });
+        setAdminEnvironmentReports(alerts.reports || []);
+        setAdminStats(value(1));
+        setNotifications(notes.notifications || []);
+        if (results.some(result => result.status === 'rejected')) {
+          setError('Certaines données de votre espace Vert n’ont pas pu être chargées. Vérifiez votre commune d’affectation puis actualisez.');
         }
         return;
       }
@@ -364,11 +394,22 @@ function AppContent() {
         firstName: authFirst.trim(), lastName: authLast.trim(), email: email.trim().toLowerCase(),
         password, phone: authPhone.trim(), city: authCity.trim(), district: authDistrict.trim()
       }});
-      Alert.alert('Vérification de votre adresse', result.message || 'Consultez votre boîte e-mail pour activer votre compte.');
+      setRegistrationNotice(result.message || 'Votre compte a été créé. Consultez votre boîte e-mail pour confirmer votre adresse avant de vous connecter.');
       setAuthMode('login');
       setPassword('');
     } catch (e) { Alert.alert('Inscription impossible', e.message); }
     finally { setBusy(false); }
+  }
+
+  async function resendRegistrationVerification() {
+    if (!email.trim()) return Alert.alert('Adresse e-mail requise', 'Saisissez l’adresse utilisée lors de votre inscription.');
+    setBusy(true);
+    try {
+      const result = await api('/auth/resend-verification', { method: 'POST', body: { email: email.trim().toLowerCase() } });
+      Alert.alert('Demande prise en compte', result.message || 'Si le compte attend une vérification, un nouveau lien vient d’être envoyé.');
+    } catch (e) {
+      Alert.alert('Envoi impossible', e.message || 'Le lien de vérification ne peut pas être renvoyé pour le moment.');
+    } finally { setBusy(false); }
   }
 
   async function requestPasswordCode() {
@@ -432,7 +473,7 @@ function AppContent() {
   async function signOut() {
     await clearToken();
     setToken(null); setUser(null); setDashboard(null);
-    setAdminUsers([]); setAdminReports([]); setAdminStats(null);
+    setAdminUsers([]); setAdminReports([]); setAdminEnvironmentReports([]); setAdminStats(null);
     setPoliceDashboard(null); setPoliceAlerts([]); setPoliceStats(null);
     setCollabDashboard(null); setCollabReports([]); setCollabFollowed([]);
     setScreen('main'); setTab('home');
@@ -849,6 +890,31 @@ function AppContent() {
     finally { setAdminFormBusy(false); }
   }
 
+  async function updateEnvironmentalStatus(item, status) {
+    setBusy(true);
+    try {
+      await api(`/environmental/reports/${encodeURIComponent(item.id)}/status`, {
+        method: 'PATCH', body: { status, comment: 'Mise à jour depuis l’application mobile Signal-Moi.' }
+      });
+      await loadData();
+      Alert.alert('Alerte mise à jour', `Le statut est maintenant « ${statusLabel(status)} ».`);
+    } catch (e) {
+      Alert.alert('Mise à jour impossible', e.message || 'Vérifiez les droits de votre compte et sa commune d’affectation.');
+    } finally { setBusy(false); }
+  }
+
+  function showEnvironmentalStatusOptions(item) {
+    Alert.alert('Faire évoluer cette alerte', item.title || 'Choisissez un statut', [
+      { text: 'En vérification', onPress: () => updateEnvironmentalStatus(item, 'en_verification') },
+      { text: 'Confirmée', onPress: () => updateEnvironmentalStatus(item, 'confirme') },
+      { text: 'Transmise', onPress: () => updateEnvironmentalStatus(item, 'transmis') },
+      { text: 'En cours', onPress: () => updateEnvironmentalStatus(item, 'en_cours') },
+      { text: 'Résolue', onPress: () => updateEnvironmentalStatus(item, 'resolu') },
+      { text: 'Rejetée', style: 'destructive', onPress: () => updateEnvironmentalStatus(item, 'rejete') },
+      { text: 'Annuler', style: 'cancel' }
+    ]);
+  }
+
   async function takePoliceCase(item) {
     setBusy(true);
     try {
@@ -996,12 +1062,13 @@ function AppContent() {
       </View>
       <View style={styles.statsRow}>
         <View style={styles.statCard}><Text style={styles.statValue}>{adminReports.length}</Text><Text style={styles.statLabel}>Signalements</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{adminEnvironmentReports.length}</Text><Text style={styles.statLabel}>Alertes Vert</Text></View>
         <View style={styles.statCard}><Text style={styles.statValue}>{adminUsers.length}</Text><Text style={styles.statLabel}>Utilisateurs</Text></View>
-        <View style={styles.statCard}><Text style={styles.statValue}>{campaigns.length}</Text><Text style={styles.statLabel}>Campagnes</Text></View>
       </View>
       <SectionTitle title="Gestion de la plateforme" />
       <View style={styles.quickGrid}>
         <Quick icon="alert-circle-outline" title="Tous les signalements" subtitle="Consulter les dossiers" onPress={() => setTab('admin-reports')} />
+        <Quick icon="leaf-outline" title="Alertes Vert" subtitle="Suivi environnemental" onPress={() => setTab('admin-vert')} />
         <Quick icon="people-outline" title="Utilisateurs" subtitle="Comptes et rôles" onPress={() => setTab('admin-users')} />
         <Quick icon="calendar-outline" title="Campagnes" subtitle="Initiatives publiées" onPress={() => setScreen('campaigns')} />
         <Quick icon="notifications-outline" title="Notifications" subtitle="Activité du compte" onPress={openNotifications} />
@@ -1027,8 +1094,46 @@ function AppContent() {
     </ScrollView>;
   }
 
+  function renderEnvironmentHome() {
+    const active = adminEnvironmentReports.filter(item => !['resolu', 'rejete'].includes(String(item.status || '').toLowerCase())).length;
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <View style={styles.vertHero}>
+        <Ionicons name="leaf" size={28} color={C.white} />
+        <Text style={styles.vertTitle}>Espace Signal-Moi Vert</Text>
+        <Text style={styles.vertSub}>Suivi des alertes environnementales de votre périmètre d’affectation.</Text>
+      </View>
+      <View style={styles.statsRow}>
+        <View style={styles.statCard}><Text style={styles.statValue}>{adminEnvironmentReports.length}</Text><Text style={styles.statLabel}>Alertes reçues</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{active}</Text><Text style={styles.statLabel}>À traiter</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{adminEnvironmentReports.filter(item => item.status === 'resolu').length}</Text><Text style={styles.statLabel}>Résolues</Text></View>
+      </View>
+      <Button title="Consulter les alertes environnementales" icon="alert-circle-outline" onPress={() => setTab(isAdminRole(user?.role) ? 'admin-vert' : 'vert-reports')} />
+      <SectionTitle title="Dernières alertes reçues" action="Tout voir" onAction={() => setTab(isAdminRole(user?.role) ? 'admin-vert' : 'vert-reports')} />
+      {adminEnvironmentReports.slice(0, 5).map(item => <ReportCard key={item.id} item={{ ...item, titre: item.title, statut: item.status, localisation: [item.locality, item.commune].filter(Boolean).join(' ·'), date_signalement: item.created_at }} environmental />)}
+      {!adminEnvironmentReports.length ? <Empty title="Aucune alerte reçue" text="Les nouvelles alertes Vert apparaîtront ici dès leur transmission." /> : null}
+    </ScrollView>;
+  }
+
+  function renderEnvironmentReports() {
+    const canManage = canManageEnvironmentAlerts(user?.role);
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <Text style={styles.pageTitle}>Alertes Signal-Moi Vert</Text>
+      <Text style={styles.pageSub}>{adminEnvironmentReports.length} alerte(s) environnementale(s) dans votre périmètre.</Text>
+      {adminEnvironmentReports.length ? adminEnvironmentReports.map(item => <View key={item.id} style={styles.reportCard}>
+        <View style={styles.reportTop}>
+          <View style={[styles.reportIcon, { backgroundColor: '#E8F5E8' }]}><Ionicons name="leaf-outline" size={19} color={C.green} /></View>
+          <View style={{ flex: 1 }}><Text style={styles.cardTitle}>{item.title}</Text><Text style={styles.cardSub}>{item.category} · {item.locality || item.commune}</Text></View>
+          <View style={styles.statusPill}><Text style={styles.statusText}>{statusLabel(item.status)}</Text></View>
+        </View>
+        <Text style={styles.cardSub}>{item.description || 'Aucune description'}</Text>
+        <Text style={styles.dateText}>{formatDate(item.created_at)} · {item.commune || 'Commune non précisée'}</Text>
+        {canManage ? <Button title="Mettre à jour le statut" secondary onPress={() => showEnvironmentalStatusOptions(item)} loading={busy} /> : null}
+      </View>) : <Empty title="Aucune alerte environnementale" text="Les alertes de votre commune apparaîtront ici." />}
+    </ScrollView>;
+  }
+
   function renderAdminUsers() {
-    const roles = ['citoyen', 'collaborateur', 'commissariat', 'admin', 'environnementaliste'];
+    const roles = ['citoyen', 'collaborateur', 'commissariat', 'admin', 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'];
     return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
       <Text style={styles.pageTitle}>Gestion des utilisateurs</Text>
       <Text style={styles.pageSub}>{adminUsers.length} compte(s) enregistré(s) sur la plateforme.</Text>
@@ -1077,12 +1182,13 @@ function AppContent() {
       <Image source={require("./assets/icon.png")} style={{ width: 72, height: 72, borderRadius: 20, alignSelf: "center", marginBottom: 16 }} />
       <Text style={styles.authTitle}>{authMode === 'register' ? 'Créer mon compte' : authMode === 'forgot' ? 'Mot de passe oublié' : 'Bienvenue sur Signal-Moi'}</Text>
       <Text style={styles.authSub}>{authMode === 'register' ? 'Rejoignez la communauté citoyenne de Sédhiou.' : authMode === 'forgot' ? 'Recevez un code à 6 chiffres par e-mail pour réinitialiser votre mot de passe.' : 'Connectez-vous pour participer et suivre vos contributions.'}</Text>
+      {registrationNotice && authMode === 'login' ? <View style={{ marginHorizontal: 18, marginBottom: 14, padding: 16, borderRadius: 16, backgroundColor: '#E8F7EF', borderWidth: 1, borderColor: '#A7E4C1' }}><Text style={{ color: '#075B3D', fontSize: 15, fontWeight: '900', marginBottom: 6 }}>Compte créé : vérification nécessaire</Text><Text style={{ color: '#176447', fontSize: 13, lineHeight: 19 }}>{registrationNotice}</Text><Pressable onPress={resendRegistrationVerification} disabled={busy} style={{ marginTop: 12, alignSelf: 'flex-start' }}><Text style={{ color: '#087B55', fontWeight: '900' }}>Renvoyer le lien de vérification</Text></Pressable></View> : null}
       <View style={styles.authCard}>
         {authMode === 'register' ? <>
           <Field label="Prénom *" value={authFirst} onChangeText={setAuthFirst} placeholder="Votre prénom" />
           <Field label="Nom *" value={authLast} onChangeText={setAuthLast} placeholder="Votre nom" />
         </> : null}
-        <Field label="Adresse e-mail" value={email} onChangeText={setEmail} placeholder="vous@exemple.com" keyboardType="email-address" />
+        <Field label="Adresse e-mail" value={email} onChangeText={value => { setEmail(value); if (registrationNotice) setRegistrationNotice(''); }} placeholder="vous@exemple.com" keyboardType="email-address" />
         {authMode === 'register' ? <>
           <Field label="Téléphone *" value={authPhone} onChangeText={setAuthPhone} placeholder="+221 ..." keyboardType="phone-pad" />
           <Field label="Ville / commune *" value={authCity} onChangeText={setAuthCity} placeholder="Sédhiou" />
@@ -1138,14 +1244,15 @@ function AppContent() {
   const isAdmin = isAdminRole(user?.role);
   const isPolice = isPoliceRole(user?.role);
   const isCollaborator = isCollaboratorRole(user?.role);
-  const visibleTabs = isAdmin ? ADMIN_TABS : isPolice ? POLICE_TABS : isCollaborator ? COLLAB_TABS : TABS;
+  const isEnvironment = isEnvironmentRole(user?.role);
+  const visibleTabs = isAdmin ? ADMIN_TABS : isPolice ? POLICE_TABS : isCollaborator ? COLLAB_TABS : isEnvironment ? ENVIRONMENT_TABS : TABS;
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
     <StatusBar barStyle="dark-content" backgroundColor={C.paper} />
     <View style={styles.topBar}><View style={styles.brand}><Image source={require("./assets/icon.png")} style={{ width: 38, height: 38, borderRadius: 12 }} /><View><Text style={styles.brandName}>Signal-Moi</Text><Text style={styles.brandPlace}>SÉDHIOU · SÉNÉGAL</Text></View></View>
       <Pressable style={styles.topBell} onPress={() => token ? openNotifications() : setScreen('auth')}><Ionicons name="notifications-outline" size={22} color={C.ink} />{notifications.some(n => !n.est_lu) ? <View style={styles.badgeDot} /> : null}</Pressable>
     </View>
     {error ? <Pressable onPress={refresh} style={styles.errorBanner}><Text style={styles.errorText}>{error} · Réessayer</Text></Pressable> : null}
-    {!token && tab === 'vert' ? renderVert() : !token ? renderPublicHome() : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderAdminHome() : isPolice ? tab === 'police-alerts' ? renderPoliceAlerts() : tab === 'police-stats' ? renderPoliceStats() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderPoliceHome() : isCollaborator ? tab === 'collab-cases' ? renderCollaboratorCases() : tab === 'collab-campaigns' ? renderCollaboratorCampaigns() : tab === 'collab-stats' ? renderCollaboratorStats() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderCollaboratorHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : tab === 'superman' ? renderSuperman() : renderProfile()}
+    {!token && tab === 'vert' ? renderVert() : !token ? renderPublicHome() : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-vert' ? renderEnvironmentReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderAdminHome() : isEnvironment ? tab === 'vert-reports' ? renderEnvironmentReports() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderEnvironmentHome() : isPolice ? tab === 'police-alerts' ? renderPoliceAlerts() : tab === 'police-stats' ? renderPoliceStats() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderPoliceHome() : isCollaborator ? tab === 'collab-cases' ? renderCollaboratorCases() : tab === 'collab-campaigns' ? renderCollaboratorCampaigns() : tab === 'collab-stats' ? renderCollaboratorStats() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderCollaboratorHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : tab === 'superman' ? renderSuperman() : renderProfile()}
     <View style={styles.tabBar}>{visibleTabs.map(item => <Pressable key={item.id} onPress={() => { if (item.id !== 'home' && !token) { setScreen('auth'); return; } setTab(item.id); }} style={styles.tabItem}><Ionicons name={item.icon} size={22} color={tab === item.id ? C.green : '#8A9991'} /><Text style={[styles.tabLabel, tab === item.id && styles.tabLabelActive]}>{item.label}</Text>{tab === item.id ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View>
   </SafeAreaView>;
 }
