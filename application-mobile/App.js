@@ -30,7 +30,23 @@ const ADMIN_TABS = [
   { id: 'admin-users', label: 'Utilisateurs', icon: 'people-outline' },
   { id: 'profile', label: 'Compte', icon: 'person-outline' }
 ];
-const isAdminRole = role => ['admin', 'administrateur'].includes(String(role || '').trim().toLowerCase());
+const POLICE_TABS = [
+  { id: 'police-home', label: 'Tableau', icon: 'shield-checkmark-outline' },
+  { id: 'police-alerts', label: 'Alertes', icon: 'alert-circle-outline' },
+  { id: 'police-stats', label: 'Statistiques', icon: 'stats-chart-outline' },
+  { id: 'profile', label: 'Compte', icon: 'person-outline' }
+];
+const COLLAB_TABS = [
+  { id: 'collab-home', label: 'Tableau', icon: 'grid-outline' },
+  { id: 'collab-cases', label: 'Dossiers', icon: 'folder-open-outline' },
+  { id: 'collab-campaigns', label: 'Campagnes', icon: 'calendar-outline' },
+  { id: 'profile', label: 'Compte', icon: 'person-outline' }
+];
+const normalizeRole = role => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+const isAdminRole = role => ['admin', 'administrateur'].includes(normalizeRole(role));
+const isPoliceRole = role => ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'].includes(normalizeRole(role));
+const isCollaboratorRole = role => ['collaborateur', 'collaborator'].includes(normalizeRole(role));
+const homeTabForRole = role => isAdminRole(role) ? 'admin-home' : isPoliceRole(role) ? 'police-home' : isCollaboratorRole(role) ? 'collab-home' : 'home';
 const CATEGORIES = [
   { id: 'dechets', label: 'Déchets', icon: 'trash-outline' },
   { id: 'eau', label: 'Eau', icon: 'water-outline' },
@@ -93,6 +109,12 @@ function AppContent() {
   const [adminUsers, setAdminUsers] = useState([]);
   const [adminReports, setAdminReports] = useState([]);
   const [adminStats, setAdminStats] = useState(null);
+  const [policeDashboard, setPoliceDashboard] = useState(null);
+  const [policeAlerts, setPoliceAlerts] = useState([]);
+  const [policeStats, setPoliceStats] = useState(null);
+  const [collabDashboard, setCollabDashboard] = useState(null);
+  const [collabReports, setCollabReports] = useState([]);
+  const [collabFollowed, setCollabFollowed] = useState([]);
   const [error, setError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -134,7 +156,7 @@ function AppContent() {
         const result = await api('/auth/me');
         setToken(stored);
         setUser(result.user);
-        if (isAdminRole(result.user?.role)) setTab('admin-home');
+        setTab(homeTabForRole(result.user?.role));
       } catch {
         await clearToken();
       }
@@ -160,7 +182,7 @@ function AppContent() {
         setToken(result.token);
         setUser(result.user);
         setScreen('main');
-        setTab(isAdminRole(result.user?.role) ? 'admin-home' : 'home');
+        setTab(homeTabForRole(result.user?.role));
       } catch (e) {
         Alert.alert('Connexion Google impossible', e.message || 'Vérifiez la configuration Google.');
       } finally {
@@ -208,6 +230,39 @@ function AppContent() {
         if (results.slice(0, 5).some(result => result.status === 'rejected')) {
           setError('Certaines données administrateur n’ont pas pu être chargées. Tirez vers le bas pour réessayer.');
         }
+        return;
+      }
+      if (isPoliceRole(user?.role)) {
+        const results = await Promise.allSettled([
+          api('/law-enforcement/dashboard'), api('/law-enforcement/alerts'), api('/law-enforcement/statistics')
+        ]);
+        const value = (index, fallback = null) => results[index].status === 'fulfilled' ? results[index].value : fallback;
+        const dash = value(0, {});
+        const alerts = value(1, []);
+        setPoliceDashboard(dash);
+        setPoliceAlerts(Array.isArray(alerts) ? alerts : alerts.alerts || dash.alerts || []);
+        setPoliceStats(value(2));
+        if (results.some(result => result.status === 'rejected')) setError('Certaines données de votre espace police n’ont pas pu être chargées.');
+        return;
+      }
+      if (isCollaboratorRole(user?.role)) {
+        const results = await Promise.allSettled([
+          api('/collaborator/dashboard'), api('/collaborator/signalements'),
+          api('/collaborator/campaigns'), api('/collaborator/statistics'),
+          api('/collaborator/followed'), api('/collaborator/notifications')
+        ]);
+        const value = (index, fallback = null) => results[index].status === 'fulfilled' ? results[index].value : fallback;
+        const dash = value(0, {});
+        const cases = value(1, []);
+        const ownCampaigns = value(2, []);
+        const followed = value(4, []);
+        const notes = value(5, []);
+        setCollabDashboard(dash);
+        setCollabReports(Array.isArray(cases) ? cases : cases.signalements || []);
+        setCampaigns(Array.isArray(ownCampaigns) ? ownCampaigns : ownCampaigns.campaigns || []);
+        setCollabFollowed(Array.isArray(followed) ? followed : followed.items || []);
+        setNotifications(Array.isArray(notes) ? notes.map(n => ({ id: n.id, titre: n.title, message: n.message, created_at: n.timestamp, est_lu: n.isRead })) : []);
+        if (results.some(result => result.status === 'rejected')) setError('Certaines données de votre espace partenaire n’ont pas pu être chargées.');
         return;
       }
       const [dash, myReports, env, campaignList, notes, queue] = await Promise.all([
@@ -317,6 +372,8 @@ function AppContent() {
     await clearToken();
     setToken(null); setUser(null); setDashboard(null);
     setAdminUsers([]); setAdminReports([]); setAdminStats(null);
+    setPoliceDashboard(null); setPoliceAlerts([]); setPoliceStats(null);
+    setCollabDashboard(null); setCollabReports([]); setCollabFollowed([]);
     setScreen('main'); setTab('home');
   }
 
@@ -507,6 +564,114 @@ function AppContent() {
     </ScrollView>;
   }
 
+  async function takePoliceCase(item) {
+    setBusy(true);
+    try {
+      await api(`/law-enforcement/case/${encodeURIComponent(item.id)}/take-action`, { method: 'POST', body: {} });
+      Alert.alert('Dossier pris en charge', 'Le signalement est maintenant en cours de traitement.');
+      await loadData();
+    } catch (e) { Alert.alert('Prise en charge impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function updatePoliceCaseStatus(item, statut) {
+    setBusy(true);
+    try {
+      await api(`/law-enforcement/case/${encodeURIComponent(item.id)}/status`, { method: 'PUT', body: { statut } });
+      await loadData();
+    } catch (e) { Alert.alert('Mise à jour impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  function showPoliceStatusOptions(item) {
+    Alert.alert('Mettre à jour le dossier', item.titre || 'Choisissez le nouvel état', [
+      { text: 'En cours', onPress: () => updatePoliceCaseStatus(item, 'en_cours') },
+      { text: 'Sur place', onPress: () => updatePoliceCaseStatus(item, 'sur_place') },
+      { text: 'Intervention terminée', onPress: () => updatePoliceCaseStatus(item, 'intervention_terminee') },
+      { text: 'Fausse alerte', style: 'destructive', onPress: () => updatePoliceCaseStatus(item, 'fausse_alerte') },
+      { text: 'Annuler', style: 'cancel' }
+    ]);
+  }
+
+  function renderPoliceHome() {
+    const stats = policeDashboard?.stats || {};
+    const alerts = policeDashboard?.alerts || policeAlerts;
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <View style={styles.hero}><Text style={styles.eyebrow}>ESPACE POLICE / GENDARMERIE</Text><Text style={styles.heroGreeting}>Centre d’intervention</Text><Text style={styles.heroSub}>Consultez les alertes accessibles à votre service et suivez les interventions.</Text></View>
+      <View style={styles.statsRow}>
+        <View style={styles.statCard}><Text style={styles.statValue}>{stats.totalAlerts ?? policeAlerts.length}</Text><Text style={styles.statLabel}>Alertes</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{stats.highPriority ?? policeAlerts.filter(a => a.urgency === 'high').length}</Text><Text style={styles.statLabel}>Prioritaires</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{stats.inProgress ?? policeAlerts.filter(a => a.statut === 'en_cours').length}</Text><Text style={styles.statLabel}>En cours</Text></View>
+      </View>
+      <SectionTitle title="Alertes récentes" action="Tout voir" onAction={() => setTab('police-alerts')} />
+      {alerts.slice(0, 5).map((item, i) => <View key={item.id || i} style={styles.reportCard}><Text style={styles.cardTitle}>{item.titre || 'Signalement'}</Text><Text style={styles.cardSub}>{item.type || 'Préoccupation'} · {item.statut || 'nouveau'}</Text><Text style={styles.dateText}>{item.localisation || ''} · {formatDate(item.createdAt)}</Text></View>)}
+      {!alerts.length ? <Empty title="Aucune alerte accessible" text="Les nouveaux dossiers de votre zone apparaîtront ici." /> : null}
+    </ScrollView>;
+  }
+
+  function renderPoliceAlerts() {
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <Text style={styles.pageTitle}>Alertes et interventions</Text><Text style={styles.pageSub}>{policeAlerts.length} dossier(s) accessible(s) à votre service.</Text>
+      {policeAlerts.length ? policeAlerts.map((item, i) => <View key={item.id || i} style={styles.reportCard}>
+        <View style={styles.reportTop}><View style={styles.reportIcon}><Ionicons name="shield-checkmark-outline" size={19} color={C.orange} /></View><View style={{ flex: 1 }}><Text style={styles.cardTitle}>{item.titre || 'Signalement'}</Text><Text style={styles.cardSub}>{item.type || 'Préoccupation'} · {item.localisation || 'Lieu non précisé'}</Text></View><View style={styles.statusPill}><Text style={styles.statusText}>{statusLabel(item.statut)}</Text></View></View>
+        <Text style={styles.cardSub}>{item.description || ''}</Text>
+        <Text style={styles.dateText}>{formatDate(item.createdAt)} · {item.reporter?.prenom || ''} {item.reporter?.nom || ''}</Text>
+        {item.statut === 'nouveau' ? <Button title="Prendre en charge" icon="hand-left-outline" onPress={() => takePoliceCase(item)} loading={busy} /> : <Button title="Mettre à jour le statut" secondary onPress={() => showPoliceStatusOptions(item)} loading={busy} />}
+      </View>) : <Empty title="Aucune alerte" text="Aucun dossier ne nécessite actuellement une intervention dans votre périmètre." />}
+    </ScrollView>;
+  }
+
+  function renderPoliceStats() {
+    const totals = policeStats?.totals || {};
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <Text style={styles.pageTitle}>Statistiques opérationnelles</Text><Text style={styles.pageSub}>Données limitées aux dossiers accessibles à votre service.</Text>
+      <View style={styles.statsRow}>
+        <View style={styles.statCard}><Text style={styles.statValue}>{totals.signalements ?? policeAlerts.length}</Text><Text style={styles.statLabel}>Total</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{totals.nouveaux ?? 0}</Text><Text style={styles.statLabel}>Nouveaux</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{totals.traites ?? 0}</Text><Text style={styles.statLabel}>Traités</Text></View>
+      </View>
+      {Object.entries(policeStats?.byStatus || {}).map(([name, count]) => <View key={name} style={styles.settingsRow}><Text style={styles.settingsText}>{statusLabel(name)}</Text><Text style={styles.cardTitle}>{count}</Text></View>)}
+    </ScrollView>;
+  }
+
+  function renderCollaboratorHome() {
+    const stats = collabDashboard?.stats || {};
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <View style={styles.hero}><Text style={styles.eyebrow}>ESPACE PARTENAIRE</Text><Text style={styles.heroGreeting}>Espace collaborateur</Text><Text style={styles.heroSub}>Suivez les dossiers relevant de vos domaines et vos campagnes communautaires.</Text></View>
+      <View style={styles.statsRow}>
+        <View style={styles.statCard}><Text style={styles.statValue}>{stats.totalSignalements ?? collabReports.length}</Text><Text style={styles.statLabel}>Dossiers</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{stats.totalCampaigns ?? campaigns.length}</Text><Text style={styles.statLabel}>Campagnes</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{stats.pendingNotifications ?? notifications.length}</Text><Text style={styles.statLabel}>Notifications</Text></View>
+      </View>
+      <View style={styles.quickGrid}>
+        <Quick icon="folder-open-outline" title="Dossiers attribués" subtitle="Voir les signalements" onPress={() => setTab('collab-cases')} />
+        <Quick icon="calendar-outline" title="Mes campagnes" subtitle="Initiatives publiées" onPress={() => setTab('collab-campaigns')} />
+        <Quick icon="notifications-outline" title="Notifications" subtitle="Activité récente" onPress={openNotifications} />
+      </View>
+      <SectionTitle title="Dossiers récents" action="Tout voir" onAction={() => setTab('collab-cases')} />
+      {collabReports.slice(0, 4).map((item, i) => <View key={item.id || i} style={styles.reportCard}><Text style={styles.cardTitle}>{item.titre || 'Signalement'}</Text><Text style={styles.cardSub}>{item.type || ''} · {item.localisation || ''}</Text><Text style={styles.dateText}>{formatDate(item.createdAt)} · {statusLabel(item.statut)}</Text></View>)}
+      {!collabReports.length ? <Empty title="Aucun dossier attribué" text="Les signalements correspondant à vos catégories apparaîtront ici." /> : null}
+    </ScrollView>;
+  }
+
+  function renderCollaboratorCases() {
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <Text style={styles.pageTitle}>Dossiers attribués</Text><Text style={styles.pageSub}>{collabReports.length} signalement(s) correspondant à vos domaines.</Text>
+      {collabReports.length ? collabReports.map((item, i) => <View key={item.id || i} style={styles.reportCard}>
+        <Text style={styles.cardTitle}>{item.titre || 'Signalement'}</Text><Text style={styles.cardSub}>{item.type || ''} · {item.localisation || 'Lieu non précisé'}</Text>
+        <Text style={styles.cardSub}>{item.description || ''}</Text><Text style={styles.dateText}>{formatDate(item.createdAt)} · {statusLabel(item.statut)}</Text>
+        {item.author ? <Text style={styles.dateText}>Auteur : {item.author.prenom || ''} {item.author.nom || ''}</Text> : <Text style={styles.dateText}>Signalement anonyme</Text>}
+      </View>) : <Empty title="Aucun dossier" text="Les dossiers relevant de vos catégories seront listés ici." />}
+    </ScrollView>;
+  }
+
+  function renderCollaboratorCampaigns() {
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <Text style={styles.pageTitle}>Mes campagnes</Text><Text style={styles.pageSub}>{campaigns.length} campagne(s) créée(s) par votre structure.</Text>
+      {campaigns.length ? campaigns.map((item, i) => <View key={item.id || i} style={styles.campaignCard}><Text style={styles.campaignTag}>{item.type || 'INITIATIVE'}</Text><Text style={styles.cardTitle}>{item.titre}</Text><Text style={styles.cardSub}>{item.description || ''}</Text><Text style={styles.dateText}>{item.lieu || 'Lieu non précisé'} · {formatDate(item.dateDebut || item.date_debut)}</Text></View>) : <Empty title="Aucune campagne" text="Vos campagnes publiées apparaîtront ici." />}
+    </ScrollView>;
+  }
+
   function renderAdminHome() {
     return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
       <View style={styles.hero}>
@@ -618,14 +783,16 @@ function AppContent() {
   if (token && screen === 'notifications') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Activité</Text><View style={{ width: 24 }} /></View>{renderNotifications()}</SafeAreaView>;
 
   const isAdmin = isAdminRole(user?.role);
-  const visibleTabs = isAdmin ? ADMIN_TABS : TABS;
+  const isPolice = isPoliceRole(user?.role);
+  const isCollaborator = isCollaboratorRole(user?.role);
+  const visibleTabs = isAdmin ? ADMIN_TABS : isPolice ? POLICE_TABS : isCollaborator ? COLLAB_TABS : TABS;
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
     <StatusBar barStyle="dark-content" backgroundColor={C.paper} />
     <View style={styles.topBar}><View style={styles.brand}><Image source={require("./assets/icon.png")} style={{ width: 38, height: 38, borderRadius: 12 }} /><View><Text style={styles.brandName}>Signal-Moi</Text><Text style={styles.brandPlace}>SÉDHIOU · SÉNÉGAL</Text></View></View>
       <Pressable style={styles.topBell} onPress={() => token ? openNotifications() : setScreen('auth')}><Ionicons name="notifications-outline" size={22} color={C.ink} />{notifications.some(n => !n.est_lu) ? <View style={styles.badgeDot} /> : null}</Pressable>
     </View>
     {error ? <Pressable onPress={refresh} style={styles.errorBanner}><Text style={styles.errorText}>{error} · Réessayer</Text></Pressable> : null}
-    {!token && tab === 'vert' ? renderVert() : !token ? <ScrollView contentContainerStyle={styles.content}><View style={styles.hero}><Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text><Text style={styles.heroGreeting}>Un signalement clair pour une réponse plus rapide.</Text><Text style={styles.heroSub}>Signalez les urgences, les besoins du terrain et les atteintes à l’environnement à Sédhiou.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /><Button title="Découvrir Signal-Moi Vert" secondary onPress={() => setTab('vert')} /></View><SectionTitle title="Comment ça marche ?" /><View style={styles.stepCard}><Text style={styles.stepNumber}>01</Text><Text style={styles.cardTitle}>Décrire</Text><Text style={styles.cardSub}>Expliquez la situation et choisissez sa catégorie.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>02</Text><Text style={styles.cardTitle}>Localiser</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou votre position GPS facultative.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>03</Text><Text style={styles.cardTitle}>Suivre</Text><Text style={styles.cardSub}>Retrouvez l’évolution de vos contributions.</Text></View></ScrollView> : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'profile' ? renderProfile() : renderAdminHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : renderProfile()}
+    {!token && tab === 'vert' ? renderVert() : !token ? <ScrollView contentContainerStyle={styles.content}><View style={styles.hero}><Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text><Text style={styles.heroGreeting}>Un signalement clair pour une réponse plus rapide.</Text><Text style={styles.heroSub}>Signalez les urgences, les besoins du terrain et les atteintes à l’environnement à Sédhiou.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /><Button title="Découvrir Signal-Moi Vert" secondary onPress={() => setTab('vert')} /></View><SectionTitle title="Comment ça marche ?" /><View style={styles.stepCard}><Text style={styles.stepNumber}>01</Text><Text style={styles.cardTitle}>Décrire</Text><Text style={styles.cardSub}>Expliquez la situation et choisissez sa catégorie.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>02</Text><Text style={styles.cardTitle}>Localiser</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou votre position GPS facultative.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>03</Text><Text style={styles.cardTitle}>Suivre</Text><Text style={styles.cardSub}>Retrouvez l’évolution de vos contributions.</Text></View></ScrollView> : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'profile' ? renderProfile() : renderAdminHome() : isPolice ? tab === 'police-alerts' ? renderPoliceAlerts() : tab === 'police-stats' ? renderPoliceStats() : tab === 'profile' ? renderProfile() : renderPoliceHome() : isCollaborator ? tab === 'collab-cases' ? renderCollaboratorCases() : tab === 'collab-campaigns' ? renderCollaboratorCampaigns() : tab === 'profile' ? renderProfile() : renderCollaboratorHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : renderProfile()}
     <View style={styles.tabBar}>{visibleTabs.map(item => <Pressable key={item.id} onPress={() => { if (item.id !== 'home' && !token) { setScreen('auth'); return; } setTab(item.id); }} style={styles.tabItem}><Ionicons name={item.icon} size={22} color={tab === item.id ? C.green : '#8A9991'} /><Text style={[styles.tabLabel, tab === item.id && styles.tabLabelActive]}>{item.label}</Text>{tab === item.id ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View>
   </SafeAreaView>;
 }
