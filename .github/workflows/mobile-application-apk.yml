@@ -112,8 +112,4 @@ jobs:
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create android-v1.0.0 output/signal-moi-citoyen.apk \\
-            --title "Signal-Moi Android v1.0.0" \\
-            --notes "Première version publique de la nouvelle application mobile Signal-Moi. APK construit et testé par le workflow Android." \\
-            --latest
+        run: gh release create android-v1.0.0 output/signal-moi-citoyen.apk --title "Signal-Moi Android v1.0.0" --notes "Première version publique de la nouvelle application mobile Signal-Moi. APK construit et testé par le workflow Android." --latest
