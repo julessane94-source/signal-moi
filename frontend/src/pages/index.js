@@ -81,6 +81,7 @@ export default function Home() {
   const [activeFilter, setActiveFilter] = useState('Tous')
 
   const filteredPosts = activeFilter === 'Tous' ? posts : posts.filter(p => p.category === activeFilter)
+  const blogCategories = ['Tous', ...new Set(posts.map(post => post.category).filter(Boolean))]
   const slideshowImages = Array.isArray(config.home_page?.images) ? config.home_page.images.filter(Boolean) : []
   const slideshowVideos = Array.isArray(config.home_page?.videos) ? config.home_page.videos.filter(Boolean) : []
 
@@ -95,6 +96,7 @@ export default function Home() {
           icon: '📰',
           title: post.title,
           excerpt: post.excerpt || '',
+          category: post.category || 'Actualités',
           date: post.published_at ? new Date(post.published_at).toLocaleDateString('fr-FR') : '',
           author: post.author ? `${post.author.prenom || ''} ${post.author.nom || ''}`.trim() : 'Équipe Signal-Moi',
           href: `/blog/${post.slug}`,
@@ -523,7 +525,7 @@ export default function Home() {
               <div className="flex min-w-0 flex-col gap-2 text-sm text-gray-500 sm:flex-row sm:items-center">
                 <span className="hidden sm:inline">Filtrer :</span>
                 <div className="flex flex-wrap gap-1">
-                  {['Tous','Guides','Tutoriels','Témoignages','Actualités','Sécurité'].map((tab) => (
+                  {blogCategories.map((tab) => (
                     <button
                       key={tab}
                       onClick={() => setActiveFilter(tab)}
