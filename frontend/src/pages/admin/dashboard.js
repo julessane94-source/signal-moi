@@ -756,6 +756,7 @@ export default function AdminDashboard() {
               { id: 'users', label: 'Utilisateurs', icon: Users },
               { id: 'signalements', label: 'Signalements', icon: DocumentText },
               { id: 'campagnes', label: 'Campagnes', icon: BarChart },
+              { id: 'blog', label: 'Blog', icon: DocumentText },
               { id: 'config', label: 'Configuration', icon: Cog },
               { id: 'settings', label: 'Paramètres', icon: Cog }
             ].map((tab) => {
@@ -764,7 +765,7 @@ export default function AdminDashboard() {
               <motion.button
                 key={tab.id}
                 whileHover={{ y: -2 }}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => tab.id === 'blog' ? window.location.assign('/admin/blog') : setActiveTab(tab.id)}
                 className={`flex-none shrink-0 whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-3 font-semibold transition-all ${
                   activeTab === tab.id
                     ? 'bg-slate-950 text-white shadow-lg'
