@@ -52,6 +52,9 @@ export default function Home() {
   const [isIOSSafari, setIsIOSSafari] = useState(false)
   const [locationStatus, setLocationStatus] = useState('idle')
   const [locationMessage, setLocationMessage] = useState('')
+  const [showFirstVisitSetup, setShowFirstVisitSetup] = useState(false)
+  const [setupStep, setSetupStep] = useState(0)
+  const [notificationSetupMessage, setNotificationSetupMessage] = useState('')
 
   const [collaboratorCampaigns, setCollaboratorCampaigns] = useState([])
 
@@ -86,6 +89,17 @@ export default function Home() {
   const filteredPosts = activeFilter === 'Tous' ? posts : posts.filter(p => p.category === activeFilter)
   const slideshowImages = Array.isArray(config.home_page?.images) ? config.home_page.images.filter(Boolean) : []
   const slideshowVideos = Array.isArray(config.home_page?.videos) ? config.home_page.videos.filter(Boolean) : []
+
+  useEffect(() => {
+    try {
+      if (!window.localStorage.getItem('signal_moi_first_visit_setup_done')) {
+        const timer = window.setTimeout(() => setShowFirstVisitSetup(true), 650)
+        return () => window.clearTimeout(timer)
+      }
+    } catch (error) {
+      setShowFirstVisitSetup(true)
+    }
+  }, [])
 
   useEffect(() => {
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
@@ -160,6 +174,42 @@ export default function Home() {
     )
   }
 
+  const finishFirstVisitSetup = () => {
+    try { window.localStorage.setItem('signal_moi_first_visit_setup_done', 'true') } catch (error) { /* stockage facultatif */ }
+    setShowFirstVisitSetup(false)
+  }
+
+  const handleSetupInstall = async () => {
+    if (isIOSSafari) {
+      setShowIOSInstallHelp(true)
+      setSetupStep(1)
+      return
+    }
+    if (deferredPrompt) {
+      await handleInstall()
+      setSetupStep(1)
+      return
+    }
+    window.location.href = '/download'
+  }
+
+  const handleSetupNotifications = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setNotificationSetupMessage('Les notifications du navigateur ne sont pas prises en charge sur cet appareil.')
+      return
+    }
+    try {
+      const permission = await Notification.requestPermission()
+      setNotificationSetupMessage(permission === 'granted'
+        ? 'Notifications autorisées sur cet appareil.'
+        : permission === 'denied'
+          ? 'Autorisation refusée. Vous pourrez la modifier dans les paramètres du navigateur.'
+          : 'Vous pourrez autoriser les notifications plus tard.')
+    } catch (error) {
+      setNotificationSetupMessage('Impossible de demander l’autorisation maintenant. Réessayez depuis les paramètres du navigateur.')
+    }
+  }
+
   const handleInstall = async () => {
     if (!deferredPrompt) return
     deferredPrompt.prompt()
@@ -195,7 +245,7 @@ export default function Home() {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(110,231,183,.34),transparent_48%),linear-gradient(125deg,#064e3b_0%,#0f766e_58%,#047857_100%)]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,78,59,0.12)_0%,rgba(6,78,59,0.02)_100%)]" />
           <div className="home-container relative py-12 sm:py-16 lg:py-20">
-            <div className="grid min-w-0 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)] lg:gap-16">
+            <div className="grid min-w-0 grid-cols-1 items-center gap-10">
               <div className="hero-copy-enter min-w-0 max-w-3xl">
                 <div className="inline-flex max-w-full items-center gap-3 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-50 backdrop-blur sm:px-4 sm:text-xs sm:tracking-[0.2em]">
                   <img src={getImageUrl(config.logoUrl)} alt="Logo Signal-Moi" className="h-7 w-7 rounded object-cover" />
@@ -234,11 +284,11 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="hero-visual-float min-w-0 w-full">
+              <div className="hero-visual-float order-first min-w-0 w-full">
                 <div className="hero-slideshow overflow-hidden rounded-[2rem] border border-white/15 bg-white/10 p-2 shadow-2xl backdrop-blur transition duration-500 hover:shadow-emerald-400/20">
                   {slideshowImages.length > 0 ? (
                     <div className="relative">
-                      <div className="relative h-[300px] w-full overflow-hidden rounded-[1.45rem] bg-slate-950 sm:h-[400px] lg:h-[460px]">
+                      <div className="relative h-[280px] w-full overflow-hidden rounded-[1.45rem] bg-slate-950 sm:h-[390px] lg:h-[520px]">
                         <Image
                           key={`${slideIndex}-${slideshowImages[slideIndex]}`}
                           src={getImageUrl(slideshowImages[slideIndex], { preferApi: true })}
@@ -543,6 +593,56 @@ export default function Home() {
           </div>
         </section>
       </main>
+      {showFirstVisitSetup && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="first-visit-title" className="relative w-full max-w-lg rounded-3xl border border-emerald-100 bg-white p-6 shadow-2xl sm:p-8">
+            <button type="button" onClick={finishFirstVisitSetup} className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-600 hover:bg-slate-200" aria-label="Fermer">×</button>
+            <p className="text-xs font-extrabold uppercase tracking-[.18em] text-emerald-700">Bienvenue sur Signal-Moi</p>
+            <h2 id="first-visit-title" className="mt-2 pr-8 text-2xl font-extrabold tracking-tight text-slate-950">Préparons votre expérience</h2>
+            <div className="mt-5 flex items-center gap-2" aria-label={`Étape ${setupStep + 1} sur 3`}>
+              {[0,1,2].map((step) => <span key={step} className={`h-1.5 flex-1 rounded-full ${step <= setupStep ? 'bg-emerald-600' : 'bg-slate-200'}`} />)}
+            </div>
+            {setupStep === 0 && (
+              <div className="mt-6">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-3xl">📲</div>
+                <h3 className="mt-4 text-lg font-bold text-slate-900">1. Installer l’application mobile</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Retrouvez Signal-Moi plus facilement sur votre téléphone et accédez rapidement aux signalements.</p>
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                  <button type="button" onClick={handleSetupInstall} className="min-h-12 flex-1 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800">Installer l’application</button>
+                  <button type="button" onClick={() => setSetupStep(1)} className="min-h-12 rounded-xl border border-slate-200 px-5 py-3 font-semibold text-slate-700">Continuer sans installer</button>
+                </div>
+              </div>
+            )}
+            {setupStep === 1 && (
+              <div className="mt-6">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-100 text-3xl">📍</div>
+                <h3 className="mt-4 text-lg font-bold text-slate-900">2. Activer la localisation</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Votre position aide à situer précisément un signalement. Elle n’est demandée qu’avec votre accord et vous gardez le choix de la partager.</p>
+                {locationMessage && <p role="status" className="mt-3 text-sm text-slate-600">{locationMessage}</p>}
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                  <button type="button" onClick={() => { requestHomepageLocation(); setSetupStep(2) }} disabled={locationStatus === 'loading'} className="min-h-12 flex-1 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:opacity-60">Autoriser la localisation</button>
+                  <button type="button" onClick={() => setSetupStep(2)} className="min-h-12 rounded-xl border border-slate-200 px-5 py-3 font-semibold text-slate-700">Plus tard</button>
+                </div>
+              </div>
+            )}
+            {setupStep === 2 && (
+              <div className="mt-6">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-3xl">🔔</div>
+                <h3 className="mt-4 text-lg font-bold text-slate-900">3. Activer les notifications</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Recevez les informations et mises à jour utiles de Signal-Moi. Votre navigateur vous demandera votre accord.</p>
+                {notificationSetupMessage && <p role="status" className="mt-3 text-sm text-slate-600">{notificationSetupMessage}</p>}
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                  <button type="button" onClick={handleSetupNotifications} className="min-h-12 flex-1 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800">Autoriser les notifications</button>
+                  <button type="button" onClick={finishFirstVisitSetup} className="min-h-12 rounded-xl border border-slate-200 px-5 py-3 font-semibold text-slate-700">Terminer</button>
+                </div>
+                {notificationSetupMessage && <button type="button" onClick={finishFirstVisitSetup} className="mt-3 w-full text-sm font-semibold text-emerald-800 underline">Continuer vers le site</button>}
+              </div>
+            )}
+            <p className="mt-6 text-center text-xs leading-5 text-slate-500">Ces autorisations sont facultatives. Vous pouvez les refuser ou les activer plus tard dans les paramètres de votre appareil.</p>
+            <button type="button" onClick={finishFirstVisitSetup} className="mt-3 w-full text-sm font-medium text-slate-500 underline underline-offset-4">Passer cette configuration</button>
+          </section>
+        </div>
+      )}
       {showIOSInstallHelp && (
         <div className="ios-install-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowIOSInstallHelp(false) }}>
           <section role="dialog" aria-modal="true" aria-labelledby="ios-install-title" className="ios-install-dialog" onKeyDown={(event) => { if (event.key === 'Escape') setShowIOSInstallHelp(false) }}>
