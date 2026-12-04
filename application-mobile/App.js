@@ -3,7 +3,7 @@ import {
   ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable,
   RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TextInput, View
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
@@ -63,7 +63,7 @@ function Empty({ title, text }) {
   return <View style={styles.empty}><Ionicons name="file-tray-outline" size={28} color={C.muted} /><Text style={styles.emptyTitle}>{title}</Text><Text style={styles.emptyText}>{text}</Text></View>;
 }
 
-export default function App() {
+function AppContent() {
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
   const [tab, setTab] = useState('home');
@@ -579,3 +579,7 @@ const styles = StyleSheet.create({
   tabLabelActive: { color: C.green, fontWeight: '900' },
   tabIndicator: { position: 'absolute', top: -8, height: 3, width: 24, borderRadius: 3, backgroundColor: C.green }
 });
+
+export default function App() {
+  return <SafeAreaProvider><AppContent /></SafeAreaProvider>;
+}
