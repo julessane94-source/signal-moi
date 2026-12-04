@@ -108,6 +108,8 @@ function AppContent() {
   const [dashboard, setDashboard] = useState(null);
   const [reports, setReports] = useState([]);
   const [environmentReports, setEnvironmentReports] = useState([]);
+  const [plaidoyers, setPlaidoyers] = useState([]);
+  const [signedPlaidoyerIds, setSignedPlaidoyerIds] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [registeredCampaignIds, setRegisteredCampaignIds] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -187,7 +189,7 @@ function AppContent() {
         return { uri: /^https?:\\/\\//i.test(raw) || raw.startsWith('data:') ? raw : `${base}${raw.startsWith('/') ? '' : '/'}${raw}`, title: item.title || page?.heroText || 'La voix des communautés', text: item.description || page?.content || 'Signaler, agir et suivre les réponses au sein de votre communauté.', key: String(index) };
       }).filter(Boolean));
     }).catch(() => {});
-    Notifications.getPermissionsAsync().then(p => setWeatherAlertsEnabled(!!p.granted && false)).catch(() => {});
+    AsyncStorage.getItem('signal_moi_weather_alerts_enabled').then(value => setWeatherAlertsEnabled(value === 'true')).catch(() => {});
     if (Platform.OS === 'android') Notifications.setNotificationChannelAsync('signal-moi-alerts', { name: 'Alertes Signal-Moi', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 250, 250], lightColor: '#087B55' }).catch(() => {});
   }, []);
 
@@ -299,13 +301,15 @@ function AppContent() {
         if (results.some(result => result.status === 'rejected')) setError('Certaines données de votre espace partenaire n’ont pas pu être chargées.');
         return;
       }
-      const [dash, myReports, env, campaignList, notes, queue] = await Promise.all([
+      const [dash, myReports, env, campaignList, notes, queue, plaidoyerList, signedList] = await Promise.all([
         api('/citizen/dashboard'),
         api('/citizen/signalements'),
         api('/environmental/reports?limit=50'),
         api('/campagnes?limit=8'),
         api('/citizen/notifications'),
-        AsyncStorage.getItem('signal_moi_pending_reports')
+        AsyncStorage.getItem('signal_moi_pending_reports'),
+        api('/plaidoyers'),
+        api(`/plaidoyers/signed/user/${encodeURIComponent(user?.id || '')}`)
       ]);
       setDashboard(dash.dashboard || null);
       setReports(myReports.signalements || []);
@@ -314,6 +318,8 @@ function AppContent() {
       setRegisteredCampaignIds((dash.dashboard?.inscriptions || []).map(item => String(item.campagne_id)));
       setNotifications(notes.notifications || []);
       setPending(queue ? JSON.parse(queue) : []);
+      setPlaidoyers(Array.isArray(plaidoyerList) ? plaidoyerList : plaidoyerList.plaidoyers || []);
+      setSignedPlaidoyerIds((Array.isArray(signedList) ? signedList : signedList.plaidoyers || []).map(item => String(item.id)));
     } catch (e) {
       setError(e.message || 'Impossible de charger vos informations.');
     }
@@ -377,6 +383,19 @@ function AppContent() {
       Alert.alert('Mot de passe modifié', result.message || 'Vous pouvez maintenant vous connecter.');
       setAuthMode('login'); setPassword(newPassword); setNewPassword(''); setResetCode('');
     } catch (e) { Alert.alert('Réinitialisation impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function signPlaidoyer(item) {
+    if (!token) { setScreen('auth'); return; }
+    const id = String(item.id);
+    if (signedPlaidoyerIds.includes(id)) return;
+    setBusy(true);
+    try {
+      await api(`/plaidoyers/${encodeURIComponent(id)}/sign`, { method: 'POST', body: {} });
+      setSignedPlaidoyerIds(current => [...current, id]);
+      Alert.alert('Signature enregistrée', 'Merci pour votre engagement citoyen.');
+    } catch (e) { Alert.alert('Signature impossible', e.message || 'Réessayez plus tard.'); }
     finally { setBusy(false); }
   }
 
@@ -459,6 +478,7 @@ function AppContent() {
         });
       }
       setWeatherAlertsEnabled(true);
+      await AsyncStorage.setItem('signal_moi_weather_alerts_enabled', 'true');
       Alert.alert('Alertes météo activées', alerts.length ? `${alerts.length} alerte(s) météo prévisionnelle(s) programmée(s) pour les prochaines heures.` : 'Aucun phénomène météo important détecté dans les prochaines heures. Les prévisions sont maintenant consultables ici.');
     } catch (e) {
       Alert.alert('Météo indisponible', e.message || 'Impossible de récupérer les prévisions.');
@@ -652,12 +672,15 @@ function AppContent() {
         <Quick icon="calendar-outline" title="Campagnes" subtitle="Agir ensemble" onPress={() => setScreen('campaigns')} />
         <Quick icon="notifications-outline" title="Notifications" subtitle="Vos actualités" onPress={openNotifications} />
         <Quick icon="chatbubbles-outline" title="SUPERMAN" subtitle="Votre assistant" onPress={() => setTab('superman')} />
+        <Quick icon="megaphone-outline" title="Plaidoyers" subtitle="Soutenir une cause" onPress={() => setScreen('plaidoyers')} />
       </View>
       <SectionTitle title="Mes dernières actions" action="Tout voir" onAction={() => setTab('tracking')} />
       {[...reports.slice(0, 2), ...environmentReports.slice(0, 2)].slice(0, 3).map((item, i) => <ReportCard key={item.id || i} item={item} environmental={!!item.category} />)}
       {!reports.length && !environmentReports.length ? <Empty title="Bienvenue sur Signal-Moi" text="Vos signalements et alertes apparaîtront ici dès votre première contribution." /> : null}
       <SectionTitle title="Campagnes communautaires" action="Voir tout" onAction={() => setScreen('campaigns')} />
       {campaigns.slice(0, 3).map(c => <View style={styles.campaignCard} key={c.id}><Text style={styles.campaignTag}>INITIATIVE LOCALE</Text><Text style={styles.cardTitle}>{c.titre}</Text><Text style={styles.cardSub}>{c.lieu || 'Sédhiou'} · {formatDate(c.date_debut)}</Text></View>)}
+      <SectionTitle title="Plaidoyers citoyens" action="Découvrir" onAction={() => setScreen('plaidoyers')} />
+      {plaidoyers.slice(0, 2).map(item => <View key={item.id} style={styles.campaignCard}><Text style={styles.campaignTag}>ENGAGEMENT CITOYEN</Text><Text style={styles.cardTitle}>{item.titre}</Text><Text style={styles.cardSub}>{item.description || item.contenu || ''}</Text><Text style={styles.dateText}>{item.nombre_signatures_total || 0} signature(s)</Text><Button title={signedPlaidoyerIds.includes(String(item.id)) ? 'Déjà signé' : 'Signer ce plaidoyer'} secondary onPress={() => signPlaidoyer(item)} disabled={signedPlaidoyerIds.includes(String(item.id))} /></View>)}
     </ScrollView>;
   }
 
@@ -921,6 +944,21 @@ function AppContent() {
     </ScrollView></KeyboardAvoidingView>;
   }
 
+  function renderPlaidoyers() {
+    return <ScrollView contentContainerStyle={styles.content}>
+      <Text style={styles.pageTitle}>Plaidoyers citoyens</Text>
+      <Text style={styles.pageSub}>Soutenez les initiatives et les causes portées par la communauté.</Text>
+      {plaidoyers.length ? plaidoyers.map(item => <View key={item.id} style={styles.campaignCard}>
+        <Text style={styles.campaignTag}>{item.categorie || 'CAUSE COMMUNAUTAIRE'}</Text>
+        <Text style={styles.cardTitle}>{item.titre}</Text>
+        <Text style={styles.cardSub}>{item.description || item.contenu || ''}</Text>
+        <Text style={styles.dateText}>{item.nombre_signatures_total || 0} signature(s) · Objectif : {item.objectif_signatures || '—'}</Text>
+        <Button title={signedPlaidoyerIds.includes(String(item.id)) ? 'Vous avez signé' : 'Signer le plaidoyer'} secondary onPress={() => signPlaidoyer(item)} disabled={signedPlaidoyerIds.includes(String(item.id))} loading={busy} />
+      </View>) : <Empty title="Aucun plaidoyer publié" text="Les appels à mobilisation apparaîtront ici." />}
+      <Button title="Retour à l’accueil" secondary onPress={() => setScreen('main')} />
+    </ScrollView>;
+  }
+
   function renderCampaigns() {
     return <ScrollView contentContainerStyle={styles.content}><Text style={styles.pageTitle}>Campagnes locales</Text><Text style={styles.pageSub}>Découvrez les initiatives et les actions collectives près de chez vous.</Text>{campaigns.length ? campaigns.map(c => { const registered = registeredCampaignIds.includes(String(c.id)); return <View key={c.id} style={styles.campaignCard}><Text style={styles.campaignTag}>{c.type || 'INITIATIVE'}</Text><Text style={styles.cardTitle}>{c.titre}</Text><Text style={styles.cardSub}>{c.description}</Text><Text style={styles.cardSub}>{c.lieu || 'Sédhiou'} · {formatDate(c.date_debut)}</Text><Button title={registered ? 'Se désinscrire' : 'Participer à cette campagne'} secondary={!registered} onPress={() => toggleCampaignRegistration(c)} loading={busy} /></View>; }) : <Empty title="Aucune campagne publiée" text="Les prochaines initiatives apparaîtront ici." />}<Button title="Retour à l’accueil" secondary onPress={() => setScreen('main')} /></ScrollView>;
   }
@@ -930,6 +968,7 @@ function AppContent() {
   }
 
   if (!token && screen === 'auth') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} />{renderAuth()}</SafeAreaView>;
+  if (token && screen === 'plaidoyers') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Engagement citoyen</Text><View style={{ width: 24 }} /></View>{renderPlaidoyers()}</SafeAreaView>;
   if (token && screen === 'campaigns') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Communauté</Text><View style={{ width: 24 }} /></View>{renderCampaigns()}</SafeAreaView>;
   if (token && screen === 'notifications') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Activité</Text><View style={{ width: 24 }} /></View>{renderNotifications()}</SafeAreaView>;
 
