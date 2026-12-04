@@ -43,6 +43,11 @@ jobs:
       - name: Install application dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Align native packages with the installed Expo SDK
+        run: |
+          npx expo install --fix
+          npx expo install --check
+
       - name: Generate native Android project
         env:
           CI: "1"
