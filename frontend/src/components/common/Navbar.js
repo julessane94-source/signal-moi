@@ -190,6 +190,11 @@ export default function Navbar() {
             <span aria-hidden="true">🌿</span> Signal-Moi Vert
           </Link>
         </div>
+        <div className="hidden sm:block">
+          <Link href="/download" className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white shadow-md shadow-emerald-700/20 transition hover:-translate-y-0.5 hover:bg-emerald-700">
+            <span aria-hidden="true">📲</span> Télécharger l’application
+          </Link>
+        </div>
         <div className="hidden md:flex items-center gap-3">
           <Link href="/donate">
             <motion.a whileHover={{ scale: 1.03 }} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2 font-semibold text-white shadow-lg shadow-emerald-700/20 transition hover:from-emerald-700 hover:to-teal-700">
@@ -319,6 +324,9 @@ export default function Navbar() {
             exit={{ opacity: 0, y: -10 }}
             className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-slate-200 bg-white/95 px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-sm lg:hidden"
           >
+            <Link href="/download" onClick={() => setMobileMenuOpen(false)} className="mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 font-extrabold text-white shadow-md transition hover:bg-emerald-700">
+              <span aria-hidden="true">📲</span> Télécharger l’application
+            </Link>
             <div className="flex items-center justify-between border-b border-slate-200 pb-4 mb-4">
               <span className="text-sm font-black uppercase tracking-[0.14em] text-slate-900">Navigation</span>
               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{user ? `Bonjour, ${user.prenom}` : 'Visiteur'}</span>
