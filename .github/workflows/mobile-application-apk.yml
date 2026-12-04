@@ -93,6 +93,9 @@ jobs:
           file output/signal-moi-citoyen.apk
           ls -lh output/signal-moi-citoyen.apk
 
+      - name: Verify APK signature and print certificate fingerprints
+        run: "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs output/signal-moi-citoyen.apk
+
       - name: Upload new application APK
         uses: actions/upload-artifact@v7
         with:
