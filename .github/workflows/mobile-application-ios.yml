@@ -53,9 +53,9 @@ jobs:
           set -euo pipefail
           WORKSPACE="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
           test -n "$WORKSPACE"
-          SCHEME="EXApplication"
+          SCHEME="SignalMoi"
           echo "Workspace: $WORKSPACE"
-          echo "Explicit application scheme: $SCHEME"
+          echo "Actual iOS app scheme: $SCHEME"
           xcodebuild -list -workspace "$WORKSPACE"
           xcodebuild \
             -workspace "$WORKSPACE" \
