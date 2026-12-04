@@ -1,0 +1,517 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable,
+  RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TextInput, View
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
+import * as ImagePicker from 'expo-image-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { api, getToken, saveToken, clearToken } from './src/api';
+import { C, shadow } from './src/theme';
+
+const TABS = [
+  { id: 'home', label: 'Accueil', icon: 'home-outline' },
+  { id: 'report', label: 'Signaler', icon: 'add-circle-outline' },
+  { id: 'tracking', label: 'Suivi', icon: 'time-outline' },
+  { id: 'vert', label: 'Vert', icon: 'leaf-outline' },
+  { id: 'profile', label: 'Compte', icon: 'person-outline' }
+];
+const CATEGORIES = [
+  { id: 'dechets', label: 'Déchets', icon: 'trash-outline' },
+  { id: 'eau', label: 'Eau', icon: 'water-outline' },
+  { id: 'biodiversite', label: 'Biodiversité', icon: 'bug-outline' },
+  { id: 'foret', label: 'Forêt', icon: 'leaf-outline' },
+  { id: 'pollution', label: 'Pollution', icon: 'cloud-outline' },
+  { id: 'erosion', label: 'Érosion', icon: 'earth-outline' },
+  { id: 'climat', label: 'Climat', icon: 'sunny-outline' },
+  { id: 'autre', label: 'Autre', icon: 'ellipsis-horizontal-circle-outline' }
+];
+const INCIDENTS = ['Sécurité publique', 'Voirie et éclairage', 'Incident urgent', 'Préoccupation communautaire', 'Autre'];
+const statusLabel = (status) => ({
+  nouveau: 'Nouveau', en_verification: 'En vérification', confirme: 'Confirmé',
+  transmis: 'Transmis', en_cours: 'En cours', resolu: 'Résolu', rejete: 'Rejeté'
+}[String(status || '').toLowerCase()] || status || 'En attente');
+const formatDate = (value) => value ? new Date(value).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Date inconnue';
+
+function Button({ title, onPress, secondary, disabled, icon, loading }) {
+  return <Pressable onPress={onPress} disabled={disabled || loading} style={[styles.button, secondary && styles.buttonSecondary, (disabled || loading) && { opacity: 0.55 }]}>
+    {loading ? <ActivityIndicator color={secondary ? C.green : C.white} /> : <>
+      {icon ? <Ionicons name={icon} size={18} color={secondary ? C.green : C.white} /> : null}
+      <Text style={[styles.buttonText, secondary && { color: C.green }]}>{title}</Text>
+    </>}
+  </Pressable>;
+}
+function Field({ label, value, onChangeText, placeholder, multiline, keyboardType, secureTextEntry }) {
+  return <View style={styles.fieldWrap}>
+    <Text style={styles.fieldLabel}>{label}</Text>
+    <TextInput
+      value={value} onChangeText={onChangeText} placeholder={placeholder}
+      placeholderTextColor="#9AA8A0" multiline={multiline} keyboardType={keyboardType || 'default'}
+      secureTextEntry={secureTextEntry} style={[styles.input, multiline && styles.textArea]}
+      textAlignVertical={multiline ? 'top' : 'center'} autoCapitalize={keyboardType === 'email-address' ? 'none' : 'sentences'}
+    />
+  </View>;
+}
+function SectionTitle({ title, action, onAction }) {
+  return <View style={styles.sectionHead}><Text style={styles.sectionTitle}>{title}</Text>
+    {action ? <Pressable onPress={onAction}><Text style={styles.sectionAction}>{action}</Text></Pressable> : null}
+  </View>;
+}
+function Empty({ title, text }) {
+  return <View style={styles.empty}><Ionicons name="file-tray-outline" size={28} color={C.muted} /><Text style={styles.emptyTitle}>{title}</Text><Text style={styles.emptyText}>{text}</Text></View>;
+}
+
+export default function App() {
+  const [token, setToken] = useState(null);
+  const [user, setUser] = useState(null);
+  const [tab, setTab] = useState('home');
+  const [screen, setScreen] = useState('main');
+  const [authMode, setAuthMode] = useState('login');
+  const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [dashboard, setDashboard] = useState(null);
+  const [reports, setReports] = useState([]);
+  const [environmentReports, setEnvironmentReports] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [error, setError] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [reportMode, setReportMode] = useState('citoyen');
+  const [reportTitle, setReportTitle] = useState('');
+  const [reportDescription, setReportDescription] = useState('');
+  const [reportType, setReportType] = useState(INCIDENTS[0]);
+  const [environmentCategory, setEnvironmentCategory] = useState('dechets');
+  const [commune, setCommune] = useState('Sédhiou');
+  const [locality, setLocality] = useState('');
+  const [coords, setCoords] = useState(null);
+  const [photo, setPhoto] = useState(null);
+  const [anonymous, setAnonymous] = useState(false);
+  const [pending, setPending] = useState([]);
+  const [authFirst, setAuthFirst] = useState('');
+  const [authLast, setAuthLast] = useState('');
+
+  const greeting = useMemo(() => {
+    const hour = new Date().getHours();
+    return hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const stored = await getToken();
+      if (!stored) return;
+      try {
+        const result = await api('/auth/me');
+        setToken(stored);
+        setUser(result.user);
+      } catch {
+        await clearToken();
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (token) loadData();
+  }, [token]);
+
+  async function loadData() {
+    setError('');
+    try {
+      const [dash, myReports, env, campaignList, notes, queue] = await Promise.all([
+        api('/citizen/dashboard'),
+        api('/citizen/signalements'),
+        api('/environmental/reports?limit=50'),
+        api('/campagnes?limit=8'),
+        api('/citizen/notifications'),
+        AsyncStorage.getItem('signal_moi_pending_reports')
+      ]);
+      setDashboard(dash.dashboard || null);
+      setReports(myReports.signalements || []);
+      setEnvironmentReports(env.reports || []);
+      setCampaigns(Array.isArray(campaignList) ? campaignList : []);
+      setNotifications(notes.notifications || []);
+      setPending(queue ? JSON.parse(queue) : []);
+    } catch (e) {
+      setError(e.message || 'Impossible de charger vos informations.');
+    }
+  }
+
+  async function refresh() {
+    setRefreshing(true);
+    await loadData();
+    setRefreshing(false);
+  }
+
+  async function signIn() {
+    if (!email.trim() || !password) return Alert.alert('Connexion', 'Saisissez votre adresse e-mail et votre mot de passe.');
+    setBusy(true);
+    try {
+      const result = await api('/auth/login', { method: 'POST', body: { email: email.trim().toLowerCase(), password } });
+      await saveToken(result.token);
+      setToken(result.token);
+      setUser(result.user);
+      setScreen('main');
+      setTab('home');
+      setPassword('');
+    } catch (e) { Alert.alert('Connexion impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function signOut() {
+    await clearToken();
+    setToken(null); setUser(null); setDashboard(null);
+    setScreen('main'); setTab('home');
+  }
+
+  async function locate() {
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted') {
+        Alert.alert('Localisation désactivée', 'Vous pouvez continuer sans GPS et préciser le quartier manuellement.');
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+      Alert.alert('Position ajoutée', 'La position GPS sera jointe à votre signalement.');
+    } catch { Alert.alert('GPS indisponible', 'Saisissez votre quartier ou votre localité manuellement.'); }
+  }
+
+  async function pickPhoto() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) return Alert.alert('Autorisation requise', 'Autorisez l’accès aux photos pour joindre une preuve.');
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsEditing: false, quality: 0.82, videoMaxDuration: 45 });
+    if (!result.canceled && result.assets?.[0]) setPhoto(result.assets[0]);
+  }
+
+  async function saveOfflineDraft(payload) {
+    const current = await AsyncStorage.getItem('signal_moi_pending_reports');
+    const queue = current ? JSON.parse(current) : [];
+    queue.unshift({ ...payload, savedAt: new Date().toISOString() });
+    await AsyncStorage.setItem('signal_moi_pending_reports', JSON.stringify(queue.slice(0, 20)));
+    setPending(queue.slice(0, 20));
+  }
+
+  async function submitReport() {
+    if (!token) { setAuthMode('login'); setScreen('auth'); return; }
+    if (!reportTitle.trim() || !reportDescription.trim()) return Alert.alert('Informations manquantes', 'Ajoutez un titre et une description.');
+    if (reportMode === 'vert' && !commune.trim()) return Alert.alert('Commune requise', 'Indiquez la commune concernée.');
+    setBusy(true);
+    const payload = {
+      mode: reportMode, title: reportTitle.trim(), description: reportDescription.trim(),
+      type: reportType, category: environmentCategory, commune: commune.trim(),
+      locality: locality.trim(), latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null
+    };
+    try {
+      if (reportMode === 'vert') {
+        await api('/environmental/reports', { method: 'POST', body: {
+          clientRequestId: 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+            const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+          }),
+          title: payload.title, description: payload.description, category: payload.category,
+          commune: payload.commune, locality: payload.locality || null,
+          latitude: payload.latitude, longitude: payload.longitude
+        }});
+      } else {
+        const form = new FormData();
+        form.append('titre', payload.title);
+        form.append('description', payload.description);
+        form.append('type', payload.type);
+        form.append('localisation', payload.locality || payload.commune || user?.ville || 'Sédhiou');
+        form.append('latitude', payload.latitude == null ? '' : String(payload.latitude));
+        form.append('longitude', payload.longitude == null ? '' : String(payload.longitude));
+        form.append('estAnonyme', anonymous ? 'true' : 'false');
+        if (photo) form.append('fichiers', { uri: photo.uri, name: photo.fileName || 'preuve.jpg', type: photo.mimeType || 'image/jpeg' });
+        await api('/signalements', { method: 'POST', body: form });
+      }
+      Alert.alert('Signalement envoyé', 'Votre contribution a été transmise à Signal-Moi.');
+      setReportTitle(''); setReportDescription(''); setPhoto(null); setCoords(null); setLocality('');
+      setTab('tracking');
+      await loadData();
+    } catch (e) {
+      await saveOfflineDraft(payload);
+      Alert.alert('Envoi non abouti', `${e.message}\n\nVotre texte a été conservé dans les brouillons de cet appareil. Vous pourrez réessayer lorsque la connexion sera rétablie.`);
+    } finally { setBusy(false); }
+  }
+
+  async function retryDraft(item, index) {
+    setBusy(true);
+    try {
+      if (item.mode === 'vert') {
+        await api('/environmental/reports', { method: 'POST', body: {
+          clientRequestId: 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+            const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+          }),
+          title: item.title, description: item.description, category: item.category,
+          commune: item.commune, locality: item.locality || null,
+          latitude: item.latitude, longitude: item.longitude
+        }});
+      } else {
+        await api('/signalements', { method: 'POST', body: {
+          titre: item.title, description: item.description, type: item.type,
+          localisation: item.locality || item.commune || user?.ville || 'Sédhiou',
+          latitude: item.latitude, longitude: item.longitude, estAnonyme: false
+        }});
+      }
+      const next = pending.filter((_, i) => i !== index);
+      setPending(next);
+      await AsyncStorage.setItem('signal_moi_pending_reports', JSON.stringify(next));
+      await loadData();
+      Alert.alert('Brouillon transmis', 'Votre signalement a été envoyé.');
+    } catch (e) { Alert.alert('Nouvel essai impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  function renderHome() {
+    const first = user?.prenom || dashboard?.user?.prenom || 'citoyen';
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <View style={styles.hero}>
+        <View style={styles.heroTop}><View><Text style={styles.eyebrow}>SIGNAL-MOI · SÉDHIOU</Text><Text style={styles.heroGreeting}>{greeting}, {first}</Text><Text style={styles.heroSub}>Votre voix peut améliorer votre quartier.</Text></View>
+          <View style={styles.heroMark}><Ionicons name="megaphone" size={24} color={C.greenDark} /></View></View>
+        <View style={styles.heroActions}>
+          <Pressable style={styles.heroAction} onPress={() => { setReportMode('citoyen'); setTab('report'); }}><Ionicons name="alert-circle" size={21} color={C.white} /><Text style={styles.heroActionText}>Signaler un problème</Text></Pressable>
+          <Pressable style={styles.heroActionAlt} onPress={() => { setReportMode('vert'); setTab('report'); }}><Ionicons name="leaf" size={19} color={C.greenDark} /><Text style={styles.heroActionAltText}>Alerte environnementale</Text></Pressable>
+        </View>
+      </View>
+      <View style={styles.statsRow}>
+        <View style={styles.statCard}><Text style={styles.statValue}>{reports.length}</Text><Text style={styles.statLabel}>Signalements</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{environmentReports.length}</Text><Text style={styles.statLabel}>Alertes Vert</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{notifications.filter(n => !n.est_lu).length}</Text><Text style={styles.statLabel}>Notifications</Text></View>
+      </View>
+      <SectionTitle title="Accès rapides" />
+      <View style={styles.quickGrid}>
+        <Quick icon="time-outline" title="Mes suivis" subtitle="État des dossiers" onPress={() => setTab('tracking')} />
+        <Quick icon="leaf-outline" title="Signal-Moi Vert" subtitle="Protéger le territoire" onPress={() => setTab('vert')} />
+        <Quick icon="calendar-outline" title="Campagnes" subtitle="Agir ensemble" onPress={() => setScreen('campaigns')} />
+        <Quick icon="notifications-outline" title="Notifications" subtitle="Vos actualités" onPress={() => setScreen('notifications')} />
+      </View>
+      <SectionTitle title="Mes dernières actions" action="Tout voir" onAction={() => setTab('tracking')} />
+      {[...reports.slice(0, 2), ...environmentReports.slice(0, 2)].slice(0, 3).map((item, i) => <ReportCard key={item.id || i} item={item} environmental={!!item.category} />)}
+      {!reports.length && !environmentReports.length ? <Empty title="Bienvenue sur Signal-Moi" text="Vos signalements et alertes apparaîtront ici dès votre première contribution." /> : null}
+      <SectionTitle title="Campagnes communautaires" action="Voir tout" onAction={() => setScreen('campaigns')} />
+      {campaigns.slice(0, 3).map(c => <View style={styles.campaignCard} key={c.id}><Text style={styles.campaignTag}>INITIATIVE LOCALE</Text><Text style={styles.cardTitle}>{c.titre}</Text><Text style={styles.cardSub}>{c.lieu || 'Sédhiou'} · {formatDate(c.date_debut)}</Text></View>)}
+    </ScrollView>;
+  }
+
+  function renderReport() {
+    return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Text style={styles.pageTitle}>Faire un signalement</Text>
+      <Text style={styles.pageSub}>Décrivez une situation. Les équipes concernées pourront la traiter et vous tenir informé.</Text>
+      <View style={styles.segment}><Pressable onPress={() => setReportMode('citoyen')} style={[styles.segmentItem, reportMode === 'citoyen' && styles.segmentActive]}><Text style={[styles.segmentText, reportMode === 'citoyen' && styles.segmentTextActive]}>Citoyenneté</Text></Pressable><Pressable onPress={() => setReportMode('vert')} style={[styles.segmentItem, reportMode === 'vert' && styles.segmentActive]}><Text style={[styles.segmentText, reportMode === 'vert' && styles.segmentTextActive]}>Environnement</Text></Pressable></View>
+      {reportMode === 'vert' ? <>
+        <Text style={styles.fieldLabel}>Domaine environnemental</Text>
+        <View style={styles.categoryGrid}>{CATEGORIES.map(c => <Pressable key={c.id} onPress={() => setEnvironmentCategory(c.id)} style={[styles.categoryChip, environmentCategory === c.id && styles.categoryChipActive]}><Ionicons name={c.icon} size={17} color={environmentCategory === c.id ? C.white : C.green} /><Text style={[styles.categoryText, environmentCategory === c.id && { color: C.white }]}>{c.label}</Text></Pressable>)}</View>
+        <Field label="Commune *" value={commune} onChangeText={setCommune} placeholder="Ex. Sédhiou" />
+        <Field label="Quartier / localité" value={locality} onChangeText={setLocality} placeholder="Ex. Moricounda" />
+      </> : <>
+        <Text style={styles.fieldLabel}>Type de préoccupation</Text>
+        <View style={styles.categoryGrid}>{INCIDENTS.map(c => <Pressable key={c} onPress={() => setReportType(c)} style={[styles.categoryChip, reportType === c && styles.categoryChipActive]}><Text style={[styles.categoryText, reportType === c && { color: C.white }]}>{c}</Text></Pressable>)}</View>
+        <Field label="Quartier / lieu concerné" value={locality} onChangeText={setLocality} placeholder="Ex. Marché central, Moricounda..." />
+      </>}
+      <Field label="Titre *" value={reportTitle} onChangeText={setReportTitle} placeholder="Résumez le problème en quelques mots" />
+      <Field label="Description *" value={reportDescription} onChangeText={setReportDescription} placeholder="Que se passe-t-il ? Depuis quand ? Qui est concerné ?" multiline />
+      <View style={styles.attachRow}>
+        <Pressable style={styles.attachButton} onPress={pickPhoto}><Ionicons name="camera-outline" size={20} color={C.green} /><Text style={styles.attachText}>{photo ? 'Preuve sélectionnée' : 'Ajouter photo / vidéo'}</Text></Pressable>
+        <Pressable style={styles.attachButton} onPress={locate}><Ionicons name="location-outline" size={20} color={C.green} /><Text style={styles.attachText}>{coords ? 'GPS ajouté' : 'Ajouter GPS'}</Text></Pressable>
+      </View>
+      {photo ? <View style={styles.fileInfo}><Ionicons name="attach" size={16} color={C.green} /><Text style={styles.fileName}>{photo.fileName || 'Fichier sélectionné'}</Text><Pressable onPress={() => setPhoto(null)}><Ionicons name="close-circle" size={18} color={C.red} /></Pressable></View> : null}
+      {coords ? <Text style={styles.gpsInfo}>Position : {coords.latitude.toFixed(5)}, {coords.longitude.toFixed(5)}</Text> : null}
+      {reportMode === 'citoyen' ? <Pressable onPress={() => setAnonymous(!anonymous)} style={styles.checkRow}><Ionicons name={anonymous ? 'checkbox' : 'square-outline'} size={20} color={C.green} /><Text style={styles.checkText}>Envoyer ce signalement de manière anonyme</Text></Pressable> : null}
+      <Button title="Transmettre le signalement" icon="send-outline" onPress={submitReport} loading={busy} />
+      <Text style={styles.privacyNote}>Votre position GPS reste facultative. Elle n’est jointe que si vous l’autorisez.</Text>
+    </ScrollView>;
+  }
+
+  function renderTracking() {
+    const combined = [
+      ...reports.map(r => ({ ...r, _environmental: false })),
+      ...environmentReports.map(r => ({ ...r, titre: r.title, type: r.category, statut: r.status, localisation: [r.locality, r.commune].filter(Boolean).join(', '), date_signalement: r.created_at, _environmental: true }))
+    ].sort((a, b) => new Date(b.date_signalement || b.created_at || 0) - new Date(a.date_signalement || a.created_at || 0));
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <Text style={styles.pageTitle}>Mes suivis</Text><Text style={styles.pageSub}>Retrouvez vos signalements et consultez leur état d’avancement.</Text>
+      {pending.length ? <View style={styles.pendingBox}><Text style={styles.pendingTitle}>{pending.length} brouillon(s) à transmettre</Text><Text style={styles.cardSub}>Conservés sur cet appareil après un problème de connexion.</Text>{pending.map((p, i) => <View key={i} style={styles.pendingRow}><Text style={styles.pendingText}>{p.title}</Text><Pressable onPress={() => retryDraft(p, i)}><Text style={styles.sectionAction}>Réessayer</Text></Pressable></View>)}</View> : null}
+      {combined.length ? combined.map((r, i) => <ReportCard key={r.id || i} item={r} environmental={r._environmental} />) : <Empty title="Aucun dossier pour le moment" text="Lorsque vous envoyez un signalement, son suivi apparaît ici." />}
+    </ScrollView>;
+  }
+
+  function renderVert() {
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <View style={styles.vertHero}><Ionicons name="leaf" size={28} color={C.white} /><Text style={styles.vertTitle}>Signal-Moi Vert</Text><Text style={styles.vertSub}>Observer, documenter et protéger notre environnement.</Text><Button title="Signaler une atteinte" onPress={() => { setReportMode('vert'); setTab('report'); }} secondary /></View>
+      <SectionTitle title="Domaines d’observation" />
+      <View style={styles.quickGrid}>{CATEGORIES.map(c => <Quick key={c.id} icon={c.icon} title={c.label} subtitle="Observer et documenter" onPress={() => { setEnvironmentCategory(c.id); setReportMode('vert'); setTab('report'); }} />)}</View>
+      <SectionTitle title="Mes alertes environnementales" />
+      {environmentReports.length ? environmentReports.map(r => <ReportCard key={r.id} item={{ ...r, titre: r.title, statut: r.status, type: r.category, localisation: [r.locality, r.commune].filter(Boolean).join(', '), date_signalement: r.created_at }} environmental />) : <Empty title="Pas encore d’alerte" text="Contribuez à la veille environnementale de votre commune." />}
+    </ScrollView>;
+  }
+
+  function renderProfile() {
+    const current = user || dashboard?.user;
+    return <ScrollView contentContainerStyle={styles.content}>
+      <Text style={styles.pageTitle}>Mon compte</Text>
+      {current ? <View style={styles.profileCard}><View style={styles.avatar}><Text style={styles.avatarText}>{(current.prenom || 'S').charAt(0).toUpperCase()}</Text></View><Text style={styles.profileName}>{current.prenom} {current.nom}</Text><Text style={styles.cardSub}>{current.email}</Text><Text style={styles.cardSub}>{current.telephone || 'Téléphone non renseigné'} · {current.ville || 'Sédhiou'}</Text><View style={styles.profileDivider} /><Text style={styles.roleTag}>{current.role || 'citoyen'}</Text></View> : <View style={styles.profileCard}><Text style={styles.cardTitle}>Connectez-vous à Signal-Moi</Text><Text style={styles.cardSub}>Accédez à vos signalements et à leur suivi.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /></View>}
+      <View style={styles.settingsCard}><Text style={styles.settingsTitle}>Préférences et assistance</Text><Pressable style={styles.settingsRow} onPress={() => setScreen('notifications')}><Ionicons name="notifications-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Mes notifications</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable><Pressable style={styles.settingsRow} onPress={() => Alert.alert('Confidentialité', 'La localisation GPS est facultative et n’est transmise que lorsque vous l’ajoutez à un signalement.')}><Ionicons name="shield-checkmark-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Confidentialité</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable><Pressable style={styles.settingsRow} onPress={() => Alert.alert('Contact Signal-Moi', 'contact@signal-moi.com\n+221 77 885 16 91')}><Ionicons name="help-circle-outline" size={20} color={C.green} /><Text style={styles.settingsText}>Aide et contact</Text><Ionicons name="chevron-forward" size={18} color={C.muted} /></Pressable></View>
+      {current ? <Button title="Se déconnecter" secondary onPress={signOut} /> : null}
+      <Text style={styles.version}>Signal-Moi · Application citoyenne 1.0.0</Text>
+    </ScrollView>;
+  }
+
+  function renderAuth() {
+    return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView contentContainerStyle={styles.authContent} keyboardShouldPersistTaps="handled">
+      <View style={styles.authLogo}><Ionicons name="megaphone" size={32} color={C.white} /></View>
+      <Text style={styles.authTitle}>Bienvenue sur Signal-Moi</Text><Text style={styles.authSub}>Connectez-vous pour participer et suivre vos contributions.</Text>
+      <View style={styles.authCard}>
+        <Field label="Adresse e-mail" value={email} onChangeText={setEmail} placeholder="vous@exemple.com" keyboardType="email-address" />
+        <Field label="Mot de passe" value={password} onChangeText={setPassword} placeholder="Votre mot de passe" secureTextEntry />
+        <Button title="Se connecter" onPress={signIn} loading={busy} />
+        <Pressable onPress={() => Alert.alert('Mot de passe oublié', 'Utilisez le lien de réinitialisation depuis le site Signal-Moi : signal-moi.sn/login')} style={styles.authLink}><Text style={styles.sectionAction}>Mot de passe oublié ?</Text></Pressable>
+      </View>
+      <Pressable onPress={() => Alert.alert('Créer un compte', 'L’inscription nécessite la vérification de votre adresse e-mail. Ouvrez signal-moi.sn pour créer et vérifier votre compte.')} style={styles.authLink}><Text style={styles.authFoot}>Pas encore de compte ? <Text style={{ color: C.green, fontWeight: '800' }}>S’inscrire sur le site</Text></Text></Pressable>
+      <Button title="Retour" secondary onPress={() => setScreen('main')} />
+    </ScrollView></KeyboardAvoidingView>;
+  }
+
+  function renderCampaigns() {
+    return <ScrollView contentContainerStyle={styles.content}><Text style={styles.pageTitle}>Campagnes locales</Text><Text style={styles.pageSub}>Découvrez les initiatives et les actions collectives près de chez vous.</Text>{campaigns.length ? campaigns.map(c => <View key={c.id} style={styles.campaignCard}><Text style={styles.campaignTag}>{c.type || 'INITIATIVE'}</Text><Text style={styles.cardTitle}>{c.titre}</Text><Text style={styles.cardSub}>{c.description}</Text><Text style={styles.cardSub}>{c.lieu || 'Sédhiou'} · {formatDate(c.date_debut)}</Text></View>) : <Empty title="Aucune campagne publiée" text="Les prochaines initiatives apparaîtront ici." />}<Button title="Retour à l’accueil" secondary onPress={() => setScreen('main')} /></ScrollView>;
+  }
+
+  function renderNotifications() {
+    return <ScrollView contentContainerStyle={styles.content}><Text style={styles.pageTitle}>Notifications</Text>{notifications.length ? notifications.map(n => <View key={n.id} style={styles.notificationCard}><View style={styles.notificationDot} /><View style={{ flex: 1 }}><Text style={styles.cardTitle}>{n.titre || 'Information Signal-Moi'}</Text><Text style={styles.cardSub}>{n.message}</Text><Text style={styles.dateText}>{formatDate(n.created_at)}</Text></View></View>) : <Empty title="Vous êtes à jour" text="Vos notifications apparaîtront ici." />}<Button title="Retour" secondary onPress={() => setScreen('main')} /></ScrollView>;
+  }
+
+  if (!token && screen === 'auth') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} />{renderAuth()}</SafeAreaView>;
+  if (token && screen === 'campaigns') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Communauté</Text><View style={{ width: 24 }} /></View>{renderCampaigns()}</SafeAreaView>;
+  if (token && screen === 'notifications') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Activité</Text><View style={{ width: 24 }} /></View>{renderNotifications()}</SafeAreaView>;
+
+  return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <StatusBar barStyle="dark-content" backgroundColor={C.paper} />
+    <View style={styles.topBar}><View style={styles.brand}><View style={styles.brandIcon}><Ionicons name="megaphone" size={18} color={C.white} /></View><View><Text style={styles.brandName}>Signal-Moi</Text><Text style={styles.brandPlace}>SÉDHIOU · SÉNÉGAL</Text></View></View>
+      <Pressable style={styles.topBell} onPress={() => token ? setScreen('notifications') : setScreen('auth')}><Ionicons name="notifications-outline" size={22} color={C.ink} />{notifications.some(n => !n.est_lu) ? <View style={styles.badgeDot} /> : null}</Pressable>
+    </View>
+    {error ? <Pressable onPress={refresh} style={styles.errorBanner}><Text style={styles.errorText}>{error} · Réessayer</Text></Pressable> : null}
+    {!token ? <ScrollView contentContainerStyle={styles.content}><View style={styles.hero}><Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text><Text style={styles.heroGreeting}>Un signalement clair pour une réponse plus rapide.</Text><Text style={styles.heroSub}>Signalez les urgences, les besoins du terrain et les atteintes à l’environnement à Sédhiou.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /><Button title="Découvrir Signal-Moi Vert" secondary onPress={() => setTab('vert')} /></View><SectionTitle title="Comment ça marche ?" /><View style={styles.stepCard}><Text style={styles.stepNumber}>01</Text><Text style={styles.cardTitle}>Décrire</Text><Text style={styles.cardSub}>Expliquez la situation et choisissez sa catégorie.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>02</Text><Text style={styles.cardTitle}>Localiser</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou votre position GPS facultative.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>03</Text><Text style={styles.cardTitle}>Suivre</Text><Text style={styles.cardSub}>Retrouvez l’évolution de vos contributions.</Text></View></ScrollView> : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : renderProfile()}
+    <View style={styles.tabBar}>{TABS.map(item => <Pressable key={item.id} onPress={() => { if (item.id !== 'home' && !token) { setScreen('auth'); return; } setTab(item.id); }} style={styles.tabItem}><Ionicons name={item.icon} size={22} color={tab === item.id ? C.green : '#8A9991'} /><Text style={[styles.tabLabel, tab === item.id && styles.tabLabelActive]}>{item.label}</Text>{tab === item.id ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View>
+  </SafeAreaView>;
+}
+
+function Quick({ icon, title, subtitle, onPress }) {
+  return <Pressable onPress={onPress} style={styles.quickCard}><View style={styles.quickIcon}><Ionicons name={icon} size={20} color={C.green} /></View><Text style={styles.quickTitle}>{title}</Text><Text style={styles.quickSub}>{subtitle}</Text></Pressable>;
+}
+function ReportCard({ item, environmental }) {
+  const status = item.statut || item.status;
+  return <View style={styles.reportCard}><View style={styles.reportTop}><View style={[styles.reportIcon, environmental && { backgroundColor: '#E8F5E8' }]}><Ionicons name={environmental ? 'leaf-outline' : 'alert-circle-outline'} size={19} color={environmental ? C.green : C.orange} /></View><View style={{ flex: 1 }}><Text style={styles.cardTitle} numberOfLines={2}>{item.titre || item.title || 'Signalement'}</Text><Text style={styles.cardSub}>{item.localisation || item.locality || item.commune || item.type}</Text></View><View style={styles.statusPill}><Text style={styles.statusText}>{statusLabel(status)}</Text></View></View><View style={styles.reportFooter}><Text style={styles.dateText}>{formatDate(item.date_signalement || item.created_at)}</Text><Text style={styles.reportType}>{environmental ? 'ENVIRONNEMENT' : 'CITOYEN'}</Text></View></View>;
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.paper },
+  content: { padding: 18, paddingBottom: 34, gap: 14 },
+  topBar: { height: 62, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' },
+  brandName: { fontSize: 18, fontWeight: '900', color: C.ink, letterSpacing: -0.4 },
+  brandPlace: { fontSize: 9, fontWeight: '800', letterSpacing: 1.1, color: C.muted, marginTop: 1 },
+  topBell: { width: 42, height: 42, borderRadius: 14, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', ...shadow },
+  badgeDot: { position: 'absolute', top: 8, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: C.red },
+  hero: { padding: 20, borderRadius: 25, backgroundColor: C.greenDark, gap: 12, overflow: 'hidden' },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  heroMark: { width: 48, height: 48, borderRadius: 17, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center' },
+  eyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.5, color: '#C7E8A1' },
+  heroGreeting: { fontSize: 24, lineHeight: 30, fontWeight: '900', color: C.white, letterSpacing: -0.6 },
+  heroSub: { fontSize: 13, lineHeight: 20, color: '#D4E9DD' },
+  heroActions: { gap: 9, marginTop: 7 },
+  heroAction: { backgroundColor: C.green, padding: 13, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  heroActionText: { color: C.white, fontSize: 13, fontWeight: '800' },
+  heroActionAlt: { backgroundColor: C.lime, padding: 13, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  heroActionAltText: { color: C.greenDark, fontSize: 13, fontWeight: '800' },
+  statsRow: { flexDirection: 'row', gap: 9 },
+  statCard: { flex: 1, backgroundColor: C.white, borderRadius: 16, padding: 13, ...shadow },
+  statValue: { fontSize: 23, fontWeight: '900', color: C.greenDark },
+  statLabel: { fontSize: 10, color: C.muted, fontWeight: '700', marginTop: 3 },
+  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
+  sectionTitle: { fontSize: 16, fontWeight: '900', color: C.ink, letterSpacing: -0.3 },
+  sectionAction: { fontSize: 12, fontWeight: '800', color: C.green },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  quickCard: { width: '48%', backgroundColor: C.white, padding: 13, borderRadius: 17, ...shadow },
+  quickIcon: { width: 35, height: 35, borderRadius: 12, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 9 },
+  quickTitle: { fontSize: 13, fontWeight: '900', color: C.ink },
+  quickSub: { fontSize: 10, color: C.muted, marginTop: 3, lineHeight: 15 },
+  reportCard: { backgroundColor: C.white, borderRadius: 18, padding: 14, ...shadow },
+  reportTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  reportIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: '#FFF2E5', alignItems: 'center', justifyContent: 'center' },
+  cardTitle: { fontSize: 13, color: C.ink, fontWeight: '800', lineHeight: 19 },
+  cardSub: { fontSize: 11, color: C.muted, lineHeight: 17, marginTop: 3 },
+  statusPill: { backgroundColor: '#EDF4EF', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 20 },
+  statusText: { color: C.greenDark, fontSize: 9, fontWeight: '900' },
+  reportFooter: { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10, marginTop: 12, flexDirection: 'row', justifyContent: 'space-between' },
+  dateText: { fontSize: 10, color: C.muted },
+  reportType: { fontSize: 9, color: C.green, fontWeight: '900', letterSpacing: 0.8 },
+  empty: { backgroundColor: C.white, padding: 25, borderRadius: 18, alignItems: 'center', gap: 7 },
+  emptyTitle: { fontSize: 14, color: C.ink, fontWeight: '800' },
+  emptyText: { fontSize: 11, lineHeight: 17, color: C.muted, textAlign: 'center' },
+  button: { minHeight: 48, paddingHorizontal: 16, borderRadius: 14, backgroundColor: C.green, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  buttonSecondary: { backgroundColor: C.greenSoft, borderWidth: 1, borderColor: '#D5EBDD' },
+  buttonText: { fontSize: 13, fontWeight: '900', color: C.white },
+  pageTitle: { fontSize: 25, fontWeight: '900', color: C.ink, letterSpacing: -0.7 },
+  pageSub: { fontSize: 12, lineHeight: 19, color: C.muted, marginTop: -8 },
+  segment: { flexDirection: 'row', backgroundColor: '#E8EFEA', borderRadius: 14, padding: 4 },
+  segmentItem: { flex: 1, paddingVertical: 11, borderRadius: 11, alignItems: 'center' },
+  segmentActive: { backgroundColor: C.white, ...shadow },
+  segmentText: { fontSize: 12, color: C.muted, fontWeight: '800' },
+  segmentTextActive: { color: C.greenDark },
+  fieldWrap: { gap: 7 },
+  fieldLabel: { fontSize: 11, color: C.ink, fontWeight: '900' },
+  input: { backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 13, minHeight: 48, paddingHorizontal: 14, fontSize: 13, color: C.ink },
+  textArea: { minHeight: 115, paddingTop: 13 },
+  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  categoryChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 22, backgroundColor: C.white, borderWidth: 1, borderColor: C.line },
+  categoryChipActive: { backgroundColor: C.green, borderColor: C.green },
+  categoryText: { fontSize: 10, color: C.ink, fontWeight: '800' },
+  attachRow: { flexDirection: 'row', gap: 8 },
+  attachButton: { flex: 1, minHeight: 48, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: C.greenSoft, borderRadius: 13 },
+  attachText: { color: C.greenDark, fontWeight: '800', fontSize: 10 },
+  fileInfo: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.white, padding: 10, borderRadius: 10 },
+  fileName: { flex: 1, fontSize: 11, color: C.ink },
+  gpsInfo: { color: C.green, fontSize: 10, fontWeight: '700' },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 5 },
+  checkText: { fontSize: 11, color: C.ink },
+  privacyNote: { color: C.muted, fontSize: 10, lineHeight: 16, textAlign: 'center', paddingHorizontal: 12 },
+  pendingBox: { backgroundColor: '#FFF8ED', borderColor: '#F2DFC2', borderWidth: 1, padding: 13, borderRadius: 15, gap: 7 },
+  pendingTitle: { color: '#9A5A13', fontSize: 13, fontWeight: '900' },
+  pendingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 7, borderTopWidth: 1, borderTopColor: '#F1E3CF' },
+  pendingText: { fontSize: 11, color: C.ink, flex: 1 },
+  vertHero: { backgroundColor: '#236B4B', padding: 20, borderRadius: 23, gap: 10 },
+  vertTitle: { color: C.white, fontSize: 23, fontWeight: '900' },
+  vertSub: { color: '#E1F2E7', fontSize: 12, lineHeight: 19 },
+  campaignCard: { backgroundColor: C.white, borderRadius: 17, padding: 15, gap: 5, ...shadow },
+  campaignTag: { fontSize: 9, fontWeight: '900', color: C.green, letterSpacing: 1 },
+  profileCard: { backgroundColor: C.white, padding: 22, borderRadius: 20, alignItems: 'center', gap: 7, ...shadow },
+  avatar: { width: 65, height: 65, borderRadius: 22, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: C.green, fontSize: 27, fontWeight: '900' },
+  profileName: { color: C.ink, fontSize: 18, fontWeight: '900' },
+  profileDivider: { height: 1, width: '100%', backgroundColor: C.line, marginVertical: 7 },
+  roleTag: { color: C.green, backgroundColor: C.greenSoft, paddingHorizontal: 13, paddingVertical: 6, borderRadius: 20, fontSize: 10, fontWeight: '900' },
+  settingsCard: { backgroundColor: C.white, borderRadius: 18, paddingHorizontal: 15, ...shadow },
+  settingsTitle: { color: C.ink, fontSize: 14, fontWeight: '900', paddingVertical: 14 },
+  settingsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.line },
+  settingsText: { flex: 1, color: C.ink, fontSize: 12, fontWeight: '700' },
+  version: { color: C.muted, textAlign: 'center', fontSize: 10, marginTop: 8 },
+  authContent: { padding: 24, flexGrow: 1, justifyContent: 'center', gap: 13 },
+  authLogo: { width: 65, height: 65, backgroundColor: C.green, borderRadius: 22, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  authTitle: { textAlign: 'center', color: C.ink, fontSize: 24, fontWeight: '900' },
+  authSub: { textAlign: 'center', color: C.muted, fontSize: 12, lineHeight: 19, marginBottom: 8 },
+  authCard: { backgroundColor: C.white, borderRadius: 22, padding: 18, gap: 15, ...shadow },
+  authLink: { alignItems: 'center', padding: 10 },
+  authFoot: { color: C.muted, fontSize: 12 },
+  stepCard: { backgroundColor: C.white, borderRadius: 17, padding: 16, gap: 5, ...shadow },
+  stepNumber: { color: C.green, fontSize: 12, fontWeight: '900' },
+  notificationCard: { backgroundColor: C.white, borderRadius: 16, padding: 14, flexDirection: 'row', gap: 11, ...shadow },
+  notificationDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: C.green, marginTop: 5 },
+  errorBanner: { backgroundColor: '#FCE9E9', padding: 10, marginHorizontal: 16, borderRadius: 10 },
+  errorText: { color: C.red, fontSize: 11, fontWeight: '700' },
+  topBarTitle: { fontSize: 16, color: C.ink, fontWeight: '900' },
+  tabBar: { flexDirection: 'row', backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8, paddingBottom: Platform.OS === 'ios' ? 3 : 7 },
+  tabItem: { flex: 1, alignItems: 'center', gap: 3, position: 'relative', paddingVertical: 3 },
+  tabLabel: { fontSize: 9, color: '#8A9991', fontWeight: '700' },
+  tabLabelActive: { color: C.green, fontWeight: '900' },
+  tabIndicator: { position: 'absolute', top: -8, height: 3, width: 24, borderRadius: 3, backgroundColor: C.green }
+});
