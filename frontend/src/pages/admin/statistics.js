@@ -22,6 +22,8 @@ const normalizeRole = (role) => {
   if (['collaborateur', 'collaborator'].includes(value)) return 'collaborateur'
   return value
 }
+const formatNumber = (value) => new Intl.NumberFormat('fr-FR').format(Number(value || 0))
+const TYPE_LABELS = { probleme_eclairage: 'Éclairage public', nid_de_poule: 'Nid-de-poule', autre: 'Autre' }
 const TYPE_ICONS = {
   violence: '🔴',
   vol: '🎒',
@@ -126,6 +128,32 @@ export default function Statistics() {
     }
   }
 
+  const setPeriod = (days) => {
+    const end = new Date()
+    const start = new Date()
+    if (days === 'year') start.setMonth(0, 1)
+    else start.setDate(start.getDate() - days)
+    setFilters((current) => ({ ...current, startDate: start.toISOString().slice(0, 10), endDate: end.toISOString().slice(0, 10) }))
+  }
+
+  const downloadCSV = () => {
+    const rows = exportData?.signalements || []
+    if (!rows.length) return toast.info('Aucune donnée à exporter pour cette période.')
+    const columns = [
+      ['titre', 'Titre'], ['type', 'Type'], ['statut', 'Statut'],
+      ['userName', 'Déclarant'], ['created_at', 'Date']
+    ]
+    const escape = (value) => '"' + String(value ?? '').replace(/"/g, '""') + '"'
+    const csv = '\uFEFF' + [columns.map(([, label]) => escape(label)).join(';'),
+      ...rows.map((row) => columns.map(([key]) => escape(row[key])).join(';'))].join('\r\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `Signal-Moi-statistiques-${new Date().toISOString().slice(0, 10)}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   const downloadPDF = async () => {
     try {
       const element = document.getElementById('statistics-report')
@@ -197,17 +225,33 @@ export default function Statistics() {
         <meta name="description" content="Statistiques détaillées des signalements" />
       </Head>
 
-      <main className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 pt-20 pb-10">
-        <div className="max-w-7xl mx-auto px-4">
+      <main className="min-h-screen bg-slate-50 pt-20 pb-12">
+        <div className="mx-auto max-w-[1440px] px-3 sm:px-5 lg:px-8">
           {/* Header */}
-          <div className="mb-8 rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm">
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">📊 Statistiques des Signalements</h1>
-            <p className="text-gray-600">Analyse complète par type, mois, sexe et âge</p>
+          <div className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-800 p-5 text-white shadow-xl sm:p-8">
+            <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+              <div><p className="mb-2 text-xs font-bold uppercase tracking-[.22em] text-indigo-200">Pilotage · données citoyennes</p>
+                <h1 className="text-2xl font-black tracking-tight sm:text-4xl">Tableau de bord statistique</h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-indigo-100">Suivez l’évolution des signalements, les délais de traitement et les tendances pour mieux orienter les interventions.</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={fetchStatistics} disabled={loading} className="rounded-xl border border-white/30 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/20 disabled:opacity-50">{loading ? 'Actualisation…' : '↻ Actualiser'}</button>
+                <button onClick={downloadPDF} className="rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-indigo-900 shadow hover:bg-indigo-50">↓ Rapport PDF</button>
+              </div>
+            </div>
           </div>
 
           {/* Filtres */}
-          <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="grid md:grid-cols-4 gap-4 mb-4">
+          <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-extrabold text-slate-900">Période d’analyse</h2><p className="text-xs text-slate-500">Les indicateurs détaillés suivent les filtres ci-dessous.</p></div>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => setPeriod(7)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-indigo-400 hover:text-indigo-700">7 jours</button>
+                <button onClick={() => setPeriod(30)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-indigo-400 hover:text-indigo-700">30 jours</button>
+                <button onClick={() => setPeriod(90)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-indigo-400 hover:text-indigo-700">90 jours</button>
+                <button onClick={() => setPeriod('year')} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-indigo-400 hover:text-indigo-700">Cette année</button>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-2">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Date de début</label>
                 <input
@@ -240,18 +284,16 @@ export default function Statistics() {
                 </select>
               </div>
               <div className="flex items-end">
-                <button
-                  onClick={downloadPDF}
-                  className="w-full rounded-lg bg-indigo-600 py-2 font-semibold text-white transition hover:bg-indigo-700 hover:shadow-lg"
-                >
-                  📥 Télécharger PDF
-                </button>
+                <div className="grid w-full grid-cols-2 gap-2">
+                  <button onClick={downloadPDF} className="rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white transition hover:bg-indigo-700">↓ PDF</button>
+                  <button onClick={downloadCSV} className="rounded-xl border border-indigo-200 bg-indigo-50 py-3 text-sm font-bold text-indigo-800 transition hover:bg-indigo-100">↓ CSV</button>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Rapport */}
-          <div id="statistics-report" className="space-y-8 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <div id="statistics-report" className="space-y-8 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7 lg:p-9">
             {/* Logo et titre */}
             <div className="border-b-2 border-indigo-600 pb-6">
               <div className="flex items-center gap-4 mb-4">
@@ -275,22 +317,22 @@ export default function Statistics() {
                 {/* Statistiques globales */}
                 <div>
                   <h3 className="text-xl font-bold text-gray-900 mb-4">📈 Vue d'ensemble</h3>
-                  <div className="grid md:grid-cols-4 gap-4">
-                    <div className="rounded-xl border border-indigo-100 bg-indigo-50 p-4">
+                  <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 sm:gap-4">
+                    <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-4 sm:p-5">
                       <p className="text-sm text-gray-600">Total de signalements</p>
-                      <p className="text-3xl font-bold text-indigo-600">{data.overview?.totalSignalements || 0}</p>
+                      <p className="text-3xl font-bold text-indigo-600">{formatNumber(data.overview?.totalSignalements)}</p>
                     </div>
-                    <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+                    <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4 sm:p-5">
                       <p className="text-sm text-gray-600">Traités</p>
-                      <p className="text-3xl font-bold text-emerald-600">{data.overview?.statusDistribution?.find(s => s.statut === 'traite')?.count || 0}</p>
+                      <p className="text-3xl font-bold text-emerald-600">{formatNumber(data.overview?.statusDistribution?.find(s => s.statut === 'traite')?.count)}</p>
                     </div>
-                    <div className="rounded-xl border border-amber-100 bg-amber-50 p-4">
+                    <div className="rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-4 sm:p-5">
                       <p className="text-sm text-gray-600">En cours</p>
-                      <p className="text-3xl font-bold text-amber-600">{data.overview?.statusDistribution?.find(s => s.statut === 'en_cours')?.count || 0}</p>
+                      <p className="text-3xl font-bold text-amber-600">{formatNumber(data.overview?.statusDistribution?.find(s => s.statut === 'en_cours')?.count)}</p>
                     </div>
-                    <div className="rounded-xl border border-rose-100 bg-rose-50 p-4">
+                    <div className="rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50 to-white p-4 sm:p-5">
                       <p className="text-sm text-gray-600">Urgents</p>
-                      <p className="text-3xl font-bold text-rose-600">{data.overview?.priorityDistribution?.find(p => p.priorite === 'urgente')?.count || 0}</p>
+                      <p className="text-3xl font-bold text-rose-600">{formatNumber(data.overview?.priorityDistribution?.find(p => p.priorite === 'urgente')?.count)}</p>
                     </div>
                   </div>
                 </div>
@@ -302,14 +344,14 @@ export default function Statistics() {
                     <ResponsiveContainer width="100%" height={300}>
                       <BarChart data={data.byType}>
                         <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="type" />
+                        <XAxis dataKey="type" interval={0} angle={-18} textAnchor="end" height={58} tick={{ fontSize: 11 }} />
                         <YAxis />
                         <Tooltip />
                         <Bar dataKey="count" fill="#6366f1" />
                       </BarChart>
                     </ResponsiveContainer>
                     <table className="w-full mt-4 text-sm">
-                      <thead className="bg-gray-100">
+                      <thead className="bg-slate-100 text-xs uppercase tracking-wide text-slate-600">
                         <tr>
                           <th className="px-4 py-2 text-left">Type</th>
                           <th className="px-4 py-2 text-right">Nombre</th>
@@ -318,9 +360,9 @@ export default function Statistics() {
                       </thead>
                       <tbody>
                         {data.byType.map((t, i) => (
-                          <tr key={i} className="border-b">
-                            <td className="px-4 py-2">{TYPE_ICONS[t.type] || '❓'} {t.type}</td>
-                            <td className="px-4 py-2 text-right">{t.count}</td>
+                          <tr key={i} className="border-b border-slate-100 transition hover:bg-slate-50">
+                            <td className="px-4 py-3">{TYPE_ICONS[t.type] || '❓'} {t.type}</td>
+                            <td className="px-4 py-3 text-right tabular-nums">{t.count}</td>
                             <td className="px-4 py-2 text-right">
                               {data.overview?.totalSignalements ? ((t.count / data.overview.totalSignalements) * 100).toFixed(1) : '0.0'}%
                             </td>
@@ -396,7 +438,7 @@ export default function Statistics() {
                       <table className="w-full text-sm">
                         <thead className="bg-gray-100">
                           <tr>
-                            <th className="px-4 py-2 text-left">Titre</th>
+                            <th className="whitespace-nowrap px-4 py-3 text-left">Titre</th>
                             <th className="px-4 py-2 text-left">Type</th>
                             <th className="px-4 py-2 text-left">Statut</th>
                             <th className="px-4 py-2 text-left">Déclarant</th>
@@ -406,7 +448,7 @@ export default function Statistics() {
                         <tbody>
                           {exportData.signalements.slice(0, 10).map((s, i) => (
                             <tr key={i} className="border-b">
-                              <td className="px-4 py-2 font-medium">{s.titre}</td>
+                              <td className="px-4 py-3 font-semibold">{s.titre}</td>
                               <td className="px-4 py-2">{TYPE_ICONS[s.type] || '❓'} {s.type}</td>
                               <td className="px-4 py-2">{s.statut}</td>
                               <td className="px-4 py-2">{s.userName}</td>
