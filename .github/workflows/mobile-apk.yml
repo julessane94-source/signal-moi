@@ -100,9 +100,9 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 900
-          cores: 4
-          ram-size: 4096
-          heap-size: 1024
+          cores: 2
+          ram-size: 2048
+          heap-size: 512
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none
           disable-animations: false
           script: |
@@ -110,7 +110,32 @@ jobs:
             adb -s emulator-5554 wait-for-device
             adb -s emulator-5554 shell getprop sys.boot_completed
             adb -s emulator-5554 devices -l
-            adb -s emulator-5554 install -r "$GITHUB_WORKSPACE/mobile/output/signal-moi.apk"
+            # Wait until Android's package manager is responding before installation.
+            package_ready=0
+            for attempt in 1 2 3 4 5 6; do
+              if adb -s emulator-5554 shell cmd package list packages >/dev/null 2>&1; then package_ready=1; break; fi
+              echo "Package Manager not ready (attempt $attempt/6); waiting 10 seconds."
+              sleep 10
+            done
+            if [ "$package_ready" -ne 1 ]; then
+              echo "Package Manager never became ready. Android diagnostics:"
+              adb -s emulator-5554 shell getprop
+              adb -s emulator-5554 logcat -d -t 1500
+              exit 1
+            fi
+            # Retry installation to tolerate transient ADB/service interruptions.
+            installed=0
+            for attempt in 1 2 3; do
+              if adb -s emulator-5554 install -r "$GITHUB_WORKSPACE/mobile/output/signal-moi.apk"; then installed=1; break; fi
+              echo "APK installation failed (attempt $attempt/3); checking Android services and retrying."
+              adb -s emulator-5554 wait-for-device || true
+              sleep 10
+            done
+            if [ "$installed" -ne 1 ]; then
+              echo "APK installation failed after 3 attempts. Recent Android logs:"
+              adb -s emulator-5554 logcat -d -t 1500
+              exit 1
+            fi
             adb -s emulator-5554 logcat -c
             adb -s emulator-5554 shell am force-stop sn.signalmoi.mobile
             adb -s emulator-5554 shell monkey -p sn.signalmoi.mobile 1
