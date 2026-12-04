@@ -189,7 +189,7 @@ function AppContent() {
     api('/pages/home').then(page => {
       setHomePage(page || {});
       const images = Array.isArray(page?.images) ? page.images : Array.isArray(page?.home_page?.images) ? page.home_page.images : [];
-      const base = API_URL.replace(/\\/api\\/?$/, '');
+      const base = API_URL.replace(/\/api\/?$/, '');
       setHomeSlides(images.filter(Boolean).map((item, index) => {
         const raw = typeof item === 'string' ? item : item.url || item.src || item.image;
         if (!raw) return null;
