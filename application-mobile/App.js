@@ -193,7 +193,7 @@ function AppContent() {
       setHomeSlides(images.filter(Boolean).map((item, index) => {
         const raw = typeof item === 'string' ? item : item.url || item.src || item.image;
         if (!raw) return null;
-        return { uri: /^https?:\\/\\//i.test(raw) || raw.startsWith('data:') ? raw : `${base}${raw.startsWith('/') ? '' : '/'}${raw}`, title: item.title || page?.heroText || 'La voix des communautés', text: item.description || page?.content || 'Signaler, agir et suivre les réponses au sein de votre communauté.', key: String(index) };
+        return { uri: /^https?:\/\//i.test(raw) || raw.startsWith('data:') ? raw : base + (raw.startsWith('/') ? '' : '/') + raw, title: item.title || page?.heroText || 'La voix des communautés', text: item.description || page?.content || 'Signaler, agir et suivre les réponses au sein de votre communauté.', key: String(index) };
       }).filter(Boolean));
     }).catch(() => {});
     AsyncStorage.getItem('signal_moi_weather_alerts_enabled').then(value => setWeatherAlertsEnabled(value === 'true')).catch(() => {});
@@ -517,7 +517,7 @@ function AppContent() {
   function sendSupermanMessage(value = supermanInput) {
     const question = String(value || '').trim();
     if (!question) return;
-    const clean = question.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9\\s]/g, ' ').replace(/\\s+/g, ' ').trim();
+    const clean = question.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
     const topics = [
       { words: ['signalement','signaler','incident','gps','localisation','photo','video'], reply: 'Pour faire un signalement : ouvrez « Signaler », choisissez le type de problème, décrivez les faits, ajoutez le lieu ou le GPS si vous le souhaitez, puis transmettez. Vous pourrez suivre son évolution dans « Suivi ».' },
       { words: ['campagne','participer','inscrire'], reply: 'Ouvrez la rubrique « Campagnes », choisissez une initiative et appuyez sur « Participer ». Vous pourrez retrouver les informations de la campagne dans la liste.' },
