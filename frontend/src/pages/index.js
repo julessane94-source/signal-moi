@@ -411,23 +411,9 @@ export default function Home() {
                 </p>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row md:justify-end">
-                {!isIOSSafari && <a
-                  href="https://github.com/julessane94-source/signal-moi/releases/download/android-v1.0.0/signal-moi-citoyen.apk"
-                  download
-                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-emerald-300 bg-emerald-400 px-6 py-3 font-bold text-slate-950 shadow-sm transition hover:bg-emerald-300 sm:w-auto"
-                >
-                  Télécharger l&apos;APK Android
-                </a>}
-                {isIOSSafari ? (
-                  <button onClick={() => setShowIOSInstallHelp(true)} className="min-h-[48px] rounded-2xl bg-emerald-700 px-6 py-3 font-bold text-white transition hover:bg-emerald-800">
-                    Ajouter sur iPhone
-                  </button>
-                ) : showInstallButton && (
-                  <button onClick={handleInstall} className="min-h-[48px] rounded-2xl bg-emerald-700 px-6 py-3 font-bold text-white transition hover:bg-emerald-800">
-                    Installer la version web
-                  </button>
-                )}
-              </div>
+                <Link href="/download" className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-emerald-600 px-6 py-3 font-bold text-white shadow-sm transition hover:bg-emerald-700 sm:w-auto">
+                  Choisir ma version <span aria-hidden="true" className="ml-2">→</span>
+                </Link>              </div>
             </div>
           </div>
         </section>
