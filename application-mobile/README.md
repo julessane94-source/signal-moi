@@ -36,3 +36,14 @@ Les jetons de session sont stockés dans le stockage sécurisé du système avec
 - Expo slug : `signal-moi-citoyen`
 
 Aucun workflow de compilation APK historique n'est déclenché par les modifications de ce dossier.
+
+## Préparation iPhone / iOS
+
+Le workflow indépendant `.github/workflows/mobile-application-ios.yml` :
+- génère le projet natif iOS avec Expo ;
+- compile l'application pour le simulateur iPhone avec Xcode ;
+- installe et lance l'application dans un simulateur iPhone ;
+- conserve une archive du build simulateur comme artefact GitHub Actions.
+
+Cette archive est destinée au simulateur et **n'est pas un fichier IPA installable sur un iPhone physique**. La distribution sur appareil réel et sur l'App Store exige une signature Apple (certificat et profil de provisioning), ainsi qu'un compte Apple Developer. Ces éléments devront être configurés avant la publication iOS.
+
