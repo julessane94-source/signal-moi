@@ -28,7 +28,7 @@ const { uploadSingle } = require('../middlewares/upload');
 const { Op } = require('sequelize');
 
 // Simple slugify
-const slugify = (s) => s.toString().toLowerCase().trim()
+const slugify = (s) => s.toString().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim()
   .replace(/[^a-z0-9-]+/g, '-')
   .replace(/--+/g, '-')
   .replace(/^-+|-+$/g, '');
@@ -49,7 +49,7 @@ router.get('/', async (req, res) => {
   try {
     const posts = await Post.findAll({
       where: { published: true },
-      attributes: ['id','title','slug','excerpt','featured_image','published_at','authorId'],
+      attributes: ['id','title','slug','excerpt','category','featured_image','published_at','authorId'],
       order: [['published_at','DESC']]
     });
     res.json({ success: true, data: await attachAuthors(posts) });
@@ -75,7 +75,7 @@ router.get('/:slug', async (req, res) => {
 // Create post (admin)
 router.post('/', authMiddleware, roleMiddleware('admin'), uploadSingle('featured'), async (req, res) => {
   try {
-    const { title, excerpt, content_html, published } = req.body;
+    const { title, excerpt, content_html, category, published } = req.body;
     if (!String(title || '').trim() || !String(content_html || '').trim()) {
       return res.status(400).json({ error: 'Le titre et le contenu sont obligatoires' });
     }
@@ -86,12 +86,13 @@ router.post('/', authMiddleware, roleMiddleware('admin'), uploadSingle('featured
       slug = `${slugBase}-${i++}`;
     }
 
-    const featured_image = req.file ? `/uploads/${req.file.filename}` : null;
+    const featured_image = req.file ? (req.file.location || (req.file.key ? `/uploads/${req.file.key}` : `/uploads/temp/${req.file.filename}`)) : null;
 
     const post = await Post.create({
       title,
       slug,
       excerpt,
+      category: String(category || 'Actualités').slice(0, 80),
       content_html,
       featured_image,
       published: published === 'true' || published === true,
@@ -112,7 +113,7 @@ router.put('/:id', authMiddleware, roleMiddleware('admin'), uploadSingle('featur
     const post = await Post.findByPk(req.params.id);
     if (!post) return res.status(404).json({ error: 'Post non trouvé' });
 
-    const { title, excerpt, content_html, published } = req.body;
+    const { title, excerpt, content_html, category, published } = req.body;
     if (title && title !== post.title) {
       const slugBase = slugify(title);
       let slug = slugBase;
@@ -125,9 +126,10 @@ router.put('/:id', authMiddleware, roleMiddleware('admin'), uploadSingle('featur
     }
 
     if (excerpt !== undefined) post.excerpt = excerpt;
+    if (category !== undefined) post.category = String(category || 'Actualités').slice(0, 80);
     if (content_html !== undefined) post.content_html = content_html;
     if (title !== undefined && !String(title).trim()) return res.status(400).json({ error: 'Le titre est obligatoire' });
-    if (req.file) post.featured_image = `/uploads/${req.file.filename}`;
+    if (req.file) post.featured_image = req.file.location || (req.file.key ? `/uploads/${req.file.key}` : `/uploads/temp/${req.file.filename}`);
     const willPublish = (published === 'true' || published === true);
     if (willPublish && !post.published) {
       post.published = true;
