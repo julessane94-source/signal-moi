@@ -25,10 +25,19 @@
         "CAMERA",
         "READ_MEDIA_IMAGES",
         "READ_MEDIA_VIDEO",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "RECORD_AUDIO"
       ]
     },
     "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Signal-Moi utilise la caméra pour transmettre un direct.",
+          "microphonePermission": "Signal-Moi utilise le micro pendant le direct.",
+          "recordAudioAndroid": true
+        }
+      ],
       [
         "expo-image-picker",
         {
