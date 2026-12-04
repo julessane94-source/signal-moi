@@ -75,20 +75,35 @@ export default function Home() {
     { title: 'Collaborateurs', text: 'Accès réservé aux partenaires validés par l’administration.', restricted: true }
   ]
 
-  // Blog posts data
-  const posts = [
-    { icon: '🎯', title: 'Lancer une Campagne de Sensibilisation Efficace', excerpt: "Découvrez les meilleures pratiques pour créer une campagne qui engage votre communauté et génère le changement.", date: '01/06/2026', author: 'Équipe Signal-Moi', href: '/blog/lancer-campagne', category: 'Guides' },
-    { icon: '🔒', title: 'Comment Signaler un Problème de Sécurité Publique', excerpt: 'Un guide complet pour faire un signalement efficace avec photos, localisation et descriptions détaillées.', date: '28/05/2026', author: 'Équipe Signal-Moi', href: '/blog/signaler-securite', category: 'Tutoriels' },
-    { icon: '💬', title: 'Témoignage : Comment Signal-Moi a Changé Notre Quartier', excerpt: "Les habitants d'un quartier partagent comment la plateforme a permis de résoudre des problèmes locaux importants.", date: '25/05/2026', author: 'Communauté', href: '/blog/temoignage-quartier', category: 'Témoignages' },
-    { icon: '⭐', title: 'Les Dix Signalements Les Plus Impactants de 2025', excerpt: 'Découvrez les signalements qui ont changé les choses dans les communautés à travers le pays.', date: '20/05/2026', author: 'Équipe Signal-Moi', href: '/blog/top-signalements-2025', category: 'Actualités' },
-    { icon: '🔐', title: 'Protéger Votre Vie Privée sur Signal-Moi', excerpt: "Conseils pratiques pour maintenir votre confidentialité tout en contribuant à l'amélioration de votre communauté.", date: '10/05/2026', author: 'Équipe Signal-Moi', href: '/blog/proteger-vie-privee', category: 'Sécurité' }
-  ]
+  // Les publications de l'accueil proviennent du blog administrable.
+  const [posts, setPosts] = useState([])
 
   const [activeFilter, setActiveFilter] = useState('Tous')
 
   const filteredPosts = activeFilter === 'Tous' ? posts : posts.filter(p => p.category === activeFilter)
   const slideshowImages = Array.isArray(config.home_page?.images) ? config.home_page.images.filter(Boolean) : []
   const slideshowVideos = Array.isArray(config.home_page?.videos) ? config.home_page.videos.filter(Boolean) : []
+
+  useEffect(() => {
+    let active = true
+    fetch(`${API_BASE}/api/posts`)
+      .then(response => response.ok ? response.json() : Promise.reject(new Error('Blog indisponible')))
+      .then(payload => {
+        if (!active) return
+        const rows = Array.isArray(payload.data) ? payload.data : []
+        setPosts(rows.map(post => ({
+          icon: '📰',
+          title: post.title,
+          excerpt: post.excerpt || '',
+          date: post.published_at ? new Date(post.published_at).toLocaleDateString('fr-FR') : '',
+          author: post.author ? `${post.author.prenom || ''} ${post.author.nom || ''}`.trim() : 'Équipe Signal-Moi',
+          href: `/blog/${post.slug}`,
+          image: post.featured_image
+        })))
+      })
+      .catch(() => { if (active) setPosts([]) })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     try {
@@ -518,6 +533,7 @@ export default function Home() {
                   ))}
                 </div>
               </div>
+              <Link href="/blog" className="font-bold text-emerald-700 hover:text-emerald-900">Voir tous les articles →</Link>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
