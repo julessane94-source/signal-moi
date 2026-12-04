@@ -9,7 +9,7 @@ const attachAuthors = async (posts) => {
   if (!items.length) return Array.isArray(posts) ? [] : null;
   const ids = [...new Set(items.map((post) => post.authorId).filter(Boolean))];
   if (!ids.length) {
-    const withoutAuthors = items.map((post) => ({ ...post.toJSON(), author: null }));
+    const withoutAuthors = items.map((post) => ({ ...(typeof post.toJSON === 'function' ? post.toJSON() : post), author: null }));
     return Array.isArray(posts) ? withoutAuthors : withoutAuthors[0];
   }
   const placeholders = ids.map((_, index) => `$${index + 1}`).join(', ');
