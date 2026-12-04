@@ -46,7 +46,16 @@ export default function VertObservatoire() {
         fetch(`${API_BASE}/api/environmental/reports?${query.toString()}`, { headers }),
       ]
       if (canSeeTeam) requests.push(fetch(`${API_BASE}/api/environmental/team`, { headers }))
-      const responses = await Promise.all(requests.map(async (response) => ({ ok: response.ok, data: await response.json() })))
+      const responses = await Promise.all(requests.map(async (request) => {
+        const response = await request
+        let data = {}
+        try {
+          data = await response.json()
+        } catch {
+          data = { error: `Réponse serveur illisible (HTTP ${response.status}).` }
+        }
+        return { ok: response.ok, status: response.status, data }
+      }))
       const failed = responses.find((response) => !response.ok)
       if (failed) throw new Error(failed.data.error || 'Chargement des données indisponible.')
       setSummary(responses[0].data); setReports(responses[1].data.reports || [])
