@@ -75,6 +75,7 @@ function AppContent() {
   const [reports, setReports] = useState([]);
   const [environmentReports, setEnvironmentReports] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
+  const [registeredCampaignIds, setRegisteredCampaignIds] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [error, setError] = useState('');
   const [email, setEmail] = useState('');
@@ -136,6 +137,7 @@ function AppContent() {
       setReports(myReports.signalements || []);
       setEnvironmentReports(env.reports || []);
       setCampaigns(Array.isArray(campaignList) ? campaignList : []);
+      setRegisteredCampaignIds((dash.dashboard?.inscriptions || []).map(item => String(item.campagne_id)));
       setNotifications(notes.notifications || []);
       setPending(queue ? JSON.parse(queue) : []);
     } catch (e) {
@@ -204,6 +206,28 @@ function AppContent() {
     finally { setBusy(false); }
   }
 
+  async function toggleCampaignRegistration(campaign) {
+    if (!token) { setAuthMode('login'); setScreen('auth'); return; }
+    const id = String(campaign.id);
+    const registered = registeredCampaignIds.includes(id);
+    setBusy(true);
+    try {
+      const result = await api(`/campagnes/${encodeURIComponent(id)}/inscrire`, { method: registered ? 'DELETE' : 'POST' });
+      setRegisteredCampaignIds(current => registered ? current.filter(value => value !== id) : [...current, id]);
+      Alert.alert(registered ? 'Désinscription' : 'Inscription confirmée', result.message || (registered ? 'Vous êtes désinscrit.' : 'Vous participez à cette campagne.'));
+    } catch (e) { Alert.alert('Inscription impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function openNotifications() {
+    setScreen('notifications');
+    if (!token) return;
+    try {
+      await api('/auth/notifications/read-all', { method: 'PATCH' });
+      setNotifications(current => current.map(item => ({ ...item, est_lu: true })));
+    } catch {}
+  }
+
   async function signOut() {
     await clearToken();
     setToken(null); setUser(null); setDashboard(null);
@@ -246,14 +270,14 @@ function AppContent() {
     const payload = {
       mode: reportMode, title: reportTitle.trim(), description: reportDescription.trim(),
       type: reportType, category: environmentCategory, commune: commune.trim(),
-      locality: locality.trim(), latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null
+      locality: locality.trim(), latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null,
+      anonymous, photo: photo ? { uri: photo.uri, fileName: photo.fileName || null, mimeType: photo.mimeType || null, type: photo.type || 'image' } : null,
+      clientRequestId: reportMode === 'vert' ? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16); }) : null
     };
     try {
       if (reportMode === 'vert') {
         await api('/environmental/reports', { method: 'POST', body: {
-          clientRequestId: 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-            const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
-          }),
+          clientRequestId: payload.clientRequestId,
           title: payload.title, description: payload.description, category: payload.category,
           commune: payload.commune, locality: payload.locality || null,
           latitude: payload.latitude, longitude: payload.longitude
@@ -267,11 +291,11 @@ function AppContent() {
         form.append('latitude', payload.latitude == null ? '' : String(payload.latitude));
         form.append('longitude', payload.longitude == null ? '' : String(payload.longitude));
         form.append('estAnonyme', anonymous ? 'true' : 'false');
-        if (photo) form.append('fichiers', { uri: photo.uri, name: photo.fileName || 'preuve.jpg', type: photo.mimeType || 'image/jpeg' });
+        if (photo) form.append('fichiers', { uri: photo.uri, name: photo.fileName || (photo.type === 'video' ? 'preuve.mp4' : 'preuve.jpg'), type: photo.mimeType || (photo.type === 'video' ? 'video/mp4' : 'image/jpeg') });
         await api('/signalements', { method: 'POST', body: form });
       }
       Alert.alert('Signalement envoyé', 'Votre contribution a été transmise à Signal-Moi.');
-      setReportTitle(''); setReportDescription(''); setPhoto(null); setCoords(null); setLocality('');
+      setReportTitle(''); setReportDescription(''); setPhoto(null); setCoords(null); setLocality(''); setAnonymous(false);
       setTab('tracking');
       await loadData();
     } catch (e) {
@@ -285,7 +309,7 @@ function AppContent() {
     try {
       if (item.mode === 'vert') {
         await api('/environmental/reports', { method: 'POST', body: {
-          clientRequestId: 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+          clientRequestId: item.clientRequestId || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
             const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
           }),
           title: item.title, description: item.description, category: item.category,
@@ -302,7 +326,8 @@ function AppContent() {
           form.append('latitude', String(item.latitude));
           form.append('longitude', String(item.longitude));
         }
-        form.append('estAnonyme', 'false');
+        form.append('estAnonyme', item.anonymous ? 'true' : 'false');
+        if (item.photo?.uri) form.append('fichiers', { uri: item.photo.uri, name: item.photo.fileName || (item.photo.type === 'video' ? 'preuve.mp4' : 'preuve.jpg'), type: item.photo.mimeType || (item.photo.type === 'video' ? 'video/mp4' : 'image/jpeg') });
         await api('/signalements', { method: 'POST', body: form });
       }
       const next = pending.filter((_, i) => i !== index);
@@ -335,7 +360,7 @@ function AppContent() {
         <Quick icon="time-outline" title="Mes suivis" subtitle="État des dossiers" onPress={() => setTab('tracking')} />
         <Quick icon="leaf-outline" title="Signal-Moi Vert" subtitle="Protéger le territoire" onPress={() => setTab('vert')} />
         <Quick icon="calendar-outline" title="Campagnes" subtitle="Agir ensemble" onPress={() => setScreen('campaigns')} />
-        <Quick icon="notifications-outline" title="Notifications" subtitle="Vos actualités" onPress={() => setScreen('notifications')} />
+        <Quick icon="notifications-outline" title="Notifications" subtitle="Vos actualités" onPress={openNotifications} />
       </View>
       <SectionTitle title="Mes dernières actions" action="Tout voir" onAction={() => setTab('tracking')} />
       {[...reports.slice(0, 2), ...environmentReports.slice(0, 2)].slice(0, 3).map((item, i) => <ReportCard key={item.id || i} item={item} environmental={!!item.category} />)}
@@ -442,7 +467,7 @@ function AppContent() {
   }
 
   function renderCampaigns() {
-    return <ScrollView contentContainerStyle={styles.content}><Text style={styles.pageTitle}>Campagnes locales</Text><Text style={styles.pageSub}>Découvrez les initiatives et les actions collectives près de chez vous.</Text>{campaigns.length ? campaigns.map(c => <View key={c.id} style={styles.campaignCard}><Text style={styles.campaignTag}>{c.type || 'INITIATIVE'}</Text><Text style={styles.cardTitle}>{c.titre}</Text><Text style={styles.cardSub}>{c.description}</Text><Text style={styles.cardSub}>{c.lieu || 'Sédhiou'} · {formatDate(c.date_debut)}</Text></View>) : <Empty title="Aucune campagne publiée" text="Les prochaines initiatives apparaîtront ici." />}<Button title="Retour à l’accueil" secondary onPress={() => setScreen('main')} /></ScrollView>;
+    return <ScrollView contentContainerStyle={styles.content}><Text style={styles.pageTitle}>Campagnes locales</Text><Text style={styles.pageSub}>Découvrez les initiatives et les actions collectives près de chez vous.</Text>{campaigns.length ? campaigns.map(c => { const registered = registeredCampaignIds.includes(String(c.id)); return <View key={c.id} style={styles.campaignCard}><Text style={styles.campaignTag}>{c.type || 'INITIATIVE'}</Text><Text style={styles.cardTitle}>{c.titre}</Text><Text style={styles.cardSub}>{c.description}</Text><Text style={styles.cardSub}>{c.lieu || 'Sédhiou'} · {formatDate(c.date_debut)}</Text><Button title={registered ? 'Se désinscrire' : 'Participer à cette campagne'} secondary={!registered} onPress={() => toggleCampaignRegistration(c)} loading={busy} /></View>; }) : <Empty title="Aucune campagne publiée" text="Les prochaines initiatives apparaîtront ici." />}<Button title="Retour à l’accueil" secondary onPress={() => setScreen('main')} /></ScrollView>;
   }
 
   function renderNotifications() {
@@ -456,10 +481,10 @@ function AppContent() {
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
     <StatusBar barStyle="dark-content" backgroundColor={C.paper} />
     <View style={styles.topBar}><View style={styles.brand}><View style={styles.brandIcon}><Ionicons name="megaphone" size={18} color={C.white} /></View><View><Text style={styles.brandName}>Signal-Moi</Text><Text style={styles.brandPlace}>SÉDHIOU · SÉNÉGAL</Text></View></View>
-      <Pressable style={styles.topBell} onPress={() => token ? setScreen('notifications') : setScreen('auth')}><Ionicons name="notifications-outline" size={22} color={C.ink} />{notifications.some(n => !n.est_lu) ? <View style={styles.badgeDot} /> : null}</Pressable>
+      <Pressable style={styles.topBell} onPress={() => token ? openNotifications() : setScreen('auth')}><Ionicons name="notifications-outline" size={22} color={C.ink} />{notifications.some(n => !n.est_lu) ? <View style={styles.badgeDot} /> : null}</Pressable>
     </View>
     {error ? <Pressable onPress={refresh} style={styles.errorBanner}><Text style={styles.errorText}>{error} · Réessayer</Text></Pressable> : null}
-    {!token ? <ScrollView contentContainerStyle={styles.content}><View style={styles.hero}><Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text><Text style={styles.heroGreeting}>Un signalement clair pour une réponse plus rapide.</Text><Text style={styles.heroSub}>Signalez les urgences, les besoins du terrain et les atteintes à l’environnement à Sédhiou.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /><Button title="Découvrir Signal-Moi Vert" secondary onPress={() => setTab('vert')} /></View><SectionTitle title="Comment ça marche ?" /><View style={styles.stepCard}><Text style={styles.stepNumber}>01</Text><Text style={styles.cardTitle}>Décrire</Text><Text style={styles.cardSub}>Expliquez la situation et choisissez sa catégorie.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>02</Text><Text style={styles.cardTitle}>Localiser</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou votre position GPS facultative.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>03</Text><Text style={styles.cardTitle}>Suivre</Text><Text style={styles.cardSub}>Retrouvez l’évolution de vos contributions.</Text></View></ScrollView> : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : renderProfile()}
+    {!token && tab === 'vert' ? renderVert() : !token ? <ScrollView contentContainerStyle={styles.content}><View style={styles.hero}><Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text><Text style={styles.heroGreeting}>Un signalement clair pour une réponse plus rapide.</Text><Text style={styles.heroSub}>Signalez les urgences, les besoins du terrain et les atteintes à l’environnement à Sédhiou.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /><Button title="Découvrir Signal-Moi Vert" secondary onPress={() => setTab('vert')} /></View><SectionTitle title="Comment ça marche ?" /><View style={styles.stepCard}><Text style={styles.stepNumber}>01</Text><Text style={styles.cardTitle}>Décrire</Text><Text style={styles.cardSub}>Expliquez la situation et choisissez sa catégorie.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>02</Text><Text style={styles.cardTitle}>Localiser</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou votre position GPS facultative.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>03</Text><Text style={styles.cardTitle}>Suivre</Text><Text style={styles.cardSub}>Retrouvez l’évolution de vos contributions.</Text></View></ScrollView> : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : renderProfile()}
     <View style={styles.tabBar}>{TABS.map(item => <Pressable key={item.id} onPress={() => { if (item.id !== 'home' && !token) { setScreen('auth'); return; } setTab(item.id); }} style={styles.tabItem}><Ionicons name={item.icon} size={22} color={tab === item.id ? C.green : '#8A9991'} /><Text style={[styles.tabLabel, tab === item.id && styles.tabLabelActive]}>{item.label}</Text>{tab === item.id ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View>
   </SafeAreaView>;
 }
