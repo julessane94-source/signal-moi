@@ -13,6 +13,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Notifications from 'expo-notifications';
 import { api, API_URL, getToken, saveToken, clearToken } from './src/api';
 import { C, shadow } from './src/theme';
+import LiveDirectScreen from './LiveDirectScreen';
 
 WebBrowser.maybeCompleteAuthSession();
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: true }) });
@@ -743,7 +744,7 @@ function AppContent() {
           <View style={styles.heroMark}><Ionicons name="megaphone" size={24} color={C.greenDark} /></View></View>
         <View style={styles.heroActions}>
           <Pressable style={styles.heroAction} onPress={() => { setReportMode('citoyen'); setTab('report'); }}><Ionicons name="alert-circle" size={21} color={C.white} /><Text style={styles.heroActionText}>Signaler un problème</Text></Pressable>
-          <Pressable style={styles.heroActionAlt} onPress={() => { setReportMode('vert'); setTab('report'); }}><Ionicons name="leaf" size={19} color={C.greenDark} /><Text style={styles.heroActionAltText}>Alerte environnementale</Text></Pressable>
+          <Pressable style={styles.heroActionAlt} onPress={() => { setReportMode('vert'); setTab('report'); }}><Ionicons name="leaf" size={19} color={C.greenDark} /><Text style={styles.heroActionAltText}>Alerte environnementale</Text></Pressable><Pressable style={[styles.heroAction, { backgroundColor: C.red }]} onPress={() => setScreen("live")}><Ionicons name="radio" size={20} color={C.white} /><Text style={styles.heroActionText}>Lancer un direct</Text></Pressable>
         </View>
       </View>
       <View style={styles.statsRow}>
@@ -795,7 +796,7 @@ function AppContent() {
       {photo ? <View style={styles.fileInfo}><Ionicons name="attach" size={16} color={C.green} /><Text style={styles.fileName}>{photo.fileName || 'Fichier sélectionné'}</Text><Pressable onPress={() => setPhoto(null)}><Ionicons name="close-circle" size={18} color={C.red} /></Pressable></View> : null}
       {coords ? <Text style={styles.gpsInfo}>Position : {coords.latitude.toFixed(5)}, {coords.longitude.toFixed(5)}</Text> : null}
       {reportMode === 'citoyen' ? <Pressable onPress={() => setAnonymous(!anonymous)} style={styles.checkRow}><Ionicons name={anonymous ? 'checkbox' : 'square-outline'} size={20} color={C.green} /><Text style={styles.checkText}>Envoyer ce signalement de manière anonyme</Text></Pressable> : null}
-      <Button title="Transmettre le signalement" icon="send-outline" onPress={submitReport} loading={busy} />
+      {reportMode === "citoyen" ? <Button title="Lancer un direct" icon="radio" onPress={() => setScreen("live")} /> : null}<Button title="Transmettre le signalement" icon="send-outline" onPress={submitReport} loading={busy} />
       <Text style={styles.privacyNote}>Votre position GPS reste facultative. Elle n’est jointe que si vous l’autorisez.</Text>
     </ScrollView>;
   }
@@ -1239,6 +1240,7 @@ function AppContent() {
   if (!token && screen === 'auth') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} />{renderAuth()}</SafeAreaView>;
   if (token && screen === 'plaidoyers') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Engagement citoyen</Text><View style={{ width: 24 }} /></View>{renderPlaidoyers()}</SafeAreaView>;
   if (token && screen === 'campaigns') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Communauté</Text><View style={{ width: 24 }} /></View>{renderCampaigns()}</SafeAreaView>;
+  if (token && screen === 'live') return <LiveDirectScreen token={token} user={user} onClose={() => setScreen('main')} />;
   if (token && screen === 'notifications') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Activité</Text><View style={{ width: 24 }} /></View>{renderNotifications()}</SafeAreaView>;
 
   const isAdmin = isAdminRole(user?.role);
