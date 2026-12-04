@@ -54,13 +54,32 @@ if [[ "$installed" -ne 1 ]]; then
 fi
 adb -s "$DEVICE" logcat -c
 adb -s "$DEVICE" shell am force-stop "$PACKAGE"
-adb -s "$DEVICE" shell monkey -p "$PACKAGE" 1
-sleep 20
-
-if adb -s "$DEVICE" shell pidof "$PACKAGE" >/dev/null 2>&1; then
-  echo "Signal-Moi Citizen App started and stayed alive for 20 seconds."
+ACTIVITY="$(adb -s "$DEVICE" shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PACKAGE" | tr -d "\r" | tail -n 1)"
+if [[ -z "$ACTIVITY" || "$ACTIVITY" == "No activity found" ]]; then
+  echo "Could not resolve the Signal-Moi launcher activity."
+  adb -s "$DEVICE" shell dumpsys package "$PACKAGE"
+  exit 1
+fi
+echo "Launching $ACTIVITY"
+adb -s "$DEVICE" shell am start -W -n "$ACTIVITY"
+started=0
+for attempt in $(seq 1 12); do
+  if adb -s "$DEVICE" shell pidof "$PACKAGE" | grep -q "[0-9]"; then
+    started=1
+    break
+  fi
+  sleep 5
+done
+if [[ "$started" -ne 1 ]]; then
+  echo "Signal-Moi Citizen App process did not remain alive after launch."
+  adb -s "$DEVICE" logcat -d -t 1500
+  exit 1
+fi
+sleep 15
+if adb -s "$DEVICE" shell pidof "$PACKAGE" | grep -q "[0-9]"; then
+  echo "Signal-Moi Citizen App started and stayed alive for at least 15 seconds."
 else
-  echo "Signal-Moi Citizen App exited during startup."
+  echo "Signal-Moi Citizen App exited after launch."
   adb -s "$DEVICE" logcat -d -t 1500
   exit 1
 fi
