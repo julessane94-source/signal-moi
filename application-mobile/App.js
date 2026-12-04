@@ -293,11 +293,17 @@ function AppContent() {
           latitude: item.latitude, longitude: item.longitude
         }});
       } else {
-        await api('/signalements', { method: 'POST', body: {
-          titre: item.title, description: item.description, type: item.type,
-          localisation: item.locality || item.commune || user?.ville || 'Sédhiou',
-          latitude: item.latitude, longitude: item.longitude, estAnonyme: false
-        }});
+        const form = new FormData();
+        form.append('titre', item.title);
+        form.append('description', item.description);
+        form.append('type', item.type);
+        form.append('localisation', item.locality || item.commune || user?.ville || 'Sédhiou');
+        if (item.latitude != null && item.longitude != null) {
+          form.append('latitude', String(item.latitude));
+          form.append('longitude', String(item.longitude));
+        }
+        form.append('estAnonyme', 'false');
+        await api('/signalements', { method: 'POST', body: form });
       }
       const next = pending.filter((_, i) => i !== index);
       setPending(next);
