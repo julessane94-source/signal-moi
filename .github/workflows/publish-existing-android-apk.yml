@@ -30,6 +30,9 @@ jobs:
       ARTIFACT_RUN_ID: ${{ github.event.inputs.artifact_run_id || '47377043792' }}
       RELEASE_TAG: ${{ github.event.inputs.release_tag || 'android-v1.0.0' }}
     steps:
+      - name: Checkout repository for GitHub CLI
+        uses: actions/checkout@v4
+
       - name: Download existing APK artifact (no rebuild)
         uses: actions/download-artifact@v4
         with:
