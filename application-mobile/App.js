@@ -8,7 +8,13 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Google from 'expo-auth-session/providers/google';
+import * as WebBrowser from 'expo-web-browser';
 import { api, getToken, saveToken, clearToken } from './src/api';
+
+WebBrowser.maybeCompleteAuthSession();
+const GOOGLE_WEB_CLIENT_ID = '912214570168-31s5lpn11tak5kfp3arplc0sbrq0vh1v.apps.googleusercontent.com';
+const GOOGLE_ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '';
 import { C, shadow } from './src/theme';
 
 const TABS = [
@@ -108,6 +114,12 @@ function AppContent() {
   const [authDistrict, setAuthDistrict] = useState('');
   const [resetCode, setResetCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleRequest, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
+    webClientId: GOOGLE_WEB_CLIENT_ID,
+    androidClientId: GOOGLE_ANDROID_CLIENT_ID || 'missing-android-client.apps.googleusercontent.com',
+    scopes: ['openid', 'profile', 'email']
+  });
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -132,6 +144,46 @@ function AppContent() {
   useEffect(() => {
     if (token) loadData();
   }, [token]);
+
+  useEffect(() => {
+    async function finishGoogleSignIn() {
+      if (googleResponse?.type !== 'success') return;
+      const idToken = googleResponse.authentication?.idToken || googleResponse.params?.id_token;
+      if (!idToken) {
+        Alert.alert('Connexion Google', 'Google n’a pas renvoyé de jeton d’identification.');
+        return;
+      }
+      setGoogleBusy(true);
+      try {
+        const result = await api('/auth/google', { method: 'POST', body: { idToken } });
+        await saveToken(result.token);
+        setToken(result.token);
+        setUser(result.user);
+        setScreen('main');
+        setTab(isAdminRole(result.user?.role) ? 'admin-home' : 'home');
+      } catch (e) {
+        Alert.alert('Connexion Google impossible', e.message || 'Vérifiez la configuration Google.');
+      } finally {
+        setGoogleBusy(false);
+      }
+    }
+    finishGoogleSignIn();
+  }, [googleResponse]);
+
+  function startGoogleSignIn() {
+    if (Platform.OS === 'android' && !GOOGLE_ANDROID_CLIENT_ID) {
+      Alert.alert(
+        'Configuration Google nécessaire',
+        'Il manque le client OAuth Android pour le package sn.signalmoi.citoyen. Il doit être créé dans Google Cloud avec l’empreinte SHA-1 de signature de cette application.'
+      );
+      return;
+    }
+    if (!googleRequest) {
+      Alert.alert('Google en préparation', 'Réessayez dans quelques secondes.');
+      return;
+    }
+    promptGoogleAsync();
+  }
 
   async function loadData() {
     setError('');
@@ -544,6 +596,7 @@ function AppContent() {
         </> : <>
           <Field label="Mot de passe" value={password} onChangeText={setPassword} placeholder="Votre mot de passe" secureTextEntry />
           <Button title="Se connecter" onPress={signIn} loading={busy} />
+          <Button title="Continuer avec Google" icon="logo-google" secondary onPress={startGoogleSignIn} loading={googleBusy} />
           <Pressable onPress={() => setAuthMode('forgot')} style={styles.authLink}><Text style={styles.sectionAction}>Mot de passe oublié ?</Text></Pressable>
         </>}
       </View>
