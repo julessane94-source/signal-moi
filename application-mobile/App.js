@@ -137,16 +137,25 @@ function AppContent() {
     setError('');
     try {
       if (isAdminRole(user?.role)) {
-        const [usersResult, reportsResult, statsResult, campaignsResult, notesResult, queue] = await Promise.all([
+        const results = await Promise.allSettled([
           api('/admin/users'), api('/admin/signalements'), api('/admin/statistics'),
           api('/admin/campagnes'), api('/citizen/notifications'), AsyncStorage.getItem('signal_moi_pending_reports')
         ]);
+        const value = (index, fallback = null) => results[index].status === 'fulfilled' ? results[index].value : fallback;
+        const usersResult = value(0, []);
+        const reportsResult = value(1, []);
+        const campaignsResult = value(3, []);
+        const notesResult = value(4, { notifications: [] });
+        const queue = value(5, null);
         setAdminUsers(Array.isArray(usersResult) ? usersResult : usersResult.users || []);
         setAdminReports(Array.isArray(reportsResult) ? reportsResult : reportsResult.signalements || []);
-        setAdminStats(statsResult || null);
+        setAdminStats(value(2));
         setCampaigns(Array.isArray(campaignsResult) ? campaignsResult : campaignsResult.campagnes || []);
         setNotifications(notesResult.notifications || []);
         setPending(queue ? JSON.parse(queue) : []);
+        if (results.slice(0, 5).some(result => result.status === 'rejected')) {
+          setError('Certaines données administrateur n’ont pas pu être chargées. Tirez vers le bas pour réessayer.');
+        }
         return;
       }
       const [dash, myReports, env, campaignList, notes, queue] = await Promise.all([
@@ -511,7 +520,7 @@ function AppContent() {
 
   function renderAuth() {
     return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView contentContainerStyle={styles.authContent} keyboardShouldPersistTaps="handled">
-      <View style={styles.authLogo}><Ionicons name="megaphone" size={32} color={C.white} /></View>
+      <Image source={require("./assets/icon.png")} style={{ width: 72, height: 72, borderRadius: 20, alignSelf: "center", marginBottom: 16 }} />
       <Text style={styles.authTitle}>{authMode === 'register' ? 'Créer mon compte' : authMode === 'forgot' ? 'Mot de passe oublié' : 'Bienvenue sur Signal-Moi'}</Text>
       <Text style={styles.authSub}>{authMode === 'register' ? 'Rejoignez la communauté citoyenne de Sédhiou.' : authMode === 'forgot' ? 'Recevez un code à 6 chiffres par e-mail pour réinitialiser votre mot de passe.' : 'Connectez-vous pour participer et suivre vos contributions.'}</Text>
       <View style={styles.authCard}>
@@ -559,7 +568,7 @@ function AppContent() {
   const visibleTabs = isAdmin ? ADMIN_TABS : TABS;
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
     <StatusBar barStyle="dark-content" backgroundColor={C.paper} />
-    <View style={styles.topBar}><View style={styles.brand}><View style={styles.brandIcon}><Ionicons name="megaphone" size={18} color={C.white} /></View><View><Text style={styles.brandName}>Signal-Moi</Text><Text style={styles.brandPlace}>SÉDHIOU · SÉNÉGAL</Text></View></View>
+    <View style={styles.topBar}><View style={styles.brand}><Image source={require("./assets/icon.png")} style={{ width: 38, height: 38, borderRadius: 12 }} /><View><Text style={styles.brandName}>Signal-Moi</Text><Text style={styles.brandPlace}>SÉDHIOU · SÉNÉGAL</Text></View></View>
       <Pressable style={styles.topBell} onPress={() => token ? openNotifications() : setScreen('auth')}><Ionicons name="notifications-outline" size={22} color={C.ink} />{notifications.some(n => !n.est_lu) ? <View style={styles.badgeDot} /> : null}</Pressable>
     </View>
     {error ? <Pressable onPress={refresh} style={styles.errorBanner}><Text style={styles.errorText}>{error} · Réessayer</Text></Pressable> : null}
