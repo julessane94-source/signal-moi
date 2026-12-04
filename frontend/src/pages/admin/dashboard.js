@@ -750,7 +750,7 @@ export default function AdminDashboard() {
             </div>
           </motion.div>
 
-          <div className="relative z-10 mb-8 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-lg shadow-slate-900/5 backdrop-blur">
+          <div aria-label="Navigation du tableau de bord administrateur" className="admin-dashboard-tabs relative z-10 mb-8 flex min-w-0 w-full max-w-full gap-2 overflow-x-auto overscroll-x-contain rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-lg shadow-slate-900/5 backdrop-blur">
             {[
               { id: 'dashboard', label: 'Tableau de bord', icon: BarChart },
               { id: 'users', label: 'Utilisateurs', icon: Users },
@@ -765,7 +765,7 @@ export default function AdminDashboard() {
                 key={tab.id}
                 whileHover={{ y: -2 }}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 rounded-xl px-4 py-3 font-semibold transition-all whitespace-nowrap ${
+                className={`flex-none shrink-0 whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-3 font-semibold transition-all ${
                   activeTab === tab.id
                     ? 'bg-slate-950 text-white shadow-lg'
                     : 'text-slate-700 hover:bg-slate-100'
