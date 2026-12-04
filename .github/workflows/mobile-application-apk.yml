@@ -1,0 +1,86 @@
+name: Signal-Moi Citizen App - Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - nouvelle-application-mobile
+    paths:
+      - "application-mobile/**"
+      - ".github/workflows/mobile-application-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test the new citizen app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: application-mobile
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install application dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Generate native Android project
+        env:
+          CI: "1"
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build independent release APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease
+
+      - name: Prepare APK
+        run: |
+          mkdir -p output
+          cp android/app/build/outputs/apk/release/app-release.apk output/signal-moi-citoyen.apk
+          test -s output/signal-moi-citoyen.apk
+          file output/signal-moi-citoyen.apk
+          ls -lh output/signal-moi-citoyen.apk
+
+      - name: Upload new application APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: signal-moi-citoyen-android
+          path: application-mobile/output/signal-moi-citoyen.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Install and launch on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        timeout-minutes: 25
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 900
+          cores: 2
+          ram-size: 2048
+          heap-size: 512
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none
+          script: bash "$GITHUB_WORKSPACE/application-mobile/scripts/smoke-test-android.sh"
