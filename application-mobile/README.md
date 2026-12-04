@@ -14,7 +14,7 @@ Elle est isolée dans `application-mobile/` et ne dépend pas de l'ancien dossie
 - Notifications, campagnes communautaires et profil.
 - Conservation locale des brouillons en cas d'échec réseau et possibilité de réessayer.
 
-## Démarrer
+## Validation continue\n\nLe workflow indépendant `mobile-application-validation.yml` valide la configuration Expo et exporte le bundle Android. Il ne compile pas l'ancien APK et ne dépend pas du dossier `mobile/`.\n\n## Démarrer
 
 ```bash
 cd application-mobile
