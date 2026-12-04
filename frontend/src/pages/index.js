@@ -222,10 +222,13 @@ export default function Home() {
                   <button onClick={() => setShowIOSInstallHelp(true)} className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20">
                     <span aria-hidden="true">＋</span> Ajouter à l’écran d’accueil
                   </button>
-                ) : showInstallButton && (
-                  <button onClick={handleInstall} className="mt-5 text-sm font-semibold text-emerald-200 underline underline-offset-4">
-                    Installer l'application
-                  </button>
+                ) : (
+                  <a
+                    href="https://github.com/julessane94-source/signal-moi/releases/download/android-v1.0.0/signal-moi-citoyen.apk"
+                    className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-400 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
+                  >
+                    Installer l'application Android
+                  </a>
                 )}
 
                 <div className="mt-6 max-w-2xl rounded-2xl border border-emerald-300/25 bg-emerald-300/10 p-4 backdrop-blur-sm">
@@ -374,7 +377,7 @@ export default function Home() {
               </div>
               <div className="flex flex-col gap-3 sm:flex-row md:justify-end">
                 {!isIOSSafari && <a
-                  href="https://github.com/julessane94-source/signal-moi/releases/download/android-v0.1.18/signal-moi.apk"
+                  href="https://github.com/julessane94-source/signal-moi/releases/download/android-v1.0.0/signal-moi-citoyen.apk"
                   download
                   className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-emerald-300 bg-emerald-400 px-6 py-3 font-bold text-slate-950 shadow-sm transition hover:bg-emerald-300 sm:w-auto"
                 >
