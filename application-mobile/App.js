@@ -643,6 +643,44 @@ function AppContent() {
     finally { setBusy(false); }
   }
 
+  function renderPublicHome() {
+    const slide = homeSlides[slideIndex] || null;
+    return <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ImageBackground source={slide?.uri ? { uri: slide.uri } : require('./assets/home-hero.png')} style={styles.homeCarousel} imageStyle={styles.homeCarouselImage}>
+        <View style={styles.homeCarouselOverlay}>
+          <Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text>
+          <Text style={styles.homeCarouselTitle}>{slide?.title || homePage?.title || homePage?.heroText || 'Ensemble, faisons avancer nos communautés.'}</Text>
+          <Text style={styles.homeCarouselText}>{slide?.text || homePage?.content || 'Une plateforme citoyenne pour signaler les problèmes, suivre les actions et participer au développement local.'}</Text>
+          <View style={styles.carouselDots}>{(homeSlides.length ? homeSlides : [{key:'a'},{key:'b'},{key:'c'}]).slice(0,5).map((item,index)=><Pressable key={item.key || index} onPress={()=>setSlideIndex(index % Math.max(homeSlides.length,1))} style={[styles.carouselDot,index===slideIndex&&styles.carouselDotActive]} />)}</View>
+        </View>
+      </ImageBackground>
+      <View style={styles.hero}>
+        <Text style={styles.eyebrow}>SIGNAL-MOI · SÉNÉGAL</Text>
+        <Text style={styles.heroGreeting}>Un problème dans votre quartier ? Votre signalement compte.</Text>
+        <Text style={styles.heroSub}>Décrivez une situation, ajoutez sa localisation et suivez son traitement par les services concernés.</Text>
+        <Button title="Se connecter" icon="log-in-outline" onPress={() => setScreen('auth')} />
+        <Button title="Créer un compte citoyen" secondary icon="person-add-outline" onPress={() => { setAuthMode('register'); setScreen('auth'); }} />
+      </View>
+      <SectionTitle title="Une plateforme, plusieurs actions" />
+      <View style={styles.quickGrid}>
+        <Quick icon="alert-circle-outline" title="Signalements" subtitle="Voir et signaler un problème" onPress={() => setScreen('auth')} />
+        <Quick icon="leaf-outline" title="Signal-Moi Vert" subtitle="Protéger l’environnement" onPress={() => setTab('vert')} />
+        <Quick icon="calendar-outline" title="Campagnes" subtitle="Découvrir les initiatives" onPress={() => setScreen('auth')} />
+        <Quick icon="megaphone-outline" title="Plaidoyers" subtitle="Soutenir une cause locale" onPress={() => setScreen('auth')} />
+      </View>
+      <View style={styles.weatherCard}>
+        <View style={styles.weatherHead}><View style={styles.weatherIcon}><Ionicons name="partly-sunny" size={23} color={C.orange} /></View><View style={{ flex: 1 }}><Text style={styles.weatherTitle}>Vigilance météo locale</Text><Text style={styles.weatherSub}>Prévisions et alertes de fortes pluies, orages et vents forts</Text></View></View>
+        <Text style={styles.weatherHint}>Activez les alertes météo sur votre téléphone pour être prévenu des phénomènes importants près de vous.</Text>
+        <Button title="Activer les alertes météo" icon="notifications-outline" onPress={enableWeatherAlerts} loading={weatherBusy} />
+      </View>
+      <SectionTitle title="Comment ça marche ?" />
+      <View style={styles.stepCard}><Text style={styles.stepNumber}>01 · DÉCRIRE</Text><Text style={styles.cardTitle}>Expliquez la situation</Text><Text style={styles.cardSub}>Choisissez une catégorie et donnez les informations utiles aux équipes.</Text></View>
+      <View style={styles.stepCard}><Text style={styles.stepNumber}>02 · LOCALISER</Text><Text style={styles.cardTitle}>Indiquez le lieu</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou autorisez le GPS pour une localisation plus précise. Le GPS reste facultatif.</Text></View>
+      <View style={styles.stepCard}><Text style={styles.stepNumber}>03 · SUIVRE</Text><Text style={styles.cardTitle}>Restez informé</Text><Text style={styles.cardSub}>Retrouvez vos contributions, leurs statuts et les notifications dans votre espace personnel.</Text></View>
+      <View style={styles.info}><Text style={styles.infoTitle}>Une communauté qui agit</Text><Text style={styles.infoText}>Signal-Moi facilite le dialogue entre les citoyens, les collectivités, les services compétents et les organisations partenaires. Chaque signalement utile contribue à mieux identifier les besoins du terrain.</Text><Button title="Découvrir la plateforme" onPress={() => setScreen('auth')} /></View>
+    </ScrollView>;
+  }
+
   function renderHome() {
     const first = user?.prenom || dashboard?.user?.prenom || 'citoyen';
     const slide = homeSlides[slideIndex] || null;
@@ -982,7 +1020,7 @@ function AppContent() {
       <Pressable style={styles.topBell} onPress={() => token ? openNotifications() : setScreen('auth')}><Ionicons name="notifications-outline" size={22} color={C.ink} />{notifications.some(n => !n.est_lu) ? <View style={styles.badgeDot} /> : null}</Pressable>
     </View>
     {error ? <Pressable onPress={refresh} style={styles.errorBanner}><Text style={styles.errorText}>{error} · Réessayer</Text></Pressable> : null}
-    {!token && tab === 'vert' ? renderVert() : !token ? <ScrollView contentContainerStyle={styles.content}><View style={styles.hero}><Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text><Text style={styles.heroGreeting}>Un signalement clair pour une réponse plus rapide.</Text><Text style={styles.heroSub}>Signalez les urgences, les besoins du terrain et les atteintes à l’environnement à Sédhiou.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /><Button title="Découvrir Signal-Moi Vert" secondary onPress={() => setTab('vert')} /></View><SectionTitle title="Comment ça marche ?" /><View style={styles.stepCard}><Text style={styles.stepNumber}>01</Text><Text style={styles.cardTitle}>Décrire</Text><Text style={styles.cardSub}>Expliquez la situation et choisissez sa catégorie.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>02</Text><Text style={styles.cardTitle}>Localiser</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou votre position GPS facultative.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>03</Text><Text style={styles.cardTitle}>Suivre</Text><Text style={styles.cardSub}>Retrouvez l’évolution de vos contributions.</Text></View></ScrollView> : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderAdminHome() : isPolice ? tab === 'police-alerts' ? renderPoliceAlerts() : tab === 'police-stats' ? renderPoliceStats() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderPoliceHome() : isCollaborator ? tab === 'collab-cases' ? renderCollaboratorCases() : tab === 'collab-campaigns' ? renderCollaboratorCampaigns() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderCollaboratorHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : tab === 'superman' ? renderSuperman() : renderProfile()}
+    {!token && tab === 'vert' ? renderVert() : !token ? renderPublicHome() : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderAdminHome() : isPolice ? tab === 'police-alerts' ? renderPoliceAlerts() : tab === 'police-stats' ? renderPoliceStats() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderPoliceHome() : isCollaborator ? tab === 'collab-cases' ? renderCollaboratorCases() : tab === 'collab-campaigns' ? renderCollaboratorCampaigns() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderCollaboratorHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : tab === 'superman' ? renderSuperman() : renderProfile()}
     <View style={styles.tabBar}>{visibleTabs.map(item => <Pressable key={item.id} onPress={() => { if (item.id !== 'home' && !token) { setScreen('auth'); return; } setTab(item.id); }} style={styles.tabItem}><Ionicons name={item.icon} size={22} color={tab === item.id ? C.green : '#8A9991'} /><Text style={[styles.tabLabel, tab === item.id && styles.tabLabelActive]}>{item.label}</Text>{tab === item.id ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View>
   </SafeAreaView>;
 }
