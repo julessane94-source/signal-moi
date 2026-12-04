@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "signalmoi",
-    "icon": "./assets/icon.png",
     "splash": {
       "backgroundColor": "#F4F8F5"
     },
