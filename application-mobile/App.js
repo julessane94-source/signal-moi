@@ -92,6 +92,11 @@ export default function App() {
   const [pending, setPending] = useState([]);
   const [authFirst, setAuthFirst] = useState('');
   const [authLast, setAuthLast] = useState('');
+  const [authPhone, setAuthPhone] = useState('');
+  const [authCity, setAuthCity] = useState('Sédhiou');
+  const [authDistrict, setAuthDistrict] = useState('');
+  const [resetCode, setResetCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -156,6 +161,46 @@ export default function App() {
       setTab('home');
       setPassword('');
     } catch (e) { Alert.alert('Connexion impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function register() {
+    if (!authFirst.trim() || !authLast.trim() || !email.trim() || !password || !authPhone.trim() || !authCity.trim()) {
+      return Alert.alert('Inscription', 'Renseignez le prénom, le nom, l’e-mail, le mot de passe, le téléphone et la ville.');
+    }
+    setBusy(true);
+    try {
+      const result = await api('/auth/register', { method: 'POST', body: {
+        firstName: authFirst.trim(), lastName: authLast.trim(), email: email.trim().toLowerCase(),
+        password, phone: authPhone.trim(), city: authCity.trim(), district: authDistrict.trim()
+      }});
+      Alert.alert('Vérification de votre adresse', result.message || 'Consultez votre boîte e-mail pour activer votre compte.');
+      setAuthMode('login');
+      setPassword('');
+    } catch (e) { Alert.alert('Inscription impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function requestPasswordCode() {
+    if (!email.trim()) return Alert.alert('Mot de passe oublié', 'Saisissez votre adresse e-mail.');
+    setBusy(true);
+    try {
+      const result = await api('/auth/forgot-password', { method: 'POST', body: { email: email.trim().toLowerCase() } });
+      Alert.alert('Demande traitée', result.message || 'Si cette adresse correspond à un compte, un code a été envoyé.');
+    } catch (e) { Alert.alert('Envoi impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function resetPassword() {
+    if (!email.trim() || !resetCode.trim() || !newPassword) return Alert.alert('Réinitialisation', 'Renseignez l’e-mail, le code reçu et le nouveau mot de passe.');
+    setBusy(true);
+    try {
+      const result = await api('/auth/reset-password', { method: 'POST', body: {
+        email: email.trim().toLowerCase(), code: resetCode.trim(), password: newPassword
+      }});
+      Alert.alert('Mot de passe modifié', result.message || 'Vous pouvez maintenant vous connecter.');
+      setAuthMode('login'); setPassword(newPassword); setNewPassword(''); setResetCode('');
+    } catch (e) { Alert.alert('Réinitialisation impossible', e.message); }
     finally { setBusy(false); }
   }
 
@@ -359,14 +404,33 @@ export default function App() {
   function renderAuth() {
     return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView contentContainerStyle={styles.authContent} keyboardShouldPersistTaps="handled">
       <View style={styles.authLogo}><Ionicons name="megaphone" size={32} color={C.white} /></View>
-      <Text style={styles.authTitle}>Bienvenue sur Signal-Moi</Text><Text style={styles.authSub}>Connectez-vous pour participer et suivre vos contributions.</Text>
+      <Text style={styles.authTitle}>{authMode === 'register' ? 'Créer mon compte' : authMode === 'forgot' ? 'Mot de passe oublié' : 'Bienvenue sur Signal-Moi'}</Text>
+      <Text style={styles.authSub}>{authMode === 'register' ? 'Rejoignez la communauté citoyenne de Sédhiou.' : authMode === 'forgot' ? 'Recevez un code à 6 chiffres par e-mail pour réinitialiser votre mot de passe.' : 'Connectez-vous pour participer et suivre vos contributions.'}</Text>
       <View style={styles.authCard}>
+        {authMode === 'register' ? <>
+          <Field label="Prénom *" value={authFirst} onChangeText={setAuthFirst} placeholder="Votre prénom" />
+          <Field label="Nom *" value={authLast} onChangeText={setAuthLast} placeholder="Votre nom" />
+        </> : null}
         <Field label="Adresse e-mail" value={email} onChangeText={setEmail} placeholder="vous@exemple.com" keyboardType="email-address" />
-        <Field label="Mot de passe" value={password} onChangeText={setPassword} placeholder="Votre mot de passe" secureTextEntry />
-        <Button title="Se connecter" onPress={signIn} loading={busy} />
-        <Pressable onPress={() => Alert.alert('Mot de passe oublié', 'Utilisez le lien de réinitialisation depuis le site Signal-Moi : signal-moi.sn/login')} style={styles.authLink}><Text style={styles.sectionAction}>Mot de passe oublié ?</Text></Pressable>
+        {authMode === 'register' ? <>
+          <Field label="Téléphone *" value={authPhone} onChangeText={setAuthPhone} placeholder="+221 ..." keyboardType="phone-pad" />
+          <Field label="Ville / commune *" value={authCity} onChangeText={setAuthCity} placeholder="Sédhiou" />
+          <Field label="Quartier" value={authDistrict} onChangeText={setAuthDistrict} placeholder="Votre quartier" />
+          <Field label="Mot de passe *" value={password} onChangeText={setPassword} placeholder="Choisissez un mot de passe" secureTextEntry />
+          <Button title="Créer mon compte" onPress={register} loading={busy} />
+          <Text style={styles.privacyNote}>Un lien de vérification sera envoyé à votre adresse e-mail. Le compte ne sera actif qu’après confirmation.</Text>
+        </> : authMode === 'forgot' ? <>
+          <Button title="Envoyer le code par e-mail" onPress={requestPasswordCode} loading={busy} />
+          <Field label="Code reçu (6 chiffres)" value={resetCode} onChangeText={setResetCode} placeholder="000000" keyboardType="number-pad" />
+          <Field label="Nouveau mot de passe" value={newPassword} onChangeText={setNewPassword} placeholder="Votre nouveau mot de passe" secureTextEntry />
+          <Button title="Réinitialiser le mot de passe" onPress={resetPassword} loading={busy} />
+        </> : <>
+          <Field label="Mot de passe" value={password} onChangeText={setPassword} placeholder="Votre mot de passe" secureTextEntry />
+          <Button title="Se connecter" onPress={signIn} loading={busy} />
+          <Pressable onPress={() => setAuthMode('forgot')} style={styles.authLink}><Text style={styles.sectionAction}>Mot de passe oublié ?</Text></Pressable>
+        </>}
       </View>
-      <Pressable onPress={() => Alert.alert('Créer un compte', 'L’inscription nécessite la vérification de votre adresse e-mail. Ouvrez signal-moi.sn pour créer et vérifier votre compte.')} style={styles.authLink}><Text style={styles.authFoot}>Pas encore de compte ? <Text style={{ color: C.green, fontWeight: '800' }}>S’inscrire sur le site</Text></Text></Pressable>
+      {authMode === 'login' ? <Pressable onPress={() => setAuthMode('register')} style={styles.authLink}><Text style={styles.authFoot}>Pas encore de compte ? <Text style={{ color: C.green, fontWeight: '800' }}>Créer un compte</Text></Text></Pressable> : <Pressable onPress={() => setAuthMode('login')} style={styles.authLink}><Text style={styles.sectionAction}>Retour à la connexion</Text></Pressable>}
       <Button title="Retour" secondary onPress={() => setScreen('main')} />
     </ScrollView></KeyboardAvoidingView>;
   }
