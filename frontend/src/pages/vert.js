@@ -112,7 +112,7 @@ export default function SignalMoiVertPage() {
         <title>Signal-Moi Vert | Veille environnementale citoyenne</title>
         <meta name="description" content="Signaler et suivre les préoccupations environnementales à Sédhiou avec Signal-Moi Vert." />
       </Head>
-      <main className="vert-page min-h-screen overflow-hidden bg-[#f4f8f5] pb-16 pt-24">
+      <main className="vert-page min-h-screen overflow-hidden bg-slate-50 pb-16 pt-24">
         <section className="relative isolate overflow-hidden bg-[#062b25] text-white">
           <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_15%,rgba(52,211,153,.25),transparent_35%),radial-gradient(ellipse_at_5%_90%,rgba(20,184,166,.18),transparent_35%)]" />
           <div className="pointer-events-none absolute -right-16 top-12 -z-10 h-80 w-80 rounded-full border border-emerald-300/10" />
