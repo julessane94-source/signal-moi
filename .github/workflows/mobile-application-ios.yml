@@ -16,7 +16,7 @@ permissions:
 jobs:
   build-and-test-ios:
     name: Build and launch Signal-Moi on iPhone Simulator
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     defaults:
       run:
