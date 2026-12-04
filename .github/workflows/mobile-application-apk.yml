@@ -62,7 +62,17 @@ jobs:
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew --no-daemon --stacktrace :app:assembleRelease
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace --info :app:assembleRelease 2>&1 | tee ../gradle-build.log
+
+      - name: Upload Gradle diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: signal-moi-gradle-diagnostics
+          path: application-mobile/gradle-build.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Prepare APK
         run: |
