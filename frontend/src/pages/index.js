@@ -413,7 +413,8 @@ export default function Home() {
               <div className="flex flex-col gap-3 sm:flex-row md:justify-end">
                 <Link href="/download" className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-emerald-600 px-6 py-3 font-bold text-white shadow-sm transition hover:bg-emerald-700 sm:w-auto">
                   Choisir ma version <span aria-hidden="true" className="ml-2">→</span>
-                </Link>              </div>
+                </Link>
+              </div>
             </div>
           </div>
         </section>
