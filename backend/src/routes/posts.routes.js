@@ -28,7 +28,7 @@ const { uploadSingle } = require('../middlewares/upload');
 const { Op } = require('sequelize');
 
 // Simple slugify
-const slugify = (s) => s.toString().normalize('NFD').replace(/\\p{Diacritic}/gu, '').toLowerCase().trim()
+const slugify = (s) => s.toString().normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
   .replace(/[^a-z0-9-]+/g, '-')
   .replace(/--+/g, '-')
   .replace(/^-+|-+$/g, '');
