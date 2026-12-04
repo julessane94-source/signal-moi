@@ -44,6 +44,7 @@ const COLLAB_TABS = [
   { id: 'collab-home', label: 'Tableau', icon: 'grid-outline' },
   { id: 'collab-cases', label: 'Dossiers', icon: 'folder-open-outline' },
   { id: 'collab-campaigns', label: 'Campagnes', icon: 'calendar-outline' },
+  { id: 'collab-stats', label: 'Stats', icon: 'stats-chart-outline' },
   { id: 'superman', label: 'SUPERMAN', icon: 'chatbubbles-outline' },
   { id: 'profile', label: 'Compte', icon: 'person-outline' }
 ];
@@ -116,10 +117,16 @@ function AppContent() {
   const [adminUsers, setAdminUsers] = useState([]);
   const [adminReports, setAdminReports] = useState([]);
   const [adminStats, setAdminStats] = useState(null);
+  const [adminFormVisible, setAdminFormVisible] = useState(false);
+  const [adminForm, setAdminForm] = useState({ id: null, prenom: '', nom: '', email: '', telephone: '', ville: 'Sédhiou', quartier: '', role: 'citoyen', password: '', is_active: true });
+  const [adminFormBusy, setAdminFormBusy] = useState(false);
   const [policeDashboard, setPoliceDashboard] = useState(null);
   const [policeAlerts, setPoliceAlerts] = useState([]);
   const [policeStats, setPoliceStats] = useState(null);
   const [collabDashboard, setCollabDashboard] = useState(null);
+  const [collabStats, setCollabStats] = useState(null);
+  const [collabCampaignForm, setCollabCampaignForm] = useState({ titre: '', description: '', type: 'sensibilisation', dateDebut: '', dateFin: '', lieu: '', capaciteMax: '100' });
+  const [collabCampaignFormVisible, setCollabCampaignFormVisible] = useState(false);
   const [collabReports, setCollabReports] = useState([]);
   const [collabFollowed, setCollabFollowed] = useState([]);
   const [error, setError] = useState('');
@@ -294,6 +301,7 @@ function AppContent() {
         const followed = value(4, []);
         const notes = value(5, []);
         setCollabDashboard(dash);
+        setCollabStats(value(3));
         setCollabReports(Array.isArray(cases) ? cases : cases.signalements || []);
         setCampaigns(Array.isArray(ownCampaigns) ? ownCampaigns : ownCampaigns.campaigns || []);
         setCollabFollowed(Array.isArray(followed) ? followed : followed.items || []);
@@ -773,6 +781,74 @@ function AppContent() {
     </ScrollView>;
   }
 
+  async function toggleCollaboratorFollow(item) {
+    const caseId = String(item.id);
+    const following = collabFollowed.some(entry => String(entry.case_id || entry.signalement_id || entry.id) === caseId);
+    setBusy(true);
+    try {
+      await api(following ? `/collaborator/follow/${encodeURIComponent(caseId)}` : '/collaborator/follow', following
+        ? { method: 'DELETE' }
+        : { method: 'POST', body: { caseId } });
+      const result = await api('/collaborator/followed');
+      setCollabFollowed(Array.isArray(result) ? result : result.items || []);
+      Alert.alert(following ? 'Suivi retiré' : 'Dossier suivi', following ? 'Ce dossier ne figure plus dans vos suivis.' : 'Vous recevrez les mises à jour de ce dossier.');
+    } catch (e) { Alert.alert('Action impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function createCollaboratorCampaign() {
+    const form = collabCampaignForm;
+    if (!form.titre.trim() || !form.dateDebut || !form.dateFin || !form.lieu.trim()) {
+      Alert.alert('Informations manquantes', 'Renseignez le titre, les dates et le lieu de la campagne.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const payload = new FormData();
+      Object.entries(form).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && String(value).trim() !== '') payload.append(key, String(value));
+      });
+      await api('/collaborator/campaigns', { method: 'POST', body: payload });
+      setCollabCampaignForm({ titre: '', description: '', type: 'sensibilisation', dateDebut: '', dateFin: '', lieu: '', capaciteMax: '100' });
+      setCollabCampaignFormVisible(false);
+      await loadData();
+      Alert.alert('Campagne créée', 'Votre campagne a été publiée.');
+    } catch (e) { Alert.alert('Création impossible', e.message); }
+    finally { setBusy(false); }
+  }
+
+  async function saveAdminUser() {
+    const form = adminForm;
+    if (!form.prenom.trim() || !form.nom.trim() || !form.email.trim() || !form.telephone.trim() || (!form.id && !form.password)) {
+      Alert.alert('Informations manquantes', 'Renseignez le prénom, le nom, l’e-mail, le téléphone et le mot de passe pour un nouveau compte.');
+      return;
+    }
+    setAdminFormBusy(true);
+    try {
+      if (form.id) {
+        const { id, password, ...payload } = form;
+        await api(`/admin/users/${encodeURIComponent(id)}`, { method: 'PUT', body: payload });
+      } else {
+        await api('/admin/users', { method: 'POST', body: form });
+      }
+      setAdminFormVisible(false);
+      setAdminForm({ id: null, prenom: '', nom: '', email: '', telephone: '', ville: 'Sédhiou', quartier: '', role: 'citoyen', password: '', is_active: true });
+      await loadData();
+      Alert.alert('Compte enregistré', 'Les informations du compte ont été mises à jour.');
+    } catch (e) { Alert.alert('Enregistrement impossible', e.message); }
+    finally { setAdminFormBusy(false); }
+  }
+
+  async function toggleAdminUserActive(item) {
+    setAdminFormBusy(true);
+    try {
+      if (item.is_active === false) await api(`/admin/users/${encodeURIComponent(item.id)}`, { method: 'PUT', body: { is_active: true } });
+      else await api(`/admin/users/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+      await loadData();
+    } catch (e) { Alert.alert('Modification impossible', e.message); }
+    finally { setAdminFormBusy(false); }
+  }
+
   async function takePoliceCase(item) {
     setBusy(true);
     try {
@@ -866,18 +942,48 @@ function AppContent() {
   function renderCollaboratorCases() {
     return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
       <Text style={styles.pageTitle}>Dossiers attribués</Text><Text style={styles.pageSub}>{collabReports.length} signalement(s) correspondant à vos domaines.</Text>
-      {collabReports.length ? collabReports.map((item, i) => <View key={item.id || i} style={styles.reportCard}>
-        <Text style={styles.cardTitle}>{item.titre || 'Signalement'}</Text><Text style={styles.cardSub}>{item.type || ''} · {item.localisation || 'Lieu non précisé'}</Text>
-        <Text style={styles.cardSub}>{item.description || ''}</Text><Text style={styles.dateText}>{formatDate(item.createdAt)} · {statusLabel(item.statut)}</Text>
-        {item.author ? <Text style={styles.dateText}>Auteur : {item.author.prenom || ''} {item.author.nom || ''}</Text> : <Text style={styles.dateText}>Signalement anonyme</Text>}
-      </View>) : <Empty title="Aucun dossier" text="Les dossiers relevant de vos catégories seront listés ici." />}
+      {collabReports.length ? collabReports.map((item, i) => {
+        const following = collabFollowed.some(entry => String(entry.case_id || entry.signalement_id || entry.id) === String(item.id));
+        return <View key={item.id || i} style={styles.reportCard}>
+          <Text style={styles.cardTitle}>{item.titre || 'Signalement'}</Text><Text style={styles.cardSub}>{item.type || ''} · {item.localisation || 'Lieu non précisé'}</Text>
+          <Text style={styles.cardSub}>{item.description || ''}</Text><Text style={styles.dateText}>{formatDate(item.createdAt)} · {statusLabel(item.statut)}</Text>
+          {item.author ? <Text style={styles.dateText}>Auteur : {item.author.prenom || ''} {item.author.nom || ''}</Text> : <Text style={styles.dateText}>Signalement anonyme</Text>}
+          <Button title={following ? 'Ne plus suivre ce dossier' : 'Suivre ce dossier'} secondary={!following} onPress={()=>toggleCollaboratorFollow(item)} loading={busy} />
+        </View>;
+      }) : <Empty title="Aucun dossier" text="Les dossiers relevant de vos catégories seront listés ici." />}
     </ScrollView>;
   }
 
   function renderCollaboratorCampaigns() {
     return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
-      <Text style={styles.pageTitle}>Mes campagnes</Text><Text style={styles.pageSub}>{campaigns.length} campagne(s) créée(s) par votre structure.</Text>
+      <Text style={styles.pageTitle}>Campagnes de votre structure</Text><Text style={styles.pageSub}>{campaigns.length} campagne(s) créée(s).</Text>
+      <Button title={collabCampaignFormVisible ? 'Fermer le formulaire' : 'Créer une campagne'} icon="add-circle-outline" onPress={()=>setCollabCampaignFormVisible(v=>!v)} />
+      {collabCampaignFormVisible ? <View style={styles.profileCard}>
+        <Text style={styles.cardTitle}>Nouvelle campagne communautaire</Text>
+        <Field label="Titre *" value={collabCampaignForm.titre} onChangeText={v=>setCollabCampaignForm(x=>({...x,titre:v}))} placeholder="Titre de l’initiative" />
+        <Field label="Description" value={collabCampaignForm.description} onChangeText={v=>setCollabCampaignForm(x=>({...x,description:v}))} placeholder="Présentez l’activité" multiline />
+        <Text style={styles.fieldLabel}>Type de campagne</Text>
+        <View style={styles.categoryGrid}>{['formation','activite','sensibilisation','marche','conference','autre'].map(type=><Pressable key={type} onPress={()=>setCollabCampaignForm(x=>({...x,type}))} style={[styles.categoryChip,collabCampaignForm.type===type&&styles.categoryChipActive]}><Text style={[styles.categoryText,collabCampaignForm.type===type&&{color:C.white}]}>{type}</Text></Pressable>)}</View>
+        <Field label="Date de début (AAAA-MM-JJ) *" value={collabCampaignForm.dateDebut} onChangeText={v=>setCollabCampaignForm(x=>({...x,dateDebut:v}))} placeholder="2026-12-15" />
+        <Field label="Date de fin (AAAA-MM-JJ) *" value={collabCampaignForm.dateFin} onChangeText={v=>setCollabCampaignForm(x=>({...x,dateFin:v}))} placeholder="2026-12-16" />
+        <Field label="Lieu *" value={collabCampaignForm.lieu} onChangeText={v=>setCollabCampaignForm(x=>({...x,lieu:v}))} placeholder="Commune / quartier" />
+        <Field label="Capacité maximale" value={collabCampaignForm.capaciteMax} onChangeText={v=>setCollabCampaignForm(x=>({...x,capaciteMax:v}))} placeholder="100" keyboardType="number-pad" />
+        <Button title="Publier la campagne" onPress={createCollaboratorCampaign} loading={busy} />
+      </View> : null}
       {campaigns.length ? campaigns.map((item, i) => <View key={item.id || i} style={styles.campaignCard}><Text style={styles.campaignTag}>{item.type || 'INITIATIVE'}</Text><Text style={styles.cardTitle}>{item.titre}</Text><Text style={styles.cardSub}>{item.description || ''}</Text><Text style={styles.dateText}>{item.lieu || 'Lieu non précisé'} · {formatDate(item.dateDebut || item.date_debut)}</Text></View>) : <Empty title="Aucune campagne" text="Vos campagnes publiées apparaîtront ici." />}
+    </ScrollView>;
+  }
+
+  function renderCollaboratorStats() {
+    const totals = collabStats?.totals || collabStats?.stats || collabDashboard?.stats || {};
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <Text style={styles.pageTitle}>Statistiques de votre structure</Text><Text style={styles.pageSub}>Indicateurs calculés sur les dossiers et actions accessibles à votre compte.</Text>
+      <View style={styles.statsRow}>
+        <View style={styles.statCard}><Text style={styles.statValue}>{totals.totalSignalements ?? collabReports.length}</Text><Text style={styles.statLabel}>Dossiers</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{totals.totalCampaigns ?? campaigns.length}</Text><Text style={styles.statLabel}>Campagnes</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{totals.pendingNotifications ?? notifications.length}</Text><Text style={styles.statLabel}>Notifications</Text></View>
+      </View>
+      {Object.entries(collabStats?.byStatus || collabStats?.statusDistribution || {}).map(([key,value])=><View key={key} style={styles.settingsRow}><Text style={styles.settingsText}>{statusLabel(key)}</Text><Text style={styles.cardTitle}>{value}</Text></View>)}
     </ScrollView>;
   }
 
@@ -922,13 +1028,32 @@ function AppContent() {
   }
 
   function renderAdminUsers() {
+    const roles = ['citoyen', 'collaborateur', 'commissariat', 'admin', 'environnementaliste'];
     return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
-      <Text style={styles.pageTitle}>Utilisateurs</Text>
+      <Text style={styles.pageTitle}>Gestion des utilisateurs</Text>
       <Text style={styles.pageSub}>{adminUsers.length} compte(s) enregistré(s) sur la plateforme.</Text>
+      <Button title={adminFormVisible ? 'Fermer le formulaire' : 'Créer un utilisateur'} icon="person-add-outline" onPress={() => { setAdminFormVisible(!adminFormVisible); setAdminForm({ id: null, prenom: '', nom: '', email: '', telephone: '', ville: 'Sédhiou', quartier: '', role: 'citoyen', password: '', is_active: true }); }} />
+      {adminFormVisible ? <View style={styles.profileCard}>
+        <Text style={styles.cardTitle}>{adminForm.id ? 'Modifier un compte' : 'Nouveau compte utilisateur'}</Text>
+        <Field label="Prénom" value={adminForm.prenom} onChangeText={v=>setAdminForm(x=>({...x,prenom:v}))} placeholder="Prénom" />
+        <Field label="Nom" value={adminForm.nom} onChangeText={v=>setAdminForm(x=>({...x,nom:v}))} placeholder="Nom" />
+        <Field label="E-mail" value={adminForm.email} onChangeText={v=>setAdminForm(x=>({...x,email:v}))} placeholder="nom@exemple.com" keyboardType="email-address" />
+        <Field label="Téléphone" value={adminForm.telephone} onChangeText={v=>setAdminForm(x=>({...x,telephone:v}))} placeholder="+221..." keyboardType="phone-pad" />
+        <Field label="Ville / commune" value={adminForm.ville} onChangeText={v=>setAdminForm(x=>({...x,ville:v}))} placeholder="Sédhiou" />
+        <Field label="Quartier / zone" value={adminForm.quartier} onChangeText={v=>setAdminForm(x=>({...x,quartier:v}))} placeholder="Quartier" />
+        {!adminForm.id ? <Field label="Mot de passe provisoire" value={adminForm.password} onChangeText={v=>setAdminForm(x=>({...x,password:v}))} placeholder="Mot de passe sécurisé" secureTextEntry /> : null}
+        <Text style={styles.fieldLabel}>Rôle du compte</Text>
+        <View style={styles.categoryGrid}>{roles.map(role=><Pressable key={role} onPress={()=>setAdminForm(x=>({...x,role}))} style={[styles.categoryChip,adminForm.role===role&&styles.categoryChipActive]}><Text style={[styles.categoryText,adminForm.role===role&&{color:C.white}]}>{role}</Text></Pressable>)}</View>
+        <Button title="Enregistrer" onPress={saveAdminUser} loading={adminFormBusy} />
+      </View> : null}
       {adminUsers.length ? adminUsers.map((item, i) => <View key={item.id || i} style={styles.profileCard}>
         <View style={styles.reportTop}><View style={styles.avatar}><Text style={styles.avatarText}>{(item.prenom || item.email || 'U').charAt(0).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={styles.cardTitle}>{item.prenom || ''} {item.nom || ''}</Text><Text style={styles.cardSub}>{item.email}</Text></View><View style={styles.statusPill}><Text style={styles.statusText}>{item.is_active === false ? 'Désactivé' : 'Actif'}</Text></View></View>
         <Text style={styles.cardSub}>{item.telephone || 'Téléphone non renseigné'} · {item.ville || 'Ville non renseignée'}</Text>
         <Text style={styles.roleTag}>{item.role || 'citoyen'}</Text>
+        <View style={styles.adminActionRow}>
+          <Pressable style={styles.adminAction} onPress={()=>{setAdminForm({id:item.id,prenom:item.prenom||'',nom:item.nom||'',email:item.email||'',telephone:item.telephone||'',ville:item.ville||'',quartier:item.quartier||'',role:item.role||'citoyen',password:'',is_active:item.is_active!==false});setAdminFormVisible(true);}}><Ionicons name="create-outline" size={16} color={C.green}/><Text style={styles.adminActionText}>Modifier</Text></Pressable>
+          <Pressable style={styles.adminAction} onPress={()=>toggleAdminUserActive(item)}><Ionicons name={item.is_active===false?'checkmark-circle-outline':'pause-circle-outline'} size={16} color={C.orange}/><Text style={styles.adminActionText}>{item.is_active===false?'Réactiver':'Désactiver'}</Text></Pressable>
+        </View>
       </View>) : <Empty title="Aucun utilisateur" text="La liste des comptes sera affichée ici." />}
     </ScrollView>;
   }
@@ -1020,7 +1145,7 @@ function AppContent() {
       <Pressable style={styles.topBell} onPress={() => token ? openNotifications() : setScreen('auth')}><Ionicons name="notifications-outline" size={22} color={C.ink} />{notifications.some(n => !n.est_lu) ? <View style={styles.badgeDot} /> : null}</Pressable>
     </View>
     {error ? <Pressable onPress={refresh} style={styles.errorBanner}><Text style={styles.errorText}>{error} · Réessayer</Text></Pressable> : null}
-    {!token && tab === 'vert' ? renderVert() : !token ? renderPublicHome() : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderAdminHome() : isPolice ? tab === 'police-alerts' ? renderPoliceAlerts() : tab === 'police-stats' ? renderPoliceStats() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderPoliceHome() : isCollaborator ? tab === 'collab-cases' ? renderCollaboratorCases() : tab === 'collab-campaigns' ? renderCollaboratorCampaigns() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderCollaboratorHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : tab === 'superman' ? renderSuperman() : renderProfile()}
+    {!token && tab === 'vert' ? renderVert() : !token ? renderPublicHome() : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderAdminHome() : isPolice ? tab === 'police-alerts' ? renderPoliceAlerts() : tab === 'police-stats' ? renderPoliceStats() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderPoliceHome() : isCollaborator ? tab === 'collab-cases' ? renderCollaboratorCases() : tab === 'collab-campaigns' ? renderCollaboratorCampaigns() : tab === 'collab-stats' ? renderCollaboratorStats() : tab === 'superman' ? renderSuperman() : tab === 'profile' ? renderProfile() : renderCollaboratorHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : tab === 'superman' ? renderSuperman() : renderProfile()}
     <View style={styles.tabBar}>{visibleTabs.map(item => <Pressable key={item.id} onPress={() => { if (item.id !== 'home' && !token) { setScreen('auth'); return; } setTab(item.id); }} style={styles.tabItem}><Ionicons name={item.icon} size={22} color={tab === item.id ? C.green : '#8A9991'} /><Text style={[styles.tabLabel, tab === item.id && styles.tabLabelActive]}>{item.label}</Text>{tab === item.id ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View>
   </SafeAreaView>;
 }
@@ -1152,6 +1277,9 @@ const styles = StyleSheet.create({
   profileName: { color: C.ink, fontSize: 18, fontWeight: '900' },
   profileDivider: { height: 1, width: '100%', backgroundColor: C.line, marginVertical: 7 },
   roleTag: { color: C.green, backgroundColor: C.greenSoft, paddingHorizontal: 13, paddingVertical: 6, borderRadius: 20, fontSize: 10, fontWeight: '900' },
+  adminActionRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  adminAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10, backgroundColor: C.greenSoft },
+  adminActionText: { color: C.greenDark, fontSize: 11, fontWeight: '800' },
   settingsCard: { backgroundColor: C.white, borderRadius: 18, paddingHorizontal: 15, ...shadow },
   settingsTitle: { color: C.ink, fontSize: 14, fontWeight: '900', paddingVertical: 14 },
   settingsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.line },
