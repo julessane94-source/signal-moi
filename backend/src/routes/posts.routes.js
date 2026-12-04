@@ -33,6 +33,17 @@ const slugify = (s) => s.toString().toLowerCase().trim()
   .replace(/--+/g, '-')
   .replace(/^-+|-+$/g, '');
 
+// Administration: liste complète des articles, y compris les brouillons.
+router.get('/admin/all', authMiddleware, roleMiddleware('admin'), async (req, res) => {
+  try {
+    const posts = await Post.findAll({ order: [['updatedAt', 'DESC']] });
+    res.json({ success: true, data: await attachAuthors(posts) });
+  } catch (err) {
+    console.error('Admin posts list error', err);
+    res.status(500).json({ error: 'Impossible de charger les articles' });
+  }
+});
+
 // List posts (public: only published)
 router.get('/', async (req, res) => {
   try {
@@ -65,6 +76,9 @@ router.get('/:slug', async (req, res) => {
 router.post('/', authMiddleware, roleMiddleware('admin'), uploadSingle('featured'), async (req, res) => {
   try {
     const { title, excerpt, content_html, published } = req.body;
+    if (!String(title || '').trim() || !String(content_html || '').trim()) {
+      return res.status(400).json({ error: 'Le titre et le contenu sont obligatoires' });
+    }
     const slugBase = slugify(title || 'post');
     let slug = slugBase;
     let i = 1;
@@ -110,8 +124,9 @@ router.put('/:id', authMiddleware, roleMiddleware('admin'), uploadSingle('featur
       post.title = title;
     }
 
-    if (excerpt) post.excerpt = excerpt;
-    if (content_html) post.content_html = content_html;
+    if (excerpt !== undefined) post.excerpt = excerpt;
+    if (content_html !== undefined) post.content_html = content_html;
+    if (title !== undefined && !String(title).trim()) return res.status(400).json({ error: 'Le titre est obligatoire' });
     if (req.file) post.featured_image = `/uploads/${req.file.filename}`;
     const willPublish = (published === 'true' || published === true);
     if (willPublish && !post.published) {
