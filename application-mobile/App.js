@@ -18,6 +18,13 @@ const TABS = [
   { id: 'vert', label: 'Vert', icon: 'leaf-outline' },
   { id: 'profile', label: 'Compte', icon: 'person-outline' }
 ];
+const ADMIN_TABS = [
+  { id: 'admin-home', label: 'Tableau', icon: 'grid-outline' },
+  { id: 'admin-reports', label: 'Signalements', icon: 'alert-circle-outline' },
+  { id: 'admin-users', label: 'Utilisateurs', icon: 'people-outline' },
+  { id: 'profile', label: 'Compte', icon: 'person-outline' }
+];
+const isAdminRole = role => ['admin', 'administrateur'].includes(String(role || '').trim().toLowerCase());
 const CATEGORIES = [
   { id: 'dechets', label: 'Déchets', icon: 'trash-outline' },
   { id: 'eau', label: 'Eau', icon: 'water-outline' },
@@ -77,6 +84,9 @@ function AppContent() {
   const [campaigns, setCampaigns] = useState([]);
   const [registeredCampaignIds, setRegisteredCampaignIds] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminReports, setAdminReports] = useState([]);
+  const [adminStats, setAdminStats] = useState(null);
   const [error, setError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -112,6 +122,7 @@ function AppContent() {
         const result = await api('/auth/me');
         setToken(stored);
         setUser(result.user);
+        if (isAdminRole(result.user?.role)) setTab('admin-home');
       } catch {
         await clearToken();
       }
@@ -125,6 +136,19 @@ function AppContent() {
   async function loadData() {
     setError('');
     try {
+      if (isAdminRole(user?.role)) {
+        const [usersResult, reportsResult, statsResult, campaignsResult, notesResult, queue] = await Promise.all([
+          api('/admin/users'), api('/admin/signalements'), api('/admin/statistics'),
+          api('/admin/campagnes'), api('/citizen/notifications'), AsyncStorage.getItem('signal_moi_pending_reports')
+        ]);
+        setAdminUsers(Array.isArray(usersResult) ? usersResult : usersResult.users || []);
+        setAdminReports(Array.isArray(reportsResult) ? reportsResult : reportsResult.signalements || []);
+        setAdminStats(statsResult || null);
+        setCampaigns(Array.isArray(campaignsResult) ? campaignsResult : campaignsResult.campagnes || []);
+        setNotifications(notesResult.notifications || []);
+        setPending(queue ? JSON.parse(queue) : []);
+        return;
+      }
       const [dash, myReports, env, campaignList, notes, queue] = await Promise.all([
         api('/citizen/dashboard'),
         api('/citizen/signalements'),
@@ -160,7 +184,7 @@ function AppContent() {
       setToken(result.token);
       setUser(result.user);
       setScreen('main');
-      setTab('home');
+      setTab(isAdminRole(result.user?.role) ? 'admin-home' : 'home');
       setPassword('');
     } catch (e) { Alert.alert('Connexion impossible', e.message); }
     finally { setBusy(false); }
@@ -231,6 +255,7 @@ function AppContent() {
   async function signOut() {
     await clearToken();
     setToken(null); setUser(null); setDashboard(null);
+    setAdminUsers([]); setAdminReports([]); setAdminStats(null);
     setScreen('main'); setTab('home');
   }
 
@@ -421,6 +446,58 @@ function AppContent() {
     </ScrollView>;
   }
 
+  function renderAdminHome() {
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <View style={styles.hero}>
+        <Text style={styles.eyebrow}>ESPACE ADMINISTRATEUR</Text>
+        <Text style={styles.heroGreeting}>Supervision Signal-Moi</Text>
+        <Text style={styles.heroSub}>Consultez les signalements et gérez les comptes de la plateforme.</Text>
+      </View>
+      <View style={styles.statsRow}>
+        <View style={styles.statCard}><Text style={styles.statValue}>{adminReports.length}</Text><Text style={styles.statLabel}>Signalements</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{adminUsers.length}</Text><Text style={styles.statLabel}>Utilisateurs</Text></View>
+        <View style={styles.statCard}><Text style={styles.statValue}>{campaigns.length}</Text><Text style={styles.statLabel}>Campagnes</Text></View>
+      </View>
+      <SectionTitle title="Gestion de la plateforme" />
+      <View style={styles.quickGrid}>
+        <Quick icon="alert-circle-outline" title="Tous les signalements" subtitle="Consulter les dossiers" onPress={() => setTab('admin-reports')} />
+        <Quick icon="people-outline" title="Utilisateurs" subtitle="Comptes et rôles" onPress={() => setTab('admin-users')} />
+        <Quick icon="calendar-outline" title="Campagnes" subtitle="Initiatives publiées" onPress={() => setScreen('campaigns')} />
+        <Quick icon="notifications-outline" title="Notifications" subtitle="Activité du compte" onPress={openNotifications} />
+      </View>
+      <SectionTitle title="Derniers signalements" action="Tout voir" onAction={() => setTab('admin-reports')} />
+      {adminReports.slice(0, 4).map((item, i) => <View key={item.id || i} style={styles.reportCard}>
+        <View style={styles.reportTop}><View style={styles.reportIcon}><Ionicons name="alert-circle-outline" size={19} color={C.orange} /></View><View style={{ flex: 1 }}><Text style={styles.cardTitle}>{item.titre || 'Signalement'}</Text><Text style={styles.cardSub}>{item.localisation || 'Lieu non précisé'} · {item.author?.prenom || ''} {item.author?.nom || ''}</Text></View><View style={styles.statusPill}><Text style={styles.statusText}>{statusLabel(item.statut)}</Text></View></View>
+        <Text style={styles.dateText}>{formatDate(item.createdAt)}</Text>
+      </View>)}
+      {!adminReports.length ? <Empty title="Aucun signalement chargé" text="Actualisez pour récupérer les dossiers depuis le serveur." /> : null}
+    </ScrollView>;
+  }
+
+  function renderAdminReports() {
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <Text style={styles.pageTitle}>Tous les signalements</Text>
+      <Text style={styles.pageSub}>{adminReports.length} dossier(s) récupéré(s) depuis la plateforme.</Text>
+      {adminReports.length ? adminReports.map((item, i) => <View key={item.id || i} style={styles.reportCard}>
+        <View style={styles.reportTop}><View style={styles.reportIcon}><Ionicons name="alert-circle-outline" size={19} color={C.orange} /></View><View style={{ flex: 1 }}><Text style={styles.cardTitle}>{item.titre || 'Signalement'}</Text><Text style={styles.cardSub}>{item.localisation || 'Lieu non précisé'}</Text></View><View style={styles.statusPill}><Text style={styles.statusText}>{statusLabel(item.statut)}</Text></View></View>
+        <Text style={styles.cardSub}>{item.description || 'Aucune description'}</Text>
+        <Text style={styles.dateText}>{formatDate(item.createdAt)} · {item.author?.prenom || ''} {item.author?.nom || ''} · ${(item.fichiers || []).length} pièce(s)</Text>
+      </View>) : <Empty title="Aucun signalement" text="Les signalements apparaîtront ici dès leur enregistrement." />}
+    </ScrollView>;
+  }
+
+  function renderAdminUsers() {
+    return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
+      <Text style={styles.pageTitle}>Utilisateurs</Text>
+      <Text style={styles.pageSub}>{adminUsers.length} compte(s) enregistré(s) sur la plateforme.</Text>
+      {adminUsers.length ? adminUsers.map((item, i) => <View key={item.id || i} style={styles.profileCard}>
+        <View style={styles.reportTop}><View style={styles.avatar}><Text style={styles.avatarText}>{(item.prenom || item.email || 'U').charAt(0).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={styles.cardTitle}>{item.prenom || ''} {item.nom || ''}</Text><Text style={styles.cardSub}>{item.email}</Text></View><View style={styles.statusPill}><Text style={styles.statusText}>{item.is_active === false ? 'Désactivé' : 'Actif'}</Text></View></View>
+        <Text style={styles.cardSub}>{item.telephone || 'Téléphone non renseigné'} · {item.ville || 'Ville non renseignée'}</Text>
+        <Text style={styles.roleTag}>{item.role || 'citoyen'}</Text>
+      </View>) : <Empty title="Aucun utilisateur" text="La liste des comptes sera affichée ici." />}
+    </ScrollView>;
+  }
+
   function renderProfile() {
     const current = user || dashboard?.user;
     return <ScrollView contentContainerStyle={styles.content}>
@@ -478,14 +555,16 @@ function AppContent() {
   if (token && screen === 'campaigns') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Communauté</Text><View style={{ width: 24 }} /></View>{renderCampaigns()}</SafeAreaView>;
   if (token && screen === 'notifications') return <SafeAreaView style={styles.safe}><StatusBar barStyle="dark-content" backgroundColor={C.paper} /><View style={styles.topBar}><Pressable onPress={() => setScreen('main')}><Ionicons name="arrow-back" size={23} color={C.ink} /></Pressable><Text style={styles.topBarTitle}>Activité</Text><View style={{ width: 24 }} /></View>{renderNotifications()}</SafeAreaView>;
 
+  const isAdmin = isAdminRole(user?.role);
+  const visibleTabs = isAdmin ? ADMIN_TABS : TABS;
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
     <StatusBar barStyle="dark-content" backgroundColor={C.paper} />
     <View style={styles.topBar}><View style={styles.brand}><View style={styles.brandIcon}><Ionicons name="megaphone" size={18} color={C.white} /></View><View><Text style={styles.brandName}>Signal-Moi</Text><Text style={styles.brandPlace}>SÉDHIOU · SÉNÉGAL</Text></View></View>
       <Pressable style={styles.topBell} onPress={() => token ? openNotifications() : setScreen('auth')}><Ionicons name="notifications-outline" size={22} color={C.ink} />{notifications.some(n => !n.est_lu) ? <View style={styles.badgeDot} /> : null}</Pressable>
     </View>
     {error ? <Pressable onPress={refresh} style={styles.errorBanner}><Text style={styles.errorText}>{error} · Réessayer</Text></Pressable> : null}
-    {!token && tab === 'vert' ? renderVert() : !token ? <ScrollView contentContainerStyle={styles.content}><View style={styles.hero}><Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text><Text style={styles.heroGreeting}>Un signalement clair pour une réponse plus rapide.</Text><Text style={styles.heroSub}>Signalez les urgences, les besoins du terrain et les atteintes à l’environnement à Sédhiou.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /><Button title="Découvrir Signal-Moi Vert" secondary onPress={() => setTab('vert')} /></View><SectionTitle title="Comment ça marche ?" /><View style={styles.stepCard}><Text style={styles.stepNumber}>01</Text><Text style={styles.cardTitle}>Décrire</Text><Text style={styles.cardSub}>Expliquez la situation et choisissez sa catégorie.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>02</Text><Text style={styles.cardTitle}>Localiser</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou votre position GPS facultative.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>03</Text><Text style={styles.cardTitle}>Suivre</Text><Text style={styles.cardSub}>Retrouvez l’évolution de vos contributions.</Text></View></ScrollView> : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : renderProfile()}
-    <View style={styles.tabBar}>{TABS.map(item => <Pressable key={item.id} onPress={() => { if (item.id !== 'home' && !token) { setScreen('auth'); return; } setTab(item.id); }} style={styles.tabItem}><Ionicons name={item.icon} size={22} color={tab === item.id ? C.green : '#8A9991'} /><Text style={[styles.tabLabel, tab === item.id && styles.tabLabelActive]}>{item.label}</Text>{tab === item.id ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View>
+    {!token && tab === 'vert' ? renderVert() : !token ? <ScrollView contentContainerStyle={styles.content}><View style={styles.hero}><Text style={styles.eyebrow}>LA VOIX DES COMMUNAUTÉS</Text><Text style={styles.heroGreeting}>Un signalement clair pour une réponse plus rapide.</Text><Text style={styles.heroSub}>Signalez les urgences, les besoins du terrain et les atteintes à l’environnement à Sédhiou.</Text><Button title="Se connecter" onPress={() => setScreen('auth')} /><Button title="Découvrir Signal-Moi Vert" secondary onPress={() => setTab('vert')} /></View><SectionTitle title="Comment ça marche ?" /><View style={styles.stepCard}><Text style={styles.stepNumber}>01</Text><Text style={styles.cardTitle}>Décrire</Text><Text style={styles.cardSub}>Expliquez la situation et choisissez sa catégorie.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>02</Text><Text style={styles.cardTitle}>Localiser</Text><Text style={styles.cardSub}>Ajoutez votre quartier ou votre position GPS facultative.</Text></View><View style={styles.stepCard}><Text style={styles.stepNumber}>03</Text><Text style={styles.cardTitle}>Suivre</Text><Text style={styles.cardSub}>Retrouvez l’évolution de vos contributions.</Text></View></ScrollView> : isAdmin ? tab === 'admin-reports' ? renderAdminReports() : tab === 'admin-users' ? renderAdminUsers() : tab === 'profile' ? renderProfile() : renderAdminHome() : tab === 'home' ? renderHome() : tab === 'report' ? renderReport() : tab === 'tracking' ? renderTracking() : tab === 'vert' ? renderVert() : renderProfile()}
+    <View style={styles.tabBar}>{visibleTabs.map(item => <Pressable key={item.id} onPress={() => { if (item.id !== 'home' && !token) { setScreen('auth'); return; } setTab(item.id); }} style={styles.tabItem}><Ionicons name={item.icon} size={22} color={tab === item.id ? C.green : '#8A9991'} /><Text style={[styles.tabLabel, tab === item.id && styles.tabLabelActive]}>{item.label}</Text>{tab === item.id ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View>
   </SafeAreaView>;
 }
 

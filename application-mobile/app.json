@@ -16,7 +16,8 @@
     "android": {
       "package": "sn.signalmoi.citoyen",
       "adaptiveIcon": {
-        "backgroundColor": "#087B55"
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#dc2626"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
@@ -45,6 +46,7 @@
     ],
     "extra": {
       "apiUrl": "https://signal-moi-backend.onrender.com/api"
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }
