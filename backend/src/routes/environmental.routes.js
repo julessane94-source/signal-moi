@@ -52,6 +52,31 @@ router.post('/reports', protect, async (req, res) => {
     );
     const saved = result.rows[0];
     if (!saved) return res.status(500).json({ success: false, error: 'Enregistrement environnemental impossible.' });
+
+    // Notifier les administrateurs et les comptes Signal-Moi Vert habilités.
+    // Les rôles de terrain ne reçoivent que les alertes de leur commune affectée.
+    if (saved.created) {
+      try {
+        await db.query(
+          `INSERT INTO signal_moi.notifications
+             (id, user_id, type, titre, message, reference_id, est_lu, created_at)
+           SELECT gen_random_uuid(), users.id, 'environnement', 'Nouvelle alerte Signal-Moi Vert',
+                  $1, $2, false, NOW()
+           FROM signal_moi.users users
+           WHERE users.is_active IS DISTINCT FROM false
+             AND LOWER(COALESCE(users.role, '')) IN
+                 ('admin','administrateur','environnement','environnementaliste','coordinateur_vert','relais_vert')
+             AND (
+               LOWER(COALESCE(users.role, '')) IN ('admin','administrateur','environnement')
+               OR LOWER(COALESCE(users.quartier, '')) = LOWER($3)
+             )`,
+          [`Nouvelle alerte « ${saved.title} » enregistrée à ${saved.commune}.`, saved.id, saved.commune]
+        );
+      } catch (notificationError) {
+        // Une panne de notification ne doit jamais annuler un signalement déjà enregistré.
+        console.error('[ENVIRONMENTAL NOTIFICATION] ', notificationError.message);
+      }
+    }
     return res.status(saved.created ? 201 : 200).json({ success: true, created: saved.created, report: saved });
   } catch (error) {
     console.error('[ENVIRONMENTAL CREATE] ', error.message);
