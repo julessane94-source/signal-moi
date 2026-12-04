@@ -53,9 +53,10 @@ jobs:
           set -euo pipefail
           WORKSPACE="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
           test -n "$WORKSPACE"
-          SCHEME="$(xcodebuild -list -json -workspace "$WORKSPACE" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["workspace"]["schemes"][0])')"
+          SCHEME="EXApplication"
           echo "Workspace: $WORKSPACE"
-          echo "Scheme: $SCHEME"
+          echo "Explicit application scheme: $SCHEME"
+          xcodebuild -list -workspace "$WORKSPACE"
           xcodebuild \
             -workspace "$WORKSPACE" \
             -scheme "$SCHEME" \
@@ -65,8 +66,24 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/SignalMoiBuild" \
             CODE_SIGNING_ALLOWED=NO \
             build
-          APP_PATH="$(find "$RUNNER_TEMP/SignalMoiBuild/Build/Products/Release-iphonesimulator" -maxdepth 1 -type d -name '*.app' -print -quit)"
-          test -n "$APP_PATH"
+          PRODUCTS_DIR="$RUNNER_TEMP/SignalMoiBuild/Build/Products"
+          echo "Built product directories:"
+          find "$PRODUCTS_DIR" -maxdepth 3 -type d -print
+          APP_PATH=""
+          while IFS= read -r candidate; do
+            BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$candidate/Info.plist" 2>/dev/null || true)
+            echo "Found app candidate: $candidate (bundle: $BUNDLE_ID)"
+            if [ "$BUNDLE_ID" = "sn.signalmoi.citoyen" ]; then
+              APP_PATH="$candidate"
+              break
+            fi
+          done < <(find "$PRODUCTS_DIR" -type d -name '*.app' -prune -print)
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::Signal-Moi app bundle sn.signalmoi.citoyen was not produced."
+            find "$RUNNER_TEMP/SignalMoiBuild" -type f -name Info.plist -print | head -50
+            exit 1
+          fi
+          echo "Validated iOS app: $APP_PATH"
           echo "IOS_APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
 
       - name: Install and launch on an iPhone Simulator
