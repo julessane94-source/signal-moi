@@ -68,7 +68,6 @@ export default function Home() {
   ]
 
   const actionCards = [
-    { title: 'Citoyens', text: 'Déclarer un incident, ajouter une preuve et suivre son évolution.', href: user ? '/citizen/signalement' : '/login' },
     { title: 'Forces de l’ordre', text: 'Accès réservé aux comptes autorisés par l’administration.', restricted: true },
     { title: 'Collaborateurs', text: 'Accès réservé aux partenaires validés par l’administration.', restricted: true }
   ]
@@ -218,19 +217,6 @@ export default function Home() {
                   </Link>
                 </div>
 
-                {isIOSSafari ? (
-                  <button onClick={() => setShowIOSInstallHelp(true)} className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20">
-                    <span aria-hidden="true">＋</span> Ajouter à l’écran d’accueil
-                  </button>
-                ) : (
-                  <a
-                    href="https://github.com/julessane94-source/signal-moi/releases/download/android-v1.0.0/signal-moi-citoyen.apk"
-                    className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-400 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-emerald-300"
-                  >
-                    Installer l'application Android
-                  </a>
-                )}
-
                 <div className="mt-6 max-w-2xl rounded-2xl border border-emerald-300/25 bg-emerald-300/10 p-4 backdrop-blur-sm">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0"><p className="text-sm font-bold text-white">📍 Localisation GPS</p><p className="mt-1 text-xs leading-5 text-slate-300">Autorisez votre téléphone à partager votre position uniquement lorsque vous le décidez.</p></div>
@@ -355,7 +341,6 @@ export default function Home() {
               <p className="home-eyebrow text-emerald-800">Signal-Moi Vert · du terrain à l’action</p>
               <h2 className="home-title mt-3 text-slate-950">Une observation peut déclencher un changement.</h2>
               <p className="home-copy mt-4 text-slate-700">Habitants, jeunes, associations et acteurs locaux peuvent contribuer à documenter les enjeux environnementaux et à mieux orienter les réponses.</p>
-              <Link href="/vert" className="mt-7 inline-flex min-h-12 items-center justify-center rounded-2xl bg-emerald-800 px-6 py-3 font-bold text-white shadow-lg shadow-emerald-900/10 transition hover:-translate-y-0.5 hover:bg-emerald-900">Participer à la veille environnementale <span className="ml-2">↗</span></Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <article className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm"><span className="text-3xl">👀</span><h3 className="mt-4 font-extrabold text-slate-950">Observer</h3><p className="mt-2 text-sm leading-6 text-slate-600">Repérer un problème dans son quartier ou sa commune.</p></article>
@@ -404,7 +389,7 @@ export default function Home() {
               <h2 className="home-title mt-3">Un espace adapté à chaque acteur</h2>
               <p className="home-copy mt-3">Les citoyens contribuent au signalement. Les équipes habilitées assurent le traitement et le suivi depuis leurs espaces sécurisés.</p>
             </div>
-            <div className="card-stagger grid gap-5 md:grid-cols-3">
+            <div className="card-stagger grid max-w-4xl gap-5 md:grid-cols-2">
               {actionCards.map((item, index) => (
                 item.restricted ? (
                   <article key={item.title} style={{ '--card-index': index }} className="home-panel interactive-card border-slate-200 bg-slate-50 p-6">
