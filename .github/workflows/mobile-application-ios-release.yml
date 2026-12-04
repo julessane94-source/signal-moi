@@ -1,0 +1,55 @@
+name: Signal-Moi - iOS signed build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: Build signed iPhone app (IPA) with EAS
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: application-mobile
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: application-mobile/package-lock.json
+
+      - name: Check EAS credentials
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_PROJECT_ID: ${{ vars.EXPO_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EXPO_TOKEN:-}" ]; then
+            echo "::error::Add EXPO_TOKEN as a GitHub Actions secret."
+            exit 1
+          fi
+          if [ -z "${EXPO_PROJECT_ID:-}" ]; then
+            echo "::error::Add EXPO_PROJECT_ID as a GitHub Actions variable (the EAS project UUID)."
+            exit 1
+          fi
+          node -e "const fs=require('fs'); const p=require('./app.json'); p.expo.extra={...(p.expo.extra||{}),eas:{...(p.expo.extra?.eas||{}),projectId:process.env.EXPO_PROJECT_ID}}; fs.writeFileSync('app.json',JSON.stringify(p,null,2)+'\\n')"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Expo configuration
+        run: |
+          npx expo install --check
+          npx expo config --type public
+
+      - name: Build signed iOS IPA
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@latest build --platform ios --profile production --non-interactive --wait
