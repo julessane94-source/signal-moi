@@ -190,9 +190,9 @@ export default function Navbar() {
             <span aria-hidden="true">🌿</span> Signal-Moi Vert
           </Link>
         </div>
-        <div className="hidden sm:block">
-          <Link href="/download" className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white shadow-md shadow-emerald-700/20 transition hover:-translate-y-0.5 hover:bg-emerald-700">
-            <span aria-hidden="true">📲</span> Télécharger l’application
+        <div className="block">
+          <Link href="/download" aria-label="Télécharger l’application" className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2 text-sm font-extrabold text-white shadow-md shadow-emerald-700/20 transition hover:-translate-y-0.5 hover:bg-emerald-700 sm:px-4">
+            <span aria-hidden="true">📲</span><span className="hidden sm:inline">Télécharger l’application</span>
           </Link>
         </div>
         <div className="hidden md:flex items-center gap-3">
