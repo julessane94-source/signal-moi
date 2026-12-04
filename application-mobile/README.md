@@ -39,7 +39,7 @@ Aucun workflow de compilation APK historique n'est déclenché par les modificat
 
 ## Préparation iPhone / iOS
 
-Le workflow indépendant `.github/workflows/mobile-application-ios.yml` :
+Le workflow indépendant `.github/workflows/mobile-application-ios.yml` s'exécute automatiquement après une modification de l'application ou peut être lancé manuellement depuis GitHub Actions :
 - génère le projet natif iOS avec Expo ;
 - compile l'application pour le simulateur iPhone avec Xcode ;
 - installe et lance l'application dans un simulateur iPhone ;
