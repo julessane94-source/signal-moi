@@ -23,7 +23,9 @@ if [[ "$booted" -ne 1 ]]; then
 fi
 
 package_ready=0
-for attempt in 1 2 3 4 5 6; do
+for attempt in $(seq 1 24); do
+  adb start-server >/dev/null 2>&1 || true
+  adb -s "$DEVICE" wait-for-device >/dev/null 2>&1 || true
   if adb -s "$DEVICE" shell cmd package list packages >/dev/null 2>&1; then
     package_ready=1
     break
@@ -36,7 +38,20 @@ if [[ "$package_ready" -ne 1 ]]; then
   exit 1
 fi
 
-adb -s "$DEVICE" install -r "$APK"
+installed=0
+for attempt in 1 2 3 4 5; do
+  if adb -s "$DEVICE" install -r "$APK"; then
+    installed=1
+    break
+  fi
+  echo "APK installation attempt $attempt failed; waiting for Android Package Manager."
+  sleep 10
+done
+if [[ "$installed" -ne 1 ]]; then
+  echo "APK installation failed after retries."
+  adb -s "$DEVICE" logcat -d -t 1500
+  exit 1
+fi
 adb -s "$DEVICE" logcat -c
 adb -s "$DEVICE" shell am force-stop "$PACKAGE"
 adb -s "$DEVICE" shell monkey -p "$PACKAGE" 1
