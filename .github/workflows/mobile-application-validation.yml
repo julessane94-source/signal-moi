@@ -1,0 +1,38 @@
+name: Signal-Moi Citizen App - Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - nouvelle-application-mobile
+    paths:
+      - "application-mobile/**"
+      - ".github/workflows/mobile-application-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-expo-app:
+    name: Validate independent Expo application
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: application-mobile
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Validate Expo configuration
+        run: npx expo config --type public
+
+      - name: Export Android JavaScript bundle
+        run: npx expo export --platform android
