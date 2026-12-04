@@ -1,114 +1,124 @@
 import Head from 'next/head'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+
+const APK_URL = 'https://github.com/julessane94-source/signal-moi/releases/download/android-v1.0.0/signal-moi-citoyen.apk'
 
 export default function DownloadApp() {
-  const [deferredPrompt, setDeferredPrompt] = useState(null)
-  const [showInstallButton, setShowInstallButton] = useState(false)
-  const apkUrl = 'https://github.com/julessane94-source/signal-moi/releases/download/android-v1.0.0/signal-moi-citoyen.apk'
+  const [choice, setChoice] = useState(null)
 
-  useEffect(() => {
-    const onBeforeInstallPrompt = (event) => {
-      event.preventDefault()
-      setDeferredPrompt(event)
-      setShowInstallButton(true)
-    }
-
-    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt)
-
-
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
-  }, [])
-
-  const handleInstall = async () => {
-    if (!deferredPrompt) return
-    deferredPrompt.prompt()
-    const { outcome } = await deferredPrompt.userChoice
-    if (outcome === 'accepted') setShowInstallButton(false)
-    setDeferredPrompt(null)
-  }
+  const choices = [
+    { id: 'android', icon: '🤖', title: 'Android', subtitle: 'Télécharger l’application Android', color: 'emerald' },
+    { id: 'iphone', icon: '🍎', title: 'iPhone', subtitle: 'Ajouter Signal-Moi sur votre iPhone', color: 'blue' },
+    { id: 'shortcut', icon: '📲', title: 'Raccourci à l’écran', subtitle: 'Accéder à Signal-Moi comme une application', color: 'violet' },
+  ]
 
   return (
     <>
       <Head>
-        <title>Télécharger l'application - Signal-Moi</title>
-        <meta name="description" content="Installez l'application mobile Signal-Moi sur Android ou iPhone depuis signal-moi.sn." />
+        <title>Télécharger Signal-Moi | Choisir son appareil</title>
+        <meta name="description" content="Choisissez Android, iPhone ou un raccourci sur l’écran d’accueil pour accéder à Signal-Moi." />
       </Head>
 
-      <main className="min-h-screen bg-slate-50 pt-16">
-        <div className="mx-auto max-w-5xl px-4 py-12">
-          <section className="border border-emerald-200 bg-white p-6 text-center shadow-sm md:p-10">
+      <main className="min-h-screen bg-gradient-to-b from-emerald-50 to-slate-50 pt-16">
+        <div className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
+          <section className="rounded-3xl border border-emerald-100 bg-white p-6 text-center shadow-xl shadow-emerald-900/5 sm:p-10">
             <img
               src="/icons/icon-192x192.png"
-              onError={(event) => {
-                event.currentTarget.src = '/icons/icon.svg'
-              }}
+              onError={(event) => { event.currentTarget.src = '/icons/icon.svg' }}
               alt="Logo Signal-Moi"
               className="mx-auto h-20 w-20 rounded-2xl object-cover shadow"
             />
-            <h1 className="mt-5 text-3xl font-black text-slate-950 md:text-4xl">Télécharger l'application Signal-Moi</h1>
-            <p className="mx-auto mt-3 max-w-2xl text-slate-600">
-              Installez Signal-Moi sur votre téléphone pour signaler plus rapidement, partager votre GPS et suivre vos alertes.
+            <p className="mt-5 text-xs font-black uppercase tracking-[.2em] text-emerald-700">Application mobile</p>
+            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Comment voulez-vous installer Signal-Moi ?</h1>
+            <p className="mx-auto mt-4 max-w-2xl leading-7 text-slate-600">
+              Choisissez votre appareil ou créez un raccourci sur l’écran d’accueil. Nous vous guiderons étape par étape.
             </p>
 
-            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-              {showInstallButton ? (
+            <div className="mt-8 grid gap-4 text-left md:grid-cols-3">
+              {choices.map((item) => (
                 <button
-                  onClick={handleInstall}
-                  className="min-h-[52px] bg-emerald-600 px-7 py-3 font-bold text-white shadow-lg transition hover:bg-emerald-700"
+                  key={item.id}
+                  type="button"
+                  onClick={() => setChoice(item.id)}
+                  aria-pressed={choice === item.id}
+                  className={`group rounded-2xl border p-5 text-left transition hover:-translate-y-1 hover:shadow-lg ${choice === item.id ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200 shadow-lg' : 'border-slate-200 bg-white hover:border-emerald-300'}`}
                 >
-                  Installer l'application
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-2xl">{item.icon}</span>
+                  <span className="mt-4 block text-lg font-black text-slate-950">{item.title}</span>
+                  <span className="mt-1 block text-sm leading-5 text-slate-600">{item.subtitle}</span>
+                  <span className="mt-4 block text-sm font-bold text-emerald-700">{choice === item.id ? 'Sélectionné ✓' : 'Choisir →'}</span>
                 </button>
-              ) : (
-                <span className="min-h-[52px] bg-emerald-100 px-7 py-3 font-bold text-emerald-900">
-                  Utilisez le menu du navigateur pour installer
-                </span>
-              )}
-              <a
-                href={apkUrl}
-                className="min-h-[52px] border border-slate-300 bg-white px-7 py-3 font-bold text-slate-900 transition hover:bg-slate-100"
-              >
-                Télécharger l’APK Android (v1.0.0)
+              ))}
+            </div>
+          </section>
+
+          {choice === 'android' && (
+            <section className="mt-6 rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-8">
+              <h2 className="text-2xl font-black text-slate-950">Installation sur Android</h2>
+              <p className="mt-2 leading-7 text-slate-600">Téléchargez l’application Android officielle Signal-Moi, puis ouvrez le fichier APK pour l’installer.</p>
+              <a href={APK_URL} className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-600 px-6 py-3 font-extrabold text-white shadow-md transition hover:bg-emerald-700 sm:w-auto">
+                Télécharger l’APK Android
               </a>
-            </div>
-            <p className="mt-3 text-xs text-slate-500">
-              L’installation Android peut demander l’autorisation d’installer des applications provenant de cette source. Vérifiez que le fichier provient bien de Signal-Moi.
-            </p>
-          </section>
-
-          <section className="mt-6 grid gap-5 md:grid-cols-2">
-            <div className="border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-2xl font-black text-emerald-700">A</div>
-              <h2 className="mt-4 text-xl font-black text-slate-950">Android</h2>
-              <div className="mt-5 space-y-4">
-                {['Ouvrir signal-moi.sn avec Chrome', 'Appuyer sur le menu du navigateur', 'Choisir Installer l’application ou Ajouter à l’écran d’accueil'].map((step, index) => (
-                  <div key={step} className="flex gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-slate-950 text-sm font-bold text-white">{index + 1}</span>
-                    <p className="pt-1 text-slate-700">{step}</p>
-                  </div>
-                ))}
+              <p className="mt-3 text-xs leading-5 text-slate-500">Si Android le demande, autorisez temporairement l’installation depuis votre navigateur. Le fichier est distribué depuis le dépôt officiel Signal-Moi.</p>
+              <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+                <strong>Autre possibilité :</strong> ouvrez signal-moi.sn dans Chrome, puis le menu ⋮ et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».
               </div>
-            </div>
+            </section>
+          )}
 
-            <div className="border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-2xl font-black text-blue-700">i</div>
-              <h2 className="mt-4 text-xl font-black text-slate-950">iPhone — application native</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">La version iPhone est prête pour une distribution TestFlight, puis l’App Store. Un compte Apple Developer est nécessaire pour publier le lien d’installation.</p>
-              <div className="mt-5 space-y-4">
-                {['Recevoir l’invitation TestFlight Signal-Moi', 'Installer TestFlight depuis l’App Store', 'Ouvrir le lien reçu puis Installer Signal-Moi'].map((step, index) => (
-                  <div key={step} className="flex gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-slate-950 text-sm font-bold text-white">{index + 1}</span>
-                    <p className="pt-1 text-slate-700">{step}</p>
-                  </div>
+          {choice === 'iphone' && (
+            <section className="mt-6 rounded-3xl border border-blue-200 bg-white p-6 shadow-sm sm:p-8">
+              <h2 className="text-2xl font-black text-slate-950">Accéder à Signal-Moi sur iPhone</h2>
+              <p className="mt-2 leading-7 text-slate-600">La version native iPhone est encore en préparation. En attendant sa publication, vous pouvez installer Signal-Moi sur l’écran d’accueil : l’icône ouvrira directement la plateforme.</p>
+              <ol className="mt-6 space-y-3">
+                {[
+                  'Ouvrez Safari sur votre iPhone ou iPad.',
+                  'Allez sur https://signal-moi.sn.',
+                  'Appuyez sur le bouton Partager (carré avec une flèche vers le haut).',
+                  'Faites défiler puis choisissez « Sur l’écran d’accueil ».',
+                  'Appuyez sur « Ajouter ». L’icône Signal-Moi apparaîtra sur votre écran.',
+                ].map((step, index) => (
+                  <li key={step} className="flex gap-3 text-sm leading-6 text-slate-700">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-700 text-xs font-black text-white">{index + 1}</span>
+                    <span>{step}</span>
+                  </li>
                 ))}
+              </ol>
+              <a href="https://signal-moi.sn" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-blue-700 px-6 py-3 font-extrabold text-white transition hover:bg-blue-800">Ouvrir Signal-Moi</a>
+            </section>
+          )}
+
+          {choice === 'shortcut' && (
+            <section className="mt-6 rounded-3xl border border-violet-200 bg-white p-6 shadow-sm sm:p-8">
+              <h2 className="text-2xl font-black text-slate-950">Créer un raccourci sur l’écran d’accueil</h2>
+              <p className="mt-2 leading-7 text-slate-600">Le raccourci permet d’ouvrir Signal-Moi rapidement, sans rechercher le site dans le navigateur.</p>
+              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                <div className="rounded-2xl bg-slate-50 p-5">
+                  <h3 className="font-extrabold text-slate-950">Android · Chrome</h3>
+                  <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
+                    <li>Ouvrez signal-moi.sn dans Chrome.</li>
+                    <li>Appuyez sur ⋮ en haut à droite.</li>
+                    <li>Choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li>
+                    <li>Confirmez l’ajout.</li>
+                  </ol>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-5">
+                  <h3 className="font-extrabold text-slate-950">iPhone · Safari</h3>
+                  <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
+                    <li>Ouvrez signal-moi.sn dans Safari.</li>
+                    <li>Appuyez sur Partager.</li>
+                    <li>Choisissez « Sur l’écran d’accueil ».</li>
+                    <li>Appuyez sur « Ajouter ».</li>
+                  </ol>
+                </div>
               </div>
-            </div>
-          </section>
+              <a href="https://signal-moi.sn" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-violet-700 px-6 py-3 font-extrabold text-white transition hover:bg-violet-800">Ouvrir Signal-Moi</a>
+            </section>
+          )}
 
           <div className="mt-8 text-center">
-            <Link href="/" className="font-bold text-emerald-700 hover:text-emerald-800">
-              Retour à l'accueil
-            </Link>
+            <Link href="/" className="font-bold text-emerald-700 hover:text-emerald-800">← Retour à l’accueil</Link>
           </div>
         </div>
       </main>
