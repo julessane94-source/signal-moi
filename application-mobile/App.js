@@ -374,7 +374,7 @@ function AppContent() {
     return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.pageTitle}>Faire un signalement</Text>
       <Text style={styles.pageSub}>Décrivez une situation. Les équipes concernées pourront la traiter et vous tenir informé.</Text>
-      <View style={styles.segment}><Pressable onPress={() => setReportMode('citoyen')} style={[styles.segmentItem, reportMode === 'citoyen' && styles.segmentActive]}><Text style={[styles.segmentText, reportMode === 'citoyen' && styles.segmentTextActive]}>Citoyenneté</Text></Pressable><Pressable onPress={() => setReportMode('vert')} style={[styles.segmentItem, reportMode === 'vert' && styles.segmentActive]}><Text style={[styles.segmentText, reportMode === 'vert' && styles.segmentTextActive]}>Environnement</Text></Pressable></View>
+      <View style={styles.segment}><Pressable onPress={() => setReportMode('citoyen')} style={[styles.segmentItem, reportMode === 'citoyen' && styles.segmentActive]}><Text style={[styles.segmentText, reportMode === 'citoyen' && styles.segmentTextActive]}>Citoyenneté</Text></Pressable><Pressable onPress={() => { setReportMode('vert'); setPhoto(null); }} style={[styles.segmentItem, reportMode === 'vert' && styles.segmentActive]}><Text style={[styles.segmentText, reportMode === 'vert' && styles.segmentTextActive]}>Environnement</Text></Pressable></View>
       {reportMode === 'vert' ? <>
         <Text style={styles.fieldLabel}>Domaine environnemental</Text>
         <View style={styles.categoryGrid}>{CATEGORIES.map(c => <Pressable key={c.id} onPress={() => setEnvironmentCategory(c.id)} style={[styles.categoryChip, environmentCategory === c.id && styles.categoryChipActive]}><Ionicons name={c.icon} size={17} color={environmentCategory === c.id ? C.white : C.green} /><Text style={[styles.categoryText, environmentCategory === c.id && { color: C.white }]}>{c.label}</Text></Pressable>)}</View>
@@ -388,7 +388,7 @@ function AppContent() {
       <Field label="Titre *" value={reportTitle} onChangeText={setReportTitle} placeholder="Résumez le problème en quelques mots" />
       <Field label="Description *" value={reportDescription} onChangeText={setReportDescription} placeholder="Que se passe-t-il ? Depuis quand ? Qui est concerné ?" multiline />
       <View style={styles.attachRow}>
-        <Pressable style={styles.attachButton} onPress={pickPhoto}><Ionicons name="camera-outline" size={20} color={C.green} /><Text style={styles.attachText}>{photo ? 'Preuve sélectionnée' : 'Ajouter photo / vidéo'}</Text></Pressable>
+        {reportMode === 'citoyen' ? <Pressable style={styles.attachButton} onPress={pickPhoto}><Ionicons name="camera-outline" size={20} color={C.green} /><Text style={styles.attachText}>{photo ? 'Preuve sélectionnée' : 'Ajouter photo / vidéo'}</Text></Pressable> : null}
         <Pressable style={styles.attachButton} onPress={locate}><Ionicons name="location-outline" size={20} color={C.green} /><Text style={styles.attachText}>{coords ? 'GPS ajouté' : 'Ajouter GPS'}</Text></Pressable>
       </View>
       {photo ? <View style={styles.fileInfo}><Ionicons name="attach" size={16} color={C.green} /><Text style={styles.fileName}>{photo.fileName || 'Fichier sélectionné'}</Text><Pressable onPress={() => setPhoto(null)}><Ionicons name="close-circle" size={18} color={C.red} /></Pressable></View> : null}
