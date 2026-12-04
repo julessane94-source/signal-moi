@@ -23,6 +23,8 @@
     "expo-auth-session": "~55.0.17",
     "expo-web-browser": "~55.0.17",
     "expo-crypto": "~55.0.16",
-    "expo-notifications": "~55.0.24"
+    "expo-notifications": "~55.0.24",
+    "expo-camera": "~55.0.20",
+    "socket.io-client": "^4.5.4"
   }
 }
