@@ -1681,3 +1681,118 @@ main table, .table-modern {
     transition: none;
   }
 }
+
+
+/* Signal-Moi Vert, campagnes et plaidoyers : contraste blanc sur surfaces sombres. */
+.vert-interface .vert-stat-card,
+.vert-interface .vert-category-card,
+.vert-interface .vert-method-section,
+.vert-interface .vert-form-section,
+.vert-interface #suivi > div,
+.vert-interface #suivi article,
+.vert-interface #suivi .rounded-2xl:not(.bg-emerald-50),
+.advocacy-page .interactive-card,
+.campaigns-page .interactive-card {
+  color: #f8fafc !important;
+  background-color: #0b2420 !important;
+  border-color: rgba(167, 243, 208, .22) !important;
+}
+.vert-interface .vert-stat-card :is(p, span, h2, h3),
+.vert-interface .vert-category-card :is(p, span, h2, h3),
+.vert-interface .vert-method-section :is(p, span, h2, h3),
+.vert-interface #suivi article :is(p, span, h2, h3),
+.advocacy-page .interactive-card :is(h3, p, span),
+.campaigns-page .interactive-card :is(h3, p, span, dd, dt) {
+  color: #f8fafc !important;
+}
+.vert-interface :is(h1, h2, h3, label) { color: #ffffff; }
+.vert-interface .vert-domain-section > div:first-child h2,
+.vert-interface .vert-method-section h2 { color: #ffffff !important; }
+.vert-interface .vert-form-section :is(label, p, h2, h3) { color: #f8fafc !important; }
+.vert-interface .vert-form-section :is(input, textarea, select, option) {
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+  -webkit-text-fill-color: #0f172a !important;
+}
+.vert-interface .vert-form-section input::placeholder,
+.vert-interface .vert-form-section textarea::placeholder {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+}
+.vert-interface .vert-form-section .rounded-2xl.bg-slate-50 {
+  color: #f8fafc !important;
+  background-color: #12352e !important;
+}
+.vert-interface .vert-form-section .rounded-2xl.bg-slate-50 :is(p, span) { color: #e2e8f0 !important; }
+.vert-interface .vert-method-section article,
+.vert-interface .vert-domain-section .rounded-2xl.bg-emerald-50,
+.vert-interface .vert-form-section .rounded-2xl.bg-emerald-50 {
+  background-color: #12352e !important;
+  border-color: rgba(167,243,208,.2) !important;
+}
+.vert-interface .vert-method-section article :is(h3,p,span),
+.vert-interface .vert-domain-section .rounded-2xl.bg-emerald-50 :is(h3,p),
+.vert-interface .vert-form-section .rounded-2xl.bg-emerald-50 :is(p,a) {
+  color: #f8fafc !important;
+}
+.advocacy-page,
+.campaigns-page { color: #f8fafc; }
+.advocacy-page > section:not(:first-child),
+.campaigns-page > section:not(:first-child) { background-color: #071a17; }
+.advocacy-page > section:not(:first-child) :is(h2,h3,p,span),
+.campaigns-page > section:not(:first-child) :is(h2,h3,p,span,dd,dt) { color: #f8fafc; }
+.advocacy-page .interactive-card,
+.campaigns-page .interactive-card { box-shadow: 0 18px 38px rgba(0,0,0,.24); }
+.advocacy-page .interactive-card a,
+.campaigns-page .interactive-card a { color: #ffffff; }
+.campaigns-page .filter-panel { background: #0b2420 !important; border-color: rgba(167,243,208,.22) !important; }
+.campaigns-page .filter-panel button:not(.active) { color: #f8fafc !important; background: #12352e !important; }
+.campaigns-page .empty-state { background: #0b2420 !important; border-color: rgba(167,243,208,.28) !important; color: #f8fafc !important; }
+.campaigns-page .empty-state :is(h3,p) { color: #f8fafc !important; }
+
+/* Animations franches : entrée et sortie à chaque passage dans la zone visible. */
+.content-reveal {
+  opacity: .08;
+  transform: translate3d(0, 64px, 0) scale(.955);
+  filter: blur(5px);
+  transition:
+    opacity 950ms cubic-bezier(.16, 1, .3, 1),
+    transform 950ms cubic-bezier(.16, 1, .3, 1),
+    filter 950ms cubic-bezier(.16, 1, .3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform, filter;
+}
+.content-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+}
+.vert-interface .vert-stat-card,
+.vert-interface .vert-category-card,
+.advocacy-page .interactive-card,
+.campaigns-page .interactive-card {
+  transition: transform 650ms cubic-bezier(.16,1,.3,1), box-shadow 450ms ease, border-color 450ms ease;
+}
+.vert-interface .vert-category-card:hover,
+.vert-interface .vert-stat-card:hover,
+.advocacy-page .interactive-card:hover,
+.campaigns-page .interactive-card:hover {
+  transform: translateY(-8px) scale(1.012);
+  box-shadow: 0 24px 48px rgba(0,0,0,.28);
+}
+@media (max-width: 767px) {
+  .content-reveal {
+    transform: translate3d(0, 46px, 0) scale(.965);
+    transition-duration: 820ms;
+    filter: blur(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .content-reveal,
+  .content-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+}
