@@ -1,230 +1,172 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
-import Navbar from './src/components/common/Navbar'
 import { API_BASE } from './src/config/api'
 
-const getImageUrl = (url) => {
-  if (!url) return null
-  return url.startsWith('http://') || url.startsWith('https://') ? url : `${API_BASE}${url}`
+const TYPES = [
+  ['all', 'Toutes les campagnes', '🌍'],
+  ['formation', 'Formations', '🎓'],
+  ['activite', 'Activités', '🤝'],
+  ['sensibilisation', 'Sensibilisation', '📢'],
+  ['marche', 'Marches', '🚶'],
+  ['conference', 'Conférences', '🎤'],
+  ['autre', 'Autres', '✨']
+]
+
+const imageUrl = (url) => {
+  if (!url) return ''
+  return /^https?:\/\//i.test(url) ? url : `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`
 }
+const dateLabel = (value) => value ? new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Date à préciser'
+const typeLabel = (type) => TYPES.find(([key]) => key === type)?.[1] || 'Initiative citoyenne'
+const typeIcon = (type) => TYPES.find(([key]) => key === type)?.[2] || '✨'
 
 export default function Campagnes() {
   const [campagnes, setCampagnes] = useState([])
   const [filter, setFilter] = useState('all')
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    fetchCampagnes()
-    // Rafraîchir les campagnes toutes les 30 secondes
-    const interval = setInterval(fetchCampagnes, 30000)
-    return () => clearInterval(interval)
+    let active = true
+    const load = async () => {
+      try {
+        const response = await fetch(`${API_BASE}/api/campagnes`)
+        if (!response.ok) throw new Error('Les campagnes ne sont pas disponibles pour le moment.')
+        const data = await response.json()
+        if (active) {
+          setCampagnes(Array.isArray(data) ? data : [])
+          setError('')
+        }
+      } catch (err) {
+        if (active) setError(err.message || 'Impossible de charger les campagnes.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    load()
+    const interval = window.setInterval(load, 60000)
+    return () => { active = false; window.clearInterval(interval) }
   }, [])
 
-  const fetchCampagnes = async () => {
-    try {
-      const response = await fetch(`${API_BASE}/api/campagnes`)
-      const data = await response.json()
-      if (Array.isArray(data)) {
-        setCampagnes(data)
-      } else {
-        console.warn('Réponse /api/campagnes inattendue, attendu un tableau :', data)
-        setCampagnes([])
-      }
-      setLoading(false)
-    } catch (error) {
-      console.error('Erreur:', error)
-      setLoading(false)
-    }
-  }
-
-  const getTypeIcon = (type) => {
-    const icons = {
-      formation: '🎓',
-      activite: '🏃',
-      sensibilisation: '📢',
-      marche: '🚶',
-      conference: '🎤',
-      autre: '🔸'
-    }
-    return icons[type] || '??'
-  }
-
-  const getTypeLabel = (type) => {
-    const labels = {
-      formation: 'Formation',
-      activite: 'Activité',
-      sensibilisation: 'Sensibilisation',
-      marche: 'Marche',
-      conference: 'Conférence',
-      autre: 'Autre'
-    }
-    return labels[type] || type
-  }
-
-  const filteredCampagnes = campagnes.filter(c => 
-    filter === 'all' || c.type === filter
+  const filtered = useMemo(
+    () => campagnes.filter((item) => filter === 'all' || item.type === filter),
+    [campagnes, filter]
   )
-
-  const types = ['all', 'formation', 'activite', 'sensibilisation', 'marche', 'conference']
-
-  if (loading) {
-    return (
-      <>
-        <Navbar />
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
-        </div>
-      </>
-    )
-  }
 
   return (
     <>
       <Head>
-        <title>Campagnes - Signal-Moi</title>
-        <meta name="description" content="Participez aux campagnes citoyennes" />
+        <title>Campagnes citoyennes | Signal-Moi</title>
+        <meta name="description" content="Découvrez les campagnes et initiatives citoyennes de Signal-Moi. Participez aux actions de votre communauté." />
       </Head>
-
-      <Navbar />
-
-      <main className="campaigns-page min-h-screen bg-slate-50 pt-16">
-        {/* Hero */}
-        <section className="page-hero-animated relative overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white py-14 sm:py-20">
-          <div className="pointer-events-none absolute inset-0 opacity-40 bg-[radial-gradient(circle_at_top_left,_rgba(45,212,191,0.27),_transparent_24%),radial-gradient(circle_at_top_right,_rgba(16,185,129,0.22),_transparent_28%),radial-gradient(circle_at_bottom,_rgba(20,184,166,0.16),_transparent_25%)]" />
-          <div className="hero-copy-enter relative max-w-6xl mx-auto px-4 sm:px-6 text-center">
-            <p className="mb-4 text-sm font-bold uppercase tracking-[0.26em] text-emerald-200">Mobilisation citoyenne</p>
-            <h1 className="mx-auto max-w-4xl text-3xl md:text-4xl font-black tracking-tight text-white">Campagnes engagées pour un quartier plus solidaire</h1>
-            <p className="mx-auto mt-4 max-w-3xl text-base md:text-lg text-slate-200 leading-7">
-              Découvrez les actions locales, participez aux initiatives de terrain et contribuez à un impact visible dans votre communauté.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <a href="#campagnes" className="rounded-full bg-emerald-400 px-6 py-2 text-sm font-bold text-slate-950 shadow-xl shadow-emerald-500/20 transition hover:-translate-y-0.5 hover:bg-emerald-300">
-                ✨ Voir les campagnes
-              </a>
-              <a href="/contact" className="rounded-full border border-white/15 bg-white/10 px-6 py-2 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition hover:bg-white/20">
-                📩 Nous contacter
-              </a>
+      <main className="campaigns-page min-h-screen overflow-hidden bg-[#071a17] pt-16 text-white">
+        <section className="page-hero-animated relative isolate overflow-hidden bg-gradient-to-br from-[#041b17] via-[#073b30] to-[#101d36] py-16 sm:py-24">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(52,211,153,.25),transparent_32%),radial-gradient(circle_at_85%_80%,rgba(59,130,246,.2),transparent_32%)]" />
+          <div className="hero-copy-enter relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-4xl">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200/25 bg-emerald-200/10 px-4 py-2 text-xs font-extrabold uppercase tracking-[.2em] text-emerald-100">Signal-Moi · Actions collectives</span>
+              <h1 className="mt-6 text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-6xl">Les idées prennent vie <span className="text-emerald-300">sur le terrain.</span></h1>
+              <p className="mt-6 max-w-2xl text-base leading-8 text-emerald-50 sm:text-lg">Retrouvez les initiatives proposées par les acteurs de la communauté. Découvrez leurs objectifs, les lieux et les dates, puis inscrivez-vous pour prendre part à l’action.</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href="#liste-campagnes" className="rounded-xl bg-emerald-300 px-6 py-3 font-extrabold text-emerald-950 shadow-lg shadow-emerald-950/30 transition hover:-translate-y-1 hover:bg-emerald-200">Découvrir les campagnes ↓</a>
+                <Link href="/contact" className="rounded-xl border border-white/25 bg-white/10 px-6 py-3 font-bold text-white transition hover:bg-white/20">Proposer une initiative</Link>
+              </div>
             </div>
-            <div className="card-stagger mt-8 grid gap-3 text-left md:grid-cols-3">
+            <div className="mt-12 grid max-w-3xl gap-3 sm:grid-cols-3">
               {[
-                ['+120', 'Actions mobilisées'],
-                ['24/7', 'Suivi des initiatives'],
-                ['100%', 'Participation citoyenne']
-              ].map(([value, label], index) => (
-                <div key={label} style={{ '--card-index': index }} className="interactive-card rounded-2xl border border-white/10 bg-white/10 p-3 shadow-lg shadow-slate-900/15 backdrop-blur-md">
-                  <div className="text-xl font-bold text-white">{value}</div>
-                  <div className="text-xs text-slate-200">{label}</div>
-                </div>
+                ['01', 'Découvrir', 'Parcourir les actions ouvertes à la communauté.'],
+                ['02', 'Participer', 'Choisir une initiative et consulter ses informations.'],
+                ['03', 'S’engager', 'S’inscrire et contribuer à sa réalisation.']
+              ].map(([number, title, description]) => (
+                <article key={number} className="rounded-2xl border border-white/15 bg-white/[.08] p-5 backdrop-blur-md">
+                  <span className="text-sm font-black text-emerald-300">{number}</span>
+                  <h2 className="mt-3 text-lg font-extrabold text-white">{title}</h2>
+                  <p className="mt-2 text-sm leading-6 text-emerald-50">{description}</p>
+                </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Filtres */}
-        <section className="py-6 border-b border-slate-200 bg-white/80 backdrop-blur-sm">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-3 shadow-sm">
+        <section id="liste-campagnes" className="scroll-mt-24 bg-[#071a17] py-12 sm:py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-700">Filtrer</p>
-                <h2 className="text-lg font-semibold text-slate-900">Choisissez la catégorie</h2>
+                <p className="text-xs font-extrabold uppercase tracking-[.2em] text-emerald-300">Le calendrier citoyen</p>
+                <h2 className="mt-2 text-3xl font-black text-white sm:text-4xl">Campagnes et initiatives</h2>
+                <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">Les informations ci-dessous proviennent des campagnes publiées sur Signal-Moi.</p>
               </div>
-              <div className="flex flex-wrap gap-2 justify-center">
-                {types.map(type => (
-                  <button
-                    key={type}
-                    onClick={() => setFilter(type)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                      filter === type
-                        ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/15'
-                        : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-emerald-50 hover:text-emerald-800'
-                    }`}
-                  >
-                    {type === 'all' ? '🔎 Toutes' : `${getTypeIcon(type)} ${getTypeLabel(type)}`}
-                  </button>
-                ))}
-              </div>
+              {!loading && <span className="rounded-full border border-emerald-200/20 bg-emerald-300/10 px-4 py-2 text-sm font-bold text-emerald-100">{filtered.length} résultat{filtered.length > 1 ? 's' : ''}</span>}
             </div>
-          </div>
-        </section>
 
-        {/* Liste des campagnes */}
-        <section id="campagnes" className="py-8">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            {filteredCampagnes.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-slate-300 bg-white/90 p-12 text-center shadow-sm">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-3xl">📭</div>
-                <h3 className="text-xl font-semibold text-slate-900">Aucune campagne pour le moment</h3>
-                <p className="mt-2 text-slate-600">Revenez bientôt pour découvrir de nouvelles initiatives citoyennes.</p>
+            <div className="filter-panel mb-8 flex flex-wrap gap-2 rounded-2xl border border-emerald-100/15 bg-[#0b2420] p-3">
+              {TYPES.map(([key, label, icon]) => (
+                <button key={key} type="button" onClick={() => setFilter(key)} aria-pressed={filter === key}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${filter === key ? 'active bg-emerald-300 text-emerald-950 shadow-lg shadow-emerald-950/30' : 'bg-[#12352e] text-white hover:bg-[#19483d]'}`}>
+                  <span className="mr-1.5">{icon}</span>{label}
+                </button>
+              ))}
+            </div>
+
+            {loading ? (
+              <div className="grid gap-5 md:grid-cols-2">
+                {[1, 2, 3, 4].map((item) => <div key={item} className="h-80 animate-pulse rounded-3xl border border-white/10 bg-white/10" />)}
+              </div>
+            ) : error ? (
+              <div className="rounded-2xl border border-rose-300/30 bg-rose-950/40 p-6 text-rose-100" role="alert">
+                <p className="font-bold">{error}</p>
+                <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-900">Réessayer</button>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="empty-state rounded-3xl border border-dashed border-emerald-100/25 bg-[#0b2420] px-6 py-14 text-center">
+                <span className="text-5xl">🌱</span>
+                <h3 className="mt-5 text-2xl font-extrabold text-white">{campagnes.length ? 'Aucune campagne dans cette catégorie' : 'Aucune campagne publiée pour le moment'}</h3>
+                <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-300">{campagnes.length ? 'Essayez une autre catégorie pour consulter les initiatives disponibles.' : 'Les nouvelles initiatives apparaîtront ici dès leur publication. Revenez bientôt !'}</p>
+                {campagnes.length > 0 && <button onClick={() => setFilter('all')} className="mt-6 rounded-xl bg-emerald-300 px-5 py-3 font-bold text-emerald-950">Voir toutes les campagnes</button>}
               </div>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {filteredCampagnes.map((campagne, index) => (
-                  <motion.article
-                    key={campagne.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.18 }}
-                    transition={{ delay: index * 0.08 }}
-                    className="interactive-card group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
-                  >
-                    <div className="p-4">
-                      <div className="mb-3 flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">
-                          {getTypeIcon(campagne.type)} {getTypeLabel(campagne.type)}
-                        </span>
-                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          new Date(campagne.date_debut) > new Date()
-                            ? 'bg-sky-100 text-sky-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}>
-                          {new Date(campagne.date_debut) > new Date() ? 'À venir' : 'Terminé'}
-                        </span>
-                      </div>
-
-                      {campagne.image_url && (
-                        <div className="mb-5 overflow-hidden rounded-2xl bg-slate-100">
-                          <img
-                            src={getImageUrl(campagne.image_url)}
-                            alt={campagne.titre}
-                            className="h-52 w-full object-cover transition duration-500 group-hover:scale-105"
-                          />
+              <div className="card-stagger grid gap-6 md:grid-cols-2">
+                {filtered.map((campagne) => {
+                  const start = campagne.date_debut ? new Date(campagne.date_debut) : null
+                  const end = campagne.date_fin ? new Date(campagne.date_fin) : null
+                  const status = end && end < new Date() ? 'Terminée' : start && start > new Date() ? 'À venir' : 'En cours'
+                  const cover = imageUrl(campagne.banner_url || campagne.image_url || campagne.image)
+                  return (
+                    <article key={campagne.id} className="interactive-card overflow-hidden rounded-3xl border border-emerald-100/15 bg-[#0b2420] shadow-xl shadow-black/20">
+                      {cover ? (
+                        <div className="relative h-52 overflow-hidden bg-[#12352e]">
+                          <img src={cover} alt={campagne.titre || 'Illustration de campagne'} className="h-full w-full object-cover transition duration-700 hover:scale-105" loading="lazy" />
+                          <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-[#062b25]/90 px-3 py-1.5 text-xs font-extrabold text-white">{typeIcon(campagne.type)} {typeLabel(campagne.type)}</span>
+                        </div>
+                      ) : (
+                        <div className="relative flex h-36 items-center justify-center bg-[radial-gradient(circle_at_50%_0%,rgba(52,211,153,.25),transparent_70%),linear-gradient(135deg,#0b3a30,#122b38)]">
+                          <span className="text-5xl">{typeIcon(campagne.type)}</span>
+                          <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-black/20 px-3 py-1.5 text-xs font-extrabold text-white">{typeLabel(campagne.type)}</span>
                         </div>
                       )}
-
-                      <h3 className="text-xl font-bold text-slate-900">{campagne.titre}</h3>
-                      <p className="mt-3 text-slate-600 leading-7">{campagne.description}</p>
-
-                      <dl className="mt-5 space-y-3 text-sm text-slate-600">
-                        <div className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3">
-                          <span className="text-base">📅</span>
-                          <dd>{campagne.date_debut ? new Date(campagne.date_debut).toLocaleDateString('fr-FR') : 'N/A'} — {campagne.date_fin ? new Date(campagne.date_fin).toLocaleDateString('fr-FR') : 'N/A'}</dd>
+                      <div className="p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <span className="text-xs font-extrabold uppercase tracking-[.16em] text-emerald-300">{typeLabel(campagne.type)}</span>
+                          <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${status === 'En cours' ? 'bg-emerald-300/15 text-emerald-200' : status === 'À venir' ? 'bg-sky-300/15 text-sky-200' : 'bg-slate-400/15 text-slate-200'}`}>{status}</span>
                         </div>
-                        <div className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3">
-                          <span className="text-base">📍</span>
-                          <dd>{campagne.lieu || 'Lieu à préciser'}</dd>
-                        </div>
-                        <div className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3">
-                          <span className="text-base">👥</span>
-                          <dd>Capacité : {campagne.capacite_max ?? 'N/A'} personnes</dd>
-                        </div>
-                      </dl>
-
-                      <Link href={`/campagnes/${campagne.id}`}>
-                        <button className="mt-6 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-900/15 transition hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-lg">
-                          Voir la campagne et s’inscrire
-                        </button>
-                      </Link>
-                    </div>
-                  </motion.article>
-                ))}
+                        <h3 className="mt-4 text-2xl font-extrabold leading-tight text-white">{campagne.titre}</h3>
+                        <p className="mt-3 line-clamp-4 text-sm leading-7 text-slate-300">{campagne.description || 'Les détails de cette initiative seront communiqués par son organisateur.'}</p>
+                        <dl className="mt-5 grid gap-3 border-t border-white/10 pt-5 text-sm sm:grid-cols-2">
+                          <div><dt className="font-bold text-emerald-200">📅 Dates</dt><dd className="mt-1 text-slate-200">{dateLabel(campagne.date_debut)}{campagne.date_fin ? ` – ${dateLabel(campagne.date_fin)}` : ''}</dd></div>
+                          <div><dt className="font-bold text-emerald-200">📍 Lieu</dt><dd className="mt-1 text-slate-200">{campagne.lieu || 'À préciser'}</dd></div>
+                          {campagne.capacite_max != null && <div><dt className="font-bold text-emerald-200">👥 Capacité</dt><dd className="mt-1 text-slate-200">{campagne.capacite_max} personnes</dd></div>}
+                        </dl>
+                        <Link href={`/campagnes/${campagne.id}`} className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-emerald-300 px-5 py-3.5 text-sm font-extrabold text-emerald-950 shadow-lg shadow-emerald-950/20 transition hover:-translate-y-1 hover:bg-emerald-200">Consulter et participer <span className="ml-2">↗</span></Link>
+                      </div>
+                    </article>
+                  )
+                })}
               </div>
             )}
           </div>
         </section>
       </main>
-
     </>
   )
 }
