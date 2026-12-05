@@ -29,6 +29,7 @@ export default function SignalMoiVertPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [locationMessage, setLocationMessage] = useState('')
+  const [showSupportPrompt, setShowSupportPrompt] = useState(false)
 
   const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null
   const headers = useMemo(() => token ? { Authorization: `Bearer ${token}` } : {}, [token])
@@ -93,6 +94,7 @@ export default function SignalMoiVertPage() {
       setMessage('Votre alerte environnementale a bien été enregistrée.')
       setForm(emptyForm)
       await loadReports()
+      setShowSupportPrompt(true)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -238,6 +240,28 @@ export default function SignalMoiVertPage() {
           </section>
         </div>
       </main>
+
+      {showSupportPrompt && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="vert-support-title">
+          <div className="w-full max-w-md overflow-hidden rounded-[1.75rem] bg-white shadow-2xl">
+            <div className="bg-gradient-to-br from-emerald-900 via-emerald-700 to-teal-600 p-6 text-white">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-3xl" aria-hidden="true">🌱</div>
+              <p className="mt-4 text-xs font-extrabold uppercase tracking-[.18em] text-emerald-100">Merci pour votre vigilance</p>
+              <h2 id="vert-support-title" className="mt-2 text-2xl font-black">Votre alerte environnementale est enregistrée.</h2>
+              <p className="mt-2 text-sm leading-6 text-emerald-50">Vous pouvez contribuer volontairement à la continuité de Signal-Moi et de son observatoire environnemental.</p>
+            </div>
+            <div className="p-6">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center">
+                <p className="text-sm font-semibold text-emerald-900">Petit soutien proposé</p>
+                <p className="mt-1 text-4xl font-black text-emerald-800">100 F <span className="text-base">CFA</span></p>
+                <p className="mt-2 text-xs leading-5 text-emerald-800">Facultatif : votre alerte est déjà enregistrée, même sans contribution.</p>
+              </div>
+              <Link href="/donate?amount=100" className="mt-5 flex w-full items-center justify-center rounded-xl bg-emerald-700 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-emerald-800">Soutenir Signal-Moi · 100 F CFA</Link>
+              <button type="button" onClick={() => setShowSupportPrompt(false)} className="mt-3 w-full rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Plus tard</button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }

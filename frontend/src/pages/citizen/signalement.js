@@ -51,6 +51,8 @@ export default function NewSignalement() {
   const { socket } = useSocket()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [showSupportPrompt, setShowSupportPrompt] = useState(false)
+  const [createdReportId, setCreatedReportId] = useState('')
   const [files, setFiles] = useState([])
   const [showVideoPrompt, setShowVideoPrompt] = useState(false)
   const [isTypePickerOpen, setIsTypePickerOpen] = useState(true)
@@ -958,10 +960,8 @@ export default function NewSignalement() {
       if (response.ok) {
         const created = await response.json().catch(() => ({}))
         toast.success('Signalement créé avec succès !')
-        const wantsComplaintInfo = window.confirm(
-          'Votre signalement a été transmis.\n\nPour un vol, une agression, une violence ou tout préjudice personnel, le signalement ne remplace pas une plainte officielle.\n\nVoulez-vous voir pourquoi et comment déposer plainte ?'
-        )
-        router.push(wantsComplaintInfo ? `/plainte?signalement=${encodeURIComponent(created.id || created.signalement?.id || '')}` : '/citizen/dashboard')
+        setCreatedReportId(created.id || created.signalement?.id || '')
+        setShowSupportPrompt(true)
       } else {
         const rawError = await response.text()
         let error = {}
@@ -1355,6 +1355,32 @@ export default function NewSignalement() {
                   </button>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showSupportPrompt && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="support-prompt-title">
+          <div className="w-full max-w-md overflow-hidden rounded-[1.75rem] bg-white shadow-2xl">
+            <div className="bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 p-6 text-white">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-3xl" aria-hidden="true">💚</div>
+              <p className="mt-4 text-xs font-extrabold uppercase tracking-[.18em] text-emerald-100">Merci pour votre engagement</p>
+              <h2 id="support-prompt-title" className="mt-2 text-2xl font-black">Votre signalement a bien été transmis.</h2>
+              <p className="mt-2 text-sm leading-6 text-emerald-50">Pour aider Signal-Moi à rester disponible et à améliorer le service, souhaitez-vous apporter un petit soutien volontaire ?</p>
+            </div>
+            <div className="p-6">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center">
+                <p className="text-sm font-semibold text-emerald-900">Contribution proposée</p>
+                <p className="mt-1 text-4xl font-black tracking-tight text-emerald-800">100 F <span className="text-base">CFA</span></p>
+                <p className="mt-2 text-xs leading-5 text-emerald-800">Un geste entièrement facultatif. Aucun paiement n'est nécessaire pour signaler un problème.</p>
+              </div>
+              <button type="button" onClick={() => router.push('/donate?amount=100')} className="mt-5 w-full rounded-xl bg-emerald-700 px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-emerald-900/15 transition hover:bg-emerald-800">Soutenir la plateforme · 100 F CFA</button>
+              <button type="button" onClick={() => {
+                setShowSupportPrompt(false)
+                const wantsComplaintInfo = window.confirm('Pour un vol, une agression, une violence ou tout préjudice personnel, le signalement ne remplace pas une plainte officielle.\n\nVoulez-vous voir pourquoi et comment déposer plainte ?')
+                router.push(wantsComplaintInfo ? `/plainte?signalement=${encodeURIComponent(createdReportId)}` : '/citizen/dashboard')
+              }} className="mt-3 w-full rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Plus tard · Continuer</button>
             </div>
           </div>
         </div>
