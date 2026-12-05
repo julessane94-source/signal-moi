@@ -1,8 +1,7 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/router'
 
-// Applies a light, accessible reveal treatment to public pages without requiring
-// every page to duplicate animation code.
+// Animations de révélation au défilement, rejouées à chaque entrée dans l'écran.
 export default function PageReveal() {
   const router = useRouter()
 
@@ -22,27 +21,27 @@ export default function PageReveal() {
       element.style.setProperty('--reveal-delay', `${Math.min(revealIndex * (siblings ? 85 : 55), siblings ? 340 : 220)}ms`)
     })
 
-    // Certains navigateurs embarques Android ne declenchent pas toujours
-    // IntersectionObserver apres une navigation interne. Le contenu doit
-    // rester lisible meme si l'animation ne peut pas etre jouee.
     if (typeof IntersectionObserver === 'undefined') {
       targets.forEach((target) => target.classList.add('is-visible'))
       return undefined
     }
 
+    let observedAtLeastOnce = false
     const observer = new IntersectionObserver((entries) => {
+      observedAtLeastOnce = true
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-visible')
-          observer.unobserve(entry.target)
+        } else {
+          entry.target.classList.remove('is-visible')
         }
       })
-    }, { threshold: 0.12, rootMargin: '0px 0px -48px' })
+    }, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' })
 
     targets.forEach((target) => observer.observe(target))
     const failSafeTimer = window.setTimeout(() => {
-      targets.forEach((target) => target.classList.add('is-visible'))
-    }, 900)
+      if (!observedAtLeastOnce) targets.forEach((target) => target.classList.add('is-visible'))
+    }, 2200)
 
     return () => {
       window.clearTimeout(failSafeTimer)
