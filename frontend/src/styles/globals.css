@@ -1796,3 +1796,16 @@ main table, .table-modern {
     transition: none;
   }
 }
+
+
+/* Neutraliser les anciennes classes de texte foncé sur les surfaces sombres demandées. */
+.vert-interface :is(.text-black, .text-gray-900, .text-gray-800, .text-slate-950, .text-slate-900),
+.advocacy-page :is(.text-black, .text-gray-900, .text-gray-800, .text-slate-950, .text-slate-900),
+.campaigns-page :is(.text-black, .text-gray-900, .text-gray-800, .text-slate-950, .text-slate-900) {
+  color: #ffffff !important;
+}
+.vert-interface .vert-form-section :is(input, textarea, select, option),
+.vert-interface .vert-form-section :is(input, textarea, select, option).text-slate-900 {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+}
