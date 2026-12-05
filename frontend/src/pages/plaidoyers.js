@@ -86,7 +86,7 @@ export default function PlaidoyersPage() {
           ) : (
             <div className="card-stagger grid md:grid-cols-2 gap-6">
               {plaidoyers.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-sm md:col-span-2">Aucun plaidoyer pour le moment</div>
+                <div className="md:col-span-2 rounded-3xl border border-dashed border-emerald-100/25 bg-[#0b2420] p-12 text-center text-white shadow-xl"><div className="text-4xl">🌱</div><h3 className="mt-4 text-xl font-extrabold text-white">Aucun plaidoyer publié pour le moment</h3><p className="mt-2 text-sm text-slate-300">Les causes proposées par la communauté apparaîtront ici.</p></div>
               ) : (
                 plaidoyers.map((p, index) => (
                   <article key={p.id} style={{ '--card-index': index }} className="interactive-card overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
