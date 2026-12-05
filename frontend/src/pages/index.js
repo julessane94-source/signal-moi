@@ -376,26 +376,26 @@ export default function Home() {
               <p className="mt-4 text-base leading-7 text-slate-700">Signaler, protéger notre environnement et renforcer les initiatives locales : Signal-Moi évolue avec les besoins des territoires.</p>
             </div>
             <div className="grid gap-5 md:grid-cols-3">
-              <Link href="/signalements" className="home-pillar-card group rounded-3xl border border-emerald-100 bg-white p-6 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-2xl">🤝</span>
-                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-700">01 · Citoyenneté</p>
-                <h3 className="mt-2 text-xl font-extrabold">Signal-Moi Citoyen</h3>
-                <p className="mt-3 text-sm leading-6 text-slate-700">Participation citoyenne, signalement des préoccupations et suivi des réponses avec les acteurs concernés.</p>
-                <span className="mt-5 inline-flex font-bold text-emerald-700">Découvrir <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
+              <Link href="/signalements" className="home-pillar-card group overflow-hidden rounded-3xl border border-emerald-100 bg-white p-3 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg">
+                <div className="relative h-40 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-900 via-teal-700 to-emerald-500">
+                  {slideshowImages[0] ? <Image src={getImageUrl(slideshowImages[0], { preferApi: true })} alt="Actions citoyennes Signal-Moi" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-5xl text-white">🤝</span>}
+                  <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/65 px-3 py-1 text-xs font-bold text-white">01 · Citoyenneté</span>
+                </div>
+                <div className="p-3"><h3 className="text-xl font-extrabold">Signal-Moi Citoyen</h3><p className="mt-3 text-sm leading-6 text-slate-700">Participation citoyenne, signalement des préoccupations et suivi des réponses avec les acteurs concernés.</p><span className="mt-5 inline-flex font-bold text-emerald-700">Découvrir <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
               </Link>
-              <Link href="/vert" className="home-pillar-card home-pillar-card-featured group rounded-3xl border border-emerald-300 bg-emerald-100 p-6 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-lg">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-300/20 text-2xl">🌿</span>
-                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-800">02 · Environnement</p>
-                <h3 className="mt-2 text-xl font-extrabold">Signal-Moi Vert</h3>
-                <p className="mt-3 text-sm leading-6 text-emerald-950">Veille environnementale, biodiversité, gestion des déchets et résilience climatique à l’échelle locale.</p>
-                <span className="mt-5 inline-flex font-bold text-emerald-800">Explorer l’espace Vert <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
+              <Link href="/vert" className="home-pillar-card home-pillar-card-featured group overflow-hidden rounded-3xl border border-emerald-300 bg-emerald-100 p-3 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-lg">
+                <div className="relative h-40 overflow-hidden rounded-2xl bg-gradient-to-br from-green-950 via-emerald-700 to-lime-500">
+                  {slideshowImages[1] ? <Image src={getImageUrl(slideshowImages[1], { preferApi: true })} alt="Actions environnementales Signal-Moi Vert" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-5xl text-white">🌿</span>}
+                  <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/65 px-3 py-1 text-xs font-bold text-white">02 · Environnement</span>
+                </div>
+                <div className="p-3"><h3 className="text-xl font-extrabold">Signal-Moi Vert</h3><p className="mt-3 text-sm leading-6 text-emerald-950">Veille environnementale, biodiversité, gestion des déchets et résilience climatique à l’échelle locale.</p><span className="mt-5 inline-flex font-bold text-emerald-800">Explorer l’espace Vert <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
               </Link>
-              <Link href="/campagnes" className="home-pillar-card group rounded-3xl border border-emerald-100 bg-white p-6 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-300/15 text-2xl">🚀</span>
-                <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-cyan-800">03 · Mobilisation</p>
-                <h3 className="mt-2 text-xl font-extrabold">Initiatives locales</h3>
-                <p className="mt-3 text-sm leading-6 text-slate-700">Campagnes de sensibilisation, actions collectives et collaboration entre citoyens et partenaires.</p>
-                <span className="mt-5 inline-flex font-bold text-cyan-800">Voir les initiatives <span className="ml-2 transition group-hover:translate-x-1">→</span></span>
+              <Link href="/campagnes" className="home-pillar-card group overflow-hidden rounded-3xl border border-emerald-100 bg-white p-3 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg">
+                <div className="relative h-40 overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-950 via-teal-700 to-cyan-500">
+                  {slideshowImages[2] ? <Image src={getImageUrl(slideshowImages[2], { preferApi: true })} alt="Initiatives locales de la communauté" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-5xl text-white">🚀</span>}
+                  <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/65 px-3 py-1 text-xs font-bold text-white">03 · Mobilisation</span>
+                </div>
+                <div className="p-3"><h3 className="text-xl font-extrabold">Initiatives locales</h3><p className="mt-3 text-sm leading-6 text-slate-700">Campagnes de sensibilisation, actions collectives et collaboration entre citoyens et partenaires.</p><span className="mt-5 inline-flex font-bold text-cyan-800">Voir les initiatives <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
               </Link>
             </div>
           </div>
@@ -413,6 +413,33 @@ export default function Home() {
               <article className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm"><span className="text-3xl">👀</span><h3 className="mt-4 font-extrabold text-slate-950">Observer</h3><p className="mt-2 text-sm leading-6 text-slate-600">Repérer un problème dans son quartier ou sa commune.</p></article>
               <article className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm"><span className="text-3xl">📍</span><h3 className="mt-4 font-extrabold text-slate-950">Documenter</h3><p className="mt-2 text-sm leading-6 text-slate-600">Décrire la situation et préciser le lieu, avec GPS facultatif.</p></article>
               <article className="rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm"><span className="text-3xl">🌱</span><h3 className="mt-4 font-extrabold text-slate-950">Suivre</h3><p className="mt-2 text-sm leading-6 text-slate-600">Retrouver ses alertes et consulter leur état d’avancement.</p></article>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section order-7 bg-white">
+          <div className="home-container">
+            <div className="mb-8 max-w-3xl">
+              <p className="home-eyebrow text-emerald-700">Ancrage territorial</p>
+              <h2 className="home-title mt-3">Une plateforme au service des territoires</h2>
+              <p className="home-copy mt-3">Depuis Sédhiou, Signal-Moi rapproche les citoyens, les communautés et les acteurs locaux autour des préoccupations du quotidien. La carte situe le territoire de référence ; les données de signalement restent consultables dans les espaces dédiés.</p>
+            </div>
+            <div className="grid items-stretch gap-6 lg:grid-cols-[1.15fr_.85fr]">
+              <div className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-sm">
+                <iframe title="Carte de localisation de Sédhiou" src="https://www.openstreetmap.org/export/embed.html?bbox=-15.62%2C12.65%2C-15.48%2C12.76&layer=mapnik&marker=12.705%2C-15.556" className="h-[300px] w-full border-0 sm:h-[360px]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 text-sm">
+                  <span className="font-semibold text-slate-800">📍 Sédhiou, Sénégal</span>
+                  <a href="https://www.openstreetmap.org/?mlat=12.705&mlon=-15.556#map=13/12.705/-15.556" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 hover:text-emerald-900">Ouvrir la carte complète ↗</a>
+                </div>
+              </div>
+              <div className="flex flex-col justify-between rounded-3xl border border-emerald-100 bg-emerald-50 p-6 sm:p-8">
+                <div><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-2xl shadow-sm">🧭</span><p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-emerald-800">Territoire de référence</p><h3 className="mt-2 text-2xl font-extrabold text-slate-950">Sédhiou</h3><p className="mt-3 text-sm leading-7 text-slate-700">Visualisez les informations territoriales et les observations environnementales disponibles dans l’observatoire Signal-Moi Vert.</p></div>
+                <div className="mt-7 flex flex-col gap-3">
+                  <Link href="/vert/observatoire-territoire" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 text-center font-bold text-white transition hover:bg-emerald-800">Consulter l’observatoire territorial →</Link>
+                  <Link href="/signalements" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-200 bg-white px-5 py-3 text-center font-semibold text-emerald-900 transition hover:bg-emerald-100">Explorer les signalements</Link>
+                </div>
+                <p className="mt-4 text-xs leading-5 text-slate-500">La carte ci-dessus est un repère géographique de Sédhiou ; elle ne représente pas le volume ni la répartition des signalements.</p>
+              </div>
             </div>
           </div>
         </section>
