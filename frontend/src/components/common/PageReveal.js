@@ -10,7 +10,7 @@ export default function PageReveal() {
     const root = document.querySelector('.site-page-shell')
     if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
 
-    const targets = [...root.querySelectorAll('main > section, main > div > section, main > div > div > section, [data-reveal], .card-stagger > *')]
+    const targets = [...root.querySelectorAll('main > section, main > div > section, main > div > div > section, [data-reveal], .card-stagger > *, .vert-interface section, .vert-interface article, .vert-interface form')]
       .filter((element) => !element.closest('[data-no-reveal]'))
 
     targets.forEach((element, index) => {
@@ -32,17 +32,15 @@ export default function PageReveal() {
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible')
-          observer.unobserve(entry.target)
-        }
+        if (entry.isIntersecting) entry.target.classList.add('is-visible')
+        else entry.target.classList.remove('is-visible')
       })
-    }, { threshold: 0.12, rootMargin: '0px 0px -48px' })
+    }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' })
 
     targets.forEach((target) => observer.observe(target))
     const failSafeTimer = window.setTimeout(() => {
       targets.forEach((target) => target.classList.add('is-visible'))
-    }, 900)
+    }, 1800)
 
     return () => {
       window.clearTimeout(failSafeTimer)
