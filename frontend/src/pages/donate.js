@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/router'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import {
@@ -17,7 +18,7 @@ const SUPPORT_EMAIL = 'julessane94@gmail.com'
 const PAYPAL_URL = 'https://paypal.me/julessane94'
 const WAVE_MERCHANT_URL = 'https://pay.wave.com/m/M_sn_WALm6CkqL2VK/c/sn/'
 
-const amounts = [2000, 5000, 10000, 25000, 50000]
+const amounts = [100, 2000, 5000, 10000, 25000, 50000]
 
 const paymentMethods = [
   {
@@ -67,9 +68,18 @@ const paymentMethods = [
 ]
 
 export default function Donate() {
+  const router = useRouter()
   const [selectedAmount, setSelectedAmount] = useState(10000)
   const [customAmount, setCustomAmount] = useState('')
   const [copied, setCopied] = useState('')
+
+  useEffect(() => {
+    const requestedAmount = Number(router.query.amount)
+    if (router.isReady && Number.isFinite(requestedAmount) && requestedAmount > 0) {
+      setSelectedAmount(requestedAmount)
+      setCustomAmount('')
+    }
+  }, [router.isReady, router.query.amount])
 
   const activeAmount = useMemo(() => {
     const custom = Number(customAmount)
