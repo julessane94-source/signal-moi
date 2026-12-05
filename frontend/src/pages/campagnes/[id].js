@@ -1,373 +1,154 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
-import { motion } from 'framer-motion'
+import Link from 'next/link'
 import { API_BASE } from '../../config/api'
 
-const getImageUrl = (url) => {
-  if (!url) return null
-  if (url.startsWith('data:')) return url
-
-  if (url.startsWith('http://') || url.startsWith('https://')) {
+const imageUrl = (url) => {
+  if (!url) return ''
+  if (/^https?:\/\//i.test(url)) {
     try {
       const parsed = new URL(url)
-      if (parsed.pathname.startsWith('/uploads/')) return `${process.env.NEXT_PUBLIC_API_URL || API_BASE}${parsed.pathname}`
-      return parsed.pathname || '/icons/icon-192x192.png'
-    } catch (err) {
-      return '/icons/icon-192x192.png'
-    }
+      if (parsed.pathname.startsWith('/uploads/')) return `${API_BASE}${parsed.pathname}`
+      return url
+    } catch { return '' }
   }
-
-  if (url.startsWith('/uploads/')) return `${process.env.NEXT_PUBLIC_API_URL || API_BASE}${url}`
-  return url
+  return url.startsWith('/uploads/') ? `${API_BASE}${url}` : url
 }
+const formatDate = (value) => value ? new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'À préciser'
+const typeInfo = (type) => ({
+  formation: ['🎓', 'Formation'],
+  activite: ['🤝', 'Activité'],
+  sensibilisation: ['📢', 'Sensibilisation'],
+  marche: ['🚶', 'Marche'],
+  conference: ['🎤', 'Conférence'],
+  autre: ['✨', 'Initiative']
+}[type] || ['✨', 'Initiative citoyenne'])
 
 export default function DetailCampagne() {
   const router = useRouter()
   const { id } = router.query
   const [campagne, setCampagne] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [isInscribed, setIsInscribed] = useState(false)
-  const [inscribed, setInscribed] = useState([])
   const [authToken, setAuthToken] = useState(null)
+  const [isInscribed, setIsInscribed] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    const token = localStorage.getItem('token')
-    setAuthToken(token)
+  const fetchCampagne = async () => {
+    const response = await fetch(`${API_BASE}/api/campagnes/${id}`)
+    if (!response.ok) throw new Error('Campagne non trouvée')
+    const data = await response.json()
+    setCampagne(data)
+    return data
+  }
 
-    if (id) {
-      fetchCampagne()
-      // call checkInscription after ensuring we read token directly
-      if (token) {
-        checkInscription(token)
+  useEffect(() => {
+    if (!id) return
+    let active = true
+    const load = async () => {
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+        if (active) setAuthToken(token)
+        const response = await fetch(`${API_BASE}/api/campagnes/${id}`)
+        if (!response.ok) throw new Error('Cette campagne est introuvable ou n’est plus disponible.')
+        const data = await response.json()
+        if (active) setCampagne(data)
+        if (token) {
+          const check = await fetch(`${API_BASE}/api/campagnes/${id}/inscrit`, { headers: { Authorization: `Bearer ${token}` } })
+          if (check.ok) {
+            const state = await check.json()
+            if (active) setIsInscribed(Boolean(state.isInscribed))
+          }
+        }
+      } catch (err) {
+        if (active) setError(err.message || 'Impossible de charger cette campagne.')
+      } finally {
+        if (active) setLoading(false)
       }
     }
+    load()
+    return () => { active = false }
   }, [id])
 
-  const fetchCampagne = async () => {
-    try {
-      const response = await fetch(
-        `${API_BASE}/api/campagnes/${id}`
-      )
-      const data = await response.json()
-      if (response.ok) {
-        setCampagne(data)
-      } else {
-        setError('Campagne non trouvée')
-      }
-      setLoading(false)
-    } catch (err) {
-      console.error('Erreur:', err)
-      setError('Erreur lors du chargement')
-      setLoading(false)
-    }
-  }
-
-  const checkInscription = async () => {
+  const changeRegistration = async (method) => {
     const token = authToken || localStorage.getItem('token')
-    if (!token) return
-    try {
-      const response = await fetch(
-        `${API_BASE}/api/campagnes/${id}/inscrit`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      )
-      if (response.ok) {
-        const data = await response.json()
-        setIsInscribed(data.isInscribed)
-      }
-    } catch (err) {
-      console.error('Erreur vérification inscription:', err)
-    }
-  }
-
-  const handleInscrire = async () => {
-    const token = authToken || localStorage.getItem('token')
-    if (!token) {
-      router.push('/login')
-      return
-    }
-
+    if (!token) { router.push('/login'); return }
+    setBusy(true)
+    setError('')
+    setMessage('')
     try {
       const response = await fetch(`${API_BASE}/api/campagnes/${id}/inscrire`, {
-        method: 'POST',
+        method,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
       })
-
-      if (response.ok) {
-        setMessage('✅ Inscription réussie!')
-        setIsInscribed(true)
-        // Recharger le nombre d'inscrits
-        fetchCampagne()
-        setTimeout(() => setMessage(''), 3000)
-      } else {
-        const data = await response.json()
-        setError(data.error || 'Erreur lors de l\'inscription')
-      }
+      const data = response.status === 204 ? {} : await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || (method === 'POST' ? 'Inscription impossible.' : 'Désinscription impossible.'))
+      setIsInscribed(method === 'POST')
+      setMessage(method === 'POST' ? 'Votre inscription est confirmée.' : 'Votre désinscription a été prise en compte.')
+      await fetchCampagne()
     } catch (err) {
-      console.error('Erreur:', err)
-      setError('Erreur serveur')
+      setError(err.message || 'Une erreur est survenue.')
+    } finally {
+      setBusy(false)
     }
   }
 
-  const handleDesinscrire = async () => {
-    const token = authToken || localStorage.getItem('token')
-    if (!token) return
+  if (loading) return <main className="campaigns-page flex min-h-screen items-center justify-center bg-[#071a17] pt-20 text-white"><div className="h-12 w-12 animate-spin rounded-full border-4 border-emerald-200/20 border-t-emerald-300" aria-label="Chargement" /></main>
+  if (!campagne) return <main className="campaigns-page flex min-h-screen items-center justify-center bg-[#071a17] px-4 pt-20 text-white"><div className="rounded-3xl border border-white/15 bg-[#0b2420] p-8 text-center"><h1 className="text-2xl font-black text-white">Campagne indisponible</h1><p className="mt-3 text-slate-300">{error || 'Cette campagne ne peut pas être affichée.'}</p><Link href="/campagnes" className="mt-6 inline-flex rounded-xl bg-emerald-300 px-5 py-3 font-bold text-emerald-950">Retour aux campagnes</Link></div></main>
 
-    try {
-      const response = await fetch(`${API_BASE}/api/campagnes/${id}/inscrire`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
-      })
-
-      if (response.ok) {
-        setMessage('✅ Désinscription réussie')
-        setIsInscribed(false)
-        fetchCampagne()
-        setTimeout(() => setMessage(''), 3000)
-      } else {
-        const data = await response.json()
-        setError(data.error || 'Erreur lors de la désinscription')
-      }
-    } catch (err) {
-      console.error('Erreur:', err)
-      setError('Erreur serveur')
-    }
-  }
-
-  const getTypeIcon = (type) => {
-    const icons = {
-      formation: '🎓',
-      activite: '🏃',
-      sensibilisation: '📢',
-      marche: '🚶',
-      conference: '🎤',
-      autre: '🔸'
-    }
-    return icons[type] || '??'
-  }
-
-  const getTypeLabel = (type) => {
-    const labels = {
-      formation: 'Formation',
-      activite: 'Activité',
-      sensibilisation: 'Sensibilisation',
-      marche: 'Marche',
-      conference: 'Conférence',
-      autre: 'Autre'
-    }
-    return labels[type] || type
-  }
-
-  if (loading) {
-    return (
-      <>
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
-        </div>
-      </>
-    )
-  }
-
-  if (!campagne) {
-    return (
-      <>
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="text-center">
-            <p className="text-red-600">Campagne non trouvée</p>
-          </div>
-        </div>
-      </>
-    )
-  }
-
-  const capaciteRestante = campagne.capacite_max - (campagne.nombre_inscrits || 0)
-  const isPleine = capaciteRestante <= 0
-  const isTerminee = new Date(campagne.date_fin) < new Date()
+  const [icon, label] = typeInfo(campagne.type)
+  const capacity = Number(campagne.capacite_max || 0)
+  const enrolled = Number(campagne.nombre_inscrits || 0)
+  const remaining = capacity > 0 ? Math.max(0, capacity - enrolled) : null
+  const full = remaining === 0 && capacity > 0
+  const finished = campagne.date_fin ? new Date(campagne.date_fin) < new Date() : false
+  const cover = imageUrl(campagne.banner_url || campagne.image_url || campagne.image)
+  const progress = capacity > 0 ? Math.min(100, Math.round(enrolled / capacity * 100)) : 0
 
   return (
     <>
       <Head>
-        <title>{campagne.titre} - Signal-Moi</title>
-        <meta name="description" content={campagne.description} />
+        <title>{campagne.titre} | Campagnes Signal-Moi</title>
+        <meta name="description" content={campagne.description || 'Participez à cette initiative citoyenne sur Signal-Moi.'} />
       </Head>
-
-      <main className="min-h-screen bg-gray-50 pt-20">
-        {/* Messages */}
-        {message && (
-          <div className="fixed top-20 left-4 right-4 md:left-auto md:right-4 md:w-96 bg-green-100 text-green-800 p-4 rounded-lg shadow-lg z-50">
-            {message}
-          </div>
-        )}
-        {error && (
-          <div className="fixed top-20 left-4 right-4 md:left-auto md:right-4 md:w-96 bg-red-100 text-red-800 p-4 rounded-lg shadow-lg z-50">
-            {error}
-          </div>
-        )}
-
-        {/* Hero */}
-        <section className="bg-gradient-to-r from-green-600 to-teal-600 text-white py-12">
-          <div className="max-w-4xl mx-auto px-4">
-            <button
-              onClick={() => router.back()}
-              className="mb-4 text-green-100 hover:text-white"
-            >
-              ← Retour
-            </button>
-            <h1 className="text-4xl font-bold mb-2">{campagne.titre}</h1>
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">{getTypeIcon(campagne.type)}</span>
-              <span className="text-green-100">{getTypeLabel(campagne.type)}</span>
-            </div>
+      <main className="campaigns-page min-h-screen bg-[#071a17] pb-16 pt-16 text-white">
+        <section className="page-hero-animated relative overflow-hidden bg-gradient-to-br from-[#041b17] via-[#07513d] to-[#10263b] py-12 sm:py-16">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_10%,rgba(52,211,153,.22),transparent_34%)]" />
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+            <Link href="/campagnes" className="inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20">← Toutes les campagnes</Link>
+            <p className="mt-7 text-xs font-extrabold uppercase tracking-[.2em] text-emerald-200">{icon} {label}</p>
+            <h1 className="mt-3 max-w-4xl text-3xl font-black leading-tight text-white sm:text-5xl">{campagne.titre}</h1>
+            <p className="mt-4 max-w-3xl text-base leading-8 text-emerald-50">{campagne.description}</p>
           </div>
         </section>
-
-        {/* Contenu principal */}
-        <section className="max-w-4xl mx-auto px-4 py-12">
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* Image et Description */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="md:col-span-2"
-            >
-              {/* Image de la campagne */}
-              {campagne.image_url && (
-                <div className="mb-6 bg-white rounded-xl shadow-md overflow-hidden">
-                  <img 
-                    src={getImageUrl(campagne.image_url)} 
-                    alt={campagne.titre}
-                    className="w-full h-64 object-cover"
-                    onError={(e) => {
-                      console.error('Erreur chargement image:', campagne.image_url);
-                      e.target.style.display = 'none';
-                    }}
-                  />
-                </div>
-              )}
-              
-              <div className="bg-white rounded-xl shadow-md p-8">
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">À propos</h2>
-                <p className="text-gray-600 leading-relaxed mb-6">
-                  {campagne.description}
-                </p>
-
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <span className="text-2xl">📅</span>
-                    <div>
-                      <div className="font-semibold text-gray-900">Dates</div>
-                      <div className="text-gray-600">
-                        {new Date(campagne.date_debut).toLocaleDateString('fr-FR', {
-                          day: 'numeric',
-                          month: 'long',
-                          year: 'numeric'
-                        })}
-                        {' - '}
-                        {new Date(campagne.date_fin).toLocaleDateString('fr-FR', {
-                          day: 'numeric',
-                          month: 'long',
-                          year: 'numeric'
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <span className="text-2xl">📍</span>
-                    <div>
-                      <div className="font-semibold text-gray-900">Lieu</div>
-                      <div className="text-gray-600">{campagne.lieu}</div>
-                    </div>
-                  </div>
-
-                  {isTerminee && (
-                    <div className="bg-gray-100 border-l-4 border-gray-400 p-4 rounded">
-                      <p className="text-gray-700">
-                        <span className="font-semibold">Cette campagne est terminée</span>
-                      </p>
-                    </div>
-                  )}
-                </div>
+        <section className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_340px]">
+          <div className="space-y-6">
+            {cover && <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#0b2420] shadow-2xl"><img src={cover} alt={campagne.titre} className="max-h-[440px] w-full object-cover" onError={(event) => { event.currentTarget.style.display = 'none' }} /></div>}
+            <article className="interactive-card rounded-3xl border border-emerald-100/15 bg-[#0b2420] p-6 shadow-2xl sm:p-8">
+              <p className="text-xs font-extrabold uppercase tracking-[.18em] text-emerald-300">À propos</p>
+              <h2 className="mt-3 text-2xl font-black text-white">Une initiative pour la communauté</h2>
+              <p className="mt-4 whitespace-pre-line text-base leading-8 text-slate-200">{campagne.description || 'Aucune description complémentaire n’a été publiée.'}</p>
+              <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl bg-[#12352e] p-4"><p className="text-xs font-bold text-emerald-200">📅 Début</p><p className="mt-2 font-semibold text-white">{formatDate(campagne.date_debut)}</p></div>
+                <div className="rounded-2xl bg-[#12352e] p-4"><p className="text-xs font-bold text-emerald-200">📅 Fin</p><p className="mt-2 font-semibold text-white">{formatDate(campagne.date_fin)}</p></div>
+                <div className="rounded-2xl bg-[#12352e] p-4 sm:col-span-2"><p className="text-xs font-bold text-emerald-200">📍 Lieu</p><p className="mt-2 font-semibold text-white">{campagne.lieu || 'Lieu à préciser'}</p></div>
               </div>
-            </motion.div>
-
-            {/* Encadré d'inscription */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-            >
-              <div className="bg-white rounded-xl shadow-md p-6 sticky top-24">
-                <div className="mb-6">
-                  <div className="text-3xl font-bold text-green-600">
-                    {campagne.nombre_inscrits || 0}
-                  </div>
-                  <div className="text-gray-600">
-                    inscrits sur {campagne.capacite_max}
-                  </div>
-                  <div className="mt-2 bg-gray-200 h-2 rounded-full overflow-hidden">
-                    <div
-                      className="bg-green-600 h-full transition-all duration-300"
-                      style={{
-                        width: `${((campagne.nombre_inscrits || 0) / campagne.capacite_max) * 100}%`
-                      }}
-                    ></div>
-                  </div>
-                </div>
-
-                {isPleine && (
-                  <div className="bg-red-100 border border-red-300 rounded-lg p-3 mb-4 text-red-700 text-center font-semibold">
-                    Campagne complète
-                  </div>
-                )}
-
-                {!isTerminee ? (
-                  <>
-                    {!authToken ? (
-                      <button
-                        onClick={() => router.push('/login')}
-                        className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition font-semibold"
-                      >
-                        Se connecter pour s'inscrire
-                      </button>
-                    ) : isInscribed ? (
-                      <button
-                        onClick={handleDesinscrire}
-                        className="w-full bg-gray-600 text-white py-3 rounded-lg hover:bg-gray-700 transition font-semibold"
-                      >
-                        ✓ Inscrit • Se désinscrire
-                      </button>
-                    ) : (
-                      <button
-                        onClick={handleInscrire}
-                        disabled={isPleine}
-                        className={`w-full py-3 rounded-lg transition font-semibold ${
-                          isPleine
-                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                            : 'bg-green-600 text-white hover:bg-green-700'
-                        }`}
-                      >
-                        S'inscrire
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <div className="bg-gray-100 border border-gray-300 rounded-lg p-3 text-center text-gray-600 font-semibold">
-                    Campagne terminée
-                  </div>
-                )}
-
-                <div className="mt-4 pt-4 border-t">
-                  <p className="text-sm text-gray-500 text-center">
-                    Places disponibles: <span className="font-semibold text-gray-700">
-                      {Math.max(0, capaciteRestante)}
-                    </span>
-                  </p>
-                </div>
-              </div>
-            </motion.div>
+            </article>
           </div>
+          <aside className="interactive-card h-fit rounded-3xl border border-emerald-100/15 bg-[#0b2420] p-6 shadow-2xl lg:sticky lg:top-24">
+            <p className="text-xs font-extrabold uppercase tracking-[.18em] text-emerald-300">Participation</p>
+            <p className="mt-4 text-4xl font-black text-white">{enrolled}</p>
+            <p className="mt-1 text-sm text-slate-300">{capacity > 0 ? `inscrits sur ${capacity} places` : 'personnes déjà inscrites'}</p>
+            {capacity > 0 && <><div className="mt-5 h-3 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-300 transition-all duration-700" style={{ width: `${progress}%` }} /></div><p className="mt-2 text-xs text-emerald-100">{remaining} place{remaining > 1 ? 's' : ''} disponible{remaining > 1 ? 's' : ''}</p></>}
+            {message && <p role="status" className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-100">{message}</p>}
+            {error && <p role="alert" className="mt-5 rounded-xl border border-rose-300/20 bg-rose-300/10 p-3 text-sm text-rose-100">{error}</p>}
+            {finished ? <div className="mt-6 rounded-xl bg-white/10 p-4 text-center font-bold text-slate-200">Cette campagne est terminée.</div>
+              : isInscribed ? <button disabled={busy} onClick={() => changeRegistration('DELETE')} className="mt-6 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 font-bold text-white hover:bg-white/15 disabled:opacity-50">{busy ? 'Traitement…' : '✓ Inscrit · Se désinscrire'}</button>
+              : <button disabled={busy || full} onClick={() => changeRegistration('POST')} className="mt-6 w-full rounded-xl bg-emerald-300 px-4 py-3 font-extrabold text-emerald-950 shadow-lg hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Traitement…' : full ? 'Campagne complète' : authToken ? 'Je participe' : 'Se connecter pour participer'}</button>}
+            {!authToken && !finished && <p className="mt-3 text-center text-xs leading-5 text-slate-400">Une connexion est nécessaire pour confirmer votre inscription.</p>}
+          </aside>
         </section>
       </main>
     </>

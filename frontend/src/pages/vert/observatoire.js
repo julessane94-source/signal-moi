@@ -52,12 +52,12 @@ export default function VertObservatoire() {
         try {
           data = await response.json()
         } catch {
-          data = { error: `Réponse serveur illisible (HTTP ${response.status}).` }
+          data = { error: `Le serveur a envoyé une réponse illisible (HTTP ${response.status}).` }
         }
         return { ok: response.ok, status: response.status, data }
       }))
       const failed = responses.find((response) => !response.ok)
-      if (failed) throw new Error(failed.data.error || 'Chargement des données indisponible.')
+      if (failed) throw new Error(failed.data.error || 'Impossible de charger les informations pour le moment.')
       setSummary(responses[0].data); setReports(responses[1].data.reports || [])
       setTeam(canSeeTeam ? responses[2].data.team || [] : [])
     } catch (err) { setError(err.message) } finally { setBusy(false) }
@@ -85,7 +85,7 @@ export default function VertObservatoire() {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Mise à jour impossible.')
-      setNotice('Le statut et son historique ont été mis à jour.')
+      setNotice('L’état de l’alerte et son historique ont été mis à jour.')
       await load()
       await openReport(data.report)
     } catch (err) { setError(err.message) } finally { setBusy(false) }
@@ -101,11 +101,11 @@ export default function VertObservatoire() {
 
   return <>
     <Head><title>Observatoire environnemental | Signal-Moi Vert</title><meta name="description" content="Suivi des alertes et indicateurs territoriaux Signal-Moi Vert." /></Head>
-    <main className="min-h-screen bg-[#f2f7f3] px-4 pb-16 pt-28 sm:px-6 lg:px-8">
+    <main className="vert-interface min-h-screen bg-[#f2f7f3] px-4 pb-16 pt-28 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-700">Pilotage territorial</p><h1 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Observatoire Signal-Moi Vert</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Suivre les alertes, comprendre les tendances et préparer le diagnostic des sept communes pilotes proposées.</p></div>
-          <div className="flex flex-wrap gap-2"><Link href="/vert/observatoire-territoire" className="rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white">Ouvrir l’observatoire territorial ↗</Link><Link href="/vert" className="rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-bold text-emerald-900">← Espace Vert</Link></div>
+          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-700">Pilotage territorial</p><h1 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Observatoire Signal-Moi Vert</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Consultez les alertes reçues, leur état de traitement et les informations disponibles pour les communes suivies.</p></div>
+          <div className="flex flex-wrap gap-2"><Link href="/vert/observatoire-territoire" className="rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white">Voir les cartes et les relevés ↗</Link><Link href="/vert" className="rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-bold text-emerald-900">← Espace Vert</Link></div>
         </div>
 
         {error && <p role="alert" className="mt-6 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error}</p>}
@@ -113,7 +113,7 @@ export default function VertObservatoire() {
 
         {canSeeTeam && <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Coordination opérationnelle</p><h2 className="mt-1 text-xl font-extrabold text-slate-950">Équipe Signal-Moi Vert</h2><p className="mt-1 text-sm text-slate-600">{role === 'coordinateur_vert' ? 'Membres actifs affectés à votre commune.' : 'Vue d’ensemble des membres actifs et de leurs affectations.'}</p></div>
+            <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Coordination opérationnelle</p><h2 className="mt-1 text-xl font-extrabold text-slate-950">Équipe environnementale</h2><p className="mt-1 text-sm text-slate-600">{role === 'coordinateur_vert' ? 'Membres actifs affectés à votre commune.' : 'Vue d’ensemble des membres actifs et de leurs affectations.'}</p></div>
             <span className="rounded-full bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900">{team.length} membre(s) actif(s)</span>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

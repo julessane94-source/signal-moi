@@ -5,13 +5,13 @@ import { useAuth } from '../context/AuthContext'
 import { API_BASE } from '../config/api'
 
 const categories = [
-  { value: 'dechets', label: 'Déchets', icon: '♻️', help: 'Dépôts sauvages, collecte ou brûlage' },
-  { value: 'eau', label: 'Eau', icon: '💧', help: 'Pollution, accès ou qualité de l’eau' },
-  { value: 'biodiversite', label: 'Biodiversité', icon: '🦋', help: 'Faune, flore et habitats naturels' },
-  { value: 'foret', label: 'Forêt', icon: '🌳', help: 'Déboisement et dégradation forestière' },
-  { value: 'pollution', label: 'Pollution', icon: '🏭', help: 'Air, sols, nuisances et rejets' },
-  { value: 'erosion', label: 'Érosion', icon: '🌊', help: 'Érosion des sols et des berges' },
-  { value: 'climat', label: 'Climat', icon: '☀️', help: 'Impacts et risques climatiques' },
+  { value: 'dechets', label: 'Déchets', icon: '♻️', help: 'Déchets abandonnés, collecte ou brûlage à l’air libre' },
+  { value: 'eau', label: 'Eau', icon: '💧', help: 'Eau sale, difficulté d’accès ou problème de qualité' },
+  { value: 'biodiversite', label: 'Biodiversité', icon: '🦋', help: 'Animaux, plantes et milieux naturels' },
+  { value: 'foret', label: 'Forêt', icon: '🌳', help: 'Coupe d’arbres, feux de brousse ou forêt dégradée' },
+  { value: 'pollution', label: 'Pollution', icon: '🏭', help: 'Fumées, eaux usées, produits toxiques ou mauvaises odeurs' },
+  { value: 'erosion', label: 'Érosion', icon: '🌊', help: 'Terres emportées par l’eau ou berges qui s’effondrent' },
+  { value: 'climat', label: 'Climat', icon: '☀️', help: 'Inondations, sécheresse, chaleur ou vents violents' },
   { value: 'autre', label: 'Autre', icon: '📍', help: 'Autre préoccupation environnementale' },
 ]
 const statusLabels = {
@@ -112,7 +112,7 @@ export default function SignalMoiVertPage() {
         <title>Signal-Moi Vert | Veille environnementale citoyenne</title>
         <meta name="description" content="Signaler et suivre les préoccupations environnementales à Sédhiou avec Signal-Moi Vert." />
       </Head>
-      <main className="vert-page min-h-screen overflow-hidden bg-slate-50 pb-16 pt-24">
+      <main className="vert-page vert-interface min-h-screen overflow-hidden bg-slate-50 pb-16 pt-24">
         <section className="relative isolate overflow-hidden bg-[#062b25] text-white">
           <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_15%,rgba(52,211,153,.25),transparent_35%),radial-gradient(ellipse_at_5%_90%,rgba(20,184,166,.18),transparent_35%)]" />
           <div className="pointer-events-none absolute -right-16 top-12 -z-10 h-80 w-80 rounded-full border border-emerald-300/10" />
@@ -121,7 +121,7 @@ export default function SignalMoiVertPage() {
             <div className="relative z-10">
             <p className="inline-flex items-center gap-2 rounded-full border border-emerald-200/20 bg-emerald-200/10 px-4 py-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-emerald-200"><span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_5px_rgba(110,231,183,.12)]" /> La dimension environnementale de Signal-Moi</p>
             <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.04] tracking-[-.04em] sm:text-5xl lg:text-6xl">Protégeons notre environnement, <span className="text-emerald-300">ensemble.</span></h1>
-            <p className="mt-6 max-w-2xl text-base leading-8 text-emerald-50/85 sm:text-lg">Une plateforme citoyenne pour observer les changements, documenter les réalités du terrain et mobiliser les communautés autour de territoires plus propres, plus vivants et plus résilients.</p>
+            <p className="mt-6 max-w-2xl text-base leading-8 text-emerald-50/85 sm:text-lg">Une plateforme qui permet aux habitants de signaler les problèmes environnementaux, de partager leurs observations et de contribuer à protéger leur cadre de vie.</p>
             <div className="mt-8 grid max-w-xl grid-cols-3 gap-3">
               <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur"><p className="text-xl font-black text-emerald-300">🌳</p><p className="mt-2 text-xs font-semibold text-emerald-50">Biodiversité</p></div>
               <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur"><p className="text-xl font-black text-emerald-300">💧</p><p className="mt-2 text-xs font-semibold text-emerald-50">Ressources</p></div>
@@ -188,7 +188,7 @@ export default function SignalMoiVertPage() {
               <div className="mt-6 grid gap-4 md:grid-cols-3">
                 <article className="rounded-2xl bg-emerald-50 p-5"><span className="text-2xl">01</span><h3 className="mt-3 font-extrabold text-slate-950">Décrire</h3><p className="mt-2 text-sm leading-6 text-slate-600">Choisissez une catégorie, une commune et décrivez le problème observé.</p></article>
                 <article className="rounded-2xl bg-emerald-50 p-5"><span className="text-2xl">02</span><h3 className="mt-3 font-extrabold text-slate-950">Localiser</h3><p className="mt-2 text-sm leading-6 text-slate-600">Précisez le quartier et, si vous le souhaitez, ajoutez votre position GPS.</p></article>
-                <article className="rounded-2xl bg-emerald-50 p-5"><span className="text-2xl">03</span><h3 className="mt-3 font-extrabold text-slate-950">Suivre</h3><p className="mt-2 text-sm leading-6 text-slate-600">Connectez-vous pour retrouver vos signalements et suivre leur statut.</p></article>
+                <article className="rounded-2xl bg-emerald-50 p-5"><span className="text-2xl">03</span><h3 className="mt-3 font-extrabold text-slate-950">Suivre</h3><p className="mt-2 text-sm leading-6 text-slate-600">Connectez-vous à votre compte pour voir vos alertes et connaître leur état d’avancement.</p></article>
               </div>
             </section>
 
@@ -202,7 +202,7 @@ export default function SignalMoiVertPage() {
             <section id="signaler" className="vert-form-section order-1 scroll-mt-28 rounded-[1.75rem] border border-emerald-200 bg-white p-5 shadow-xl shadow-emerald-950/[0.06] sm:p-8 lg:col-span-2 lg:p-9">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Contribuer</p>
               <h2 className="mt-2 text-2xl font-extrabold text-slate-950">Signaler un problème environnemental</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">Décrivez le problème et indiquez la commune concernée. La position GPS est facultative.</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Expliquez simplement ce que vous avez constaté et indiquez où cela se passe. Vous pouvez ajouter votre position GPS, mais ce n’est pas obligatoire.</p>
               {!authLoading && !user && (
                 <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
                   Vous devez être connecté pour envoyer et suivre un signalement.
@@ -210,15 +210,15 @@ export default function SignalMoiVertPage() {
                 </div>
               )}
               <form onSubmit={submitReport} className="mt-6 space-y-5">
-                <div><label htmlFor="title" className="mb-2 block text-sm font-semibold text-slate-700">Titre du signalement</label><input id="title" name="title" required maxLength={180} value={form.title} onChange={updateField} placeholder="Ex. Dépôt sauvage près du marché" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" /></div>
+                <div><label htmlFor="title" className="mb-2 block text-sm font-semibold text-slate-700">Titre de l’alerte</label><input id="title" name="title" required maxLength={180} value={form.title} onChange={updateField} placeholder="Ex. Dépôt sauvage près du marché" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" /></div>
                 <div><label htmlFor="category" className="mb-2 block text-sm font-semibold text-slate-700">Catégorie</label><select id="category" name="category" value={form.category} onChange={updateField} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 focus:border-emerald-600">{categories.map((item) => <option key={item.value} value={item.value}>{item.icon} {item.label}</option>)}</select></div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div><label htmlFor="commune" className="mb-2 block text-sm font-semibold text-slate-700">Commune</label><input id="commune" name="commune" required maxLength={120} value={form.commune} onChange={updateField} className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 focus:border-emerald-600" /></div>
-                  <div><label htmlFor="locality" className="mb-2 block text-sm font-semibold text-slate-700">Quartier / localité</label><input id="locality" name="locality" maxLength={180} value={form.locality} onChange={updateField} placeholder="Facultatif" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 focus:border-emerald-600" /></div>
+                  <div><label htmlFor="locality" className="mb-2 block text-sm font-semibold text-slate-700">Quartier ou village</label><input id="locality" name="locality" maxLength={180} value={form.locality} onChange={updateField} placeholder="Facultatif" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 focus:border-emerald-600" /></div>
                 </div>
-                <div><label htmlFor="description" className="mb-2 block text-sm font-semibold text-slate-700">Description</label><textarea id="description" name="description" required minLength={8} maxLength={5000} rows={5} value={form.description} onChange={updateField} placeholder="Décrivez le lieu, la situation observée et ses conséquences…" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" /></div>
+                <div><label htmlFor="description" className="mb-2 block text-sm font-semibold text-slate-700">Description</label><textarea id="description" name="description" required minLength={8} maxLength={5000} rows={5} value={form.description} onChange={updateField} placeholder="Que s’est-il passé ? Où ? Depuis quand ? Quels effets avez-vous constatés ?" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" /></div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold text-slate-800">📍 Localisation GPS</p><p className="mt-1 text-xs text-slate-500">Facultative — votre navigateur demandera votre autorisation.</p></div><button type="button" onClick={useMyLocation} className="rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Utiliser ma position</button></div>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold text-slate-800">📍 Localisation GPS</p><p className="mt-1 text-xs text-slate-500">Facultatif : votre téléphone vous demandera l’autorisation avant de partager votre position.</p></div><button type="button" onClick={useMyLocation} className="rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-50">Utiliser ma position</button></div>
                   {locationMessage && <p role="status" className="mt-3 text-xs text-slate-600">{locationMessage}</p>}
                   {form.latitude && <p className="mt-2 text-xs font-medium text-emerald-800">Coordonnées prêtes : {form.latitude}, {form.longitude}</p>}
                 </div>
@@ -233,7 +233,7 @@ export default function SignalMoiVertPage() {
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Transparence</p><h2 className="mt-2 text-2xl font-extrabold text-slate-950">Suivi de mes signalements</h2></div>{user && <button type="button" onClick={loadReports} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Actualiser</button>}</div>
             {!user ? <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Connectez-vous pour consulter vos alertes. <Link href="/login" className="font-bold text-emerald-700 underline">Connexion</Link></div>
               : loadingReports ? <div className="rounded-2xl bg-white p-6 text-sm text-slate-500">Chargement de vos signalements…</div>
-              : reports.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">Aucun signalement environnemental pour le moment.</div>
+              : reports.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">Vous n’avez pas encore envoyé d’alerte environnementale.</div>
               : <div className="space-y-3">{reports.map((report) => <article key={report.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{categories.find((item) => item.value === report.category)?.label || report.category} · {report.commune}</p><h3 className="mt-1 text-lg font-bold text-slate-950">{report.title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{report.description}</p><p className="mt-2 text-xs text-slate-400">{report.locality || 'Localité non précisée'} · {report.created_at ? new Date(report.created_at).toLocaleDateString('fr-FR') : ''}</p></div><span className="inline-flex w-fit rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">{statusLabels[report.status] || report.status}</span></div></article>)}</div>}
           </section>
         </div>
