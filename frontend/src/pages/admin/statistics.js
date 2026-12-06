@@ -156,45 +156,37 @@ export default function Statistics() {
 
   const downloadPDF = async () => {
     try {
-      const element = document.getElementById('statistics-report')
-      if (!element) return
-
-      toast.info('📊 Génération du PDF...')
-
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff'
-      })
-
-      const imgData = canvas.toDataURL('image/png')
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4'
-      })
-
-      const imgWidth = 210
-      const pageHeight = 297
-      const imgHeight = (canvas.height * imgWidth) / canvas.width
-      let heightLeft = imgHeight
-
-      let position = 0
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight)
-      heightLeft -= pageHeight
-
-      while (heightLeft >= 0) {
-        position = heightLeft - imgHeight
-        pdf.addPage()
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight)
-        heightLeft -= pageHeight
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+      if (!token) {
+        toast.error('Veuillez vous reconnecter pour télécharger le rapport.')
+        return
       }
-
-      pdf.save(`Statistiques_Signal-Moi_${new Date().toISOString().split('T')[0]}.pdf`)
-      toast.success('✅ PDF téléchargé avec succès!')
+      const role = normalizeRole(user?.role)
+      const endpoint = role === 'collaborateur'
+        ? '/api/collaborator/statistics/export?format=pdf'
+        : '/api/admin/statistics/export?format=pdf'
+      toast.info('Préparation du rapport PDF complet…')
+      const response = await fetch(`${API_BASE}${endpoint}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/pdf' }
+      })
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}))
+        throw new Error(payload.error || 'Génération du PDF impossible')
+      }
+      const blob = await response.blob()
+      if (!blob.size) throw new Error('Le rapport généré est vide')
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `Signal-Moi-rapport-complet-${new Date().toISOString().slice(0, 10)}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500)
+      toast.success('Rapport PDF complet téléchargé.')
     } catch (error) {
       console.error('Erreur PDF:', error)
-      toast.error('❌ Erreur lors de la génération du PDF')
+      toast.error(error.message || 'Erreur lors de la génération du PDF')
     }
   }
 
