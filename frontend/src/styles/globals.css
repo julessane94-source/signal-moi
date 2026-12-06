@@ -1888,3 +1888,42 @@ main table, .table-modern {
     line-height: 1.55;
   }
 }
+
+
+/* Correctif mobile renforcé — plaidoyers et campagnes.
+   Les couleurs sont appliquées aux éléments réels, y compris les descendants
+   qui portent des classes Tailwind de couleur et -webkit-text-fill-color. */
+.advocacy-page .page-hero-animated h1,
+.advocacy-page .page-hero-animated .hero-copy-enter h1 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.campaigns-page .page-hero-animated .grid > article {
+  background: #073b30 !important;
+  background-color: #073b30 !important;
+  border: 1px solid rgba(167, 243, 208, .42) !important;
+  color: #f8fafc !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.campaigns-page .page-hero-animated .grid > article *,
+.campaigns-page .page-hero-animated .grid > article h2,
+.campaigns-page .page-hero-animated .grid > article p {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.campaigns-page .page-hero-animated .grid > article span:first-child {
+  color: #6ee7b7 !important;
+  -webkit-text-fill-color: #6ee7b7 !important;
+}
+@media (max-width: 767px) {
+  .campaigns-page .page-hero-animated .grid > article {
+    min-height: 0 !important;
+    padding: 1.25rem !important;
+    border-radius: 1.25rem !important;
+  }
+}
