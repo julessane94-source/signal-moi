@@ -1881,3 +1881,61 @@ main table, .table-modern {
     justify-content: center;
   }
 }
+
+
+/* Harmonisation des pages publiques : campagnes, signalements et plaidoyers */
+.campaigns-page .page-hero-animated article,
+.campaigns-page .campaign-card,
+.advocacy-page article.interactive-card,
+.signalements-page .signalement-card {
+  background: #0b2420 !important;
+  border-color: rgba(167, 243, 208, .2) !important;
+  color: #f8fafc !important;
+}
+.campaigns-page .page-hero-animated article *,
+.campaigns-page .campaign-card *,
+.advocacy-page article.interactive-card *,
+.signalements-page .signalement-card h3,
+.signalements-page .signalement-card p,
+.signalements-page .signalement-card span,
+.signalements-page .signalement-card time {
+  color: #f1f5f9 !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+}
+.advocacy-page article.interactive-card .bg-emerald-50,
+.signalements-page .signalement-card .bg-gray-100 {
+  background: #123b32 !important;
+}
+.advocacy-page article.interactive-card .bg-slate-50,
+.signalements-page .signalement-card .bg-slate-100 {
+  background: #15352f !important;
+}
+.advocacy-page article.interactive-card a,
+.signalements-page .signalement-card a {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.signalements-page .signalements-cta .section-card {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+.signalements-page .signalements-cta .section-card h2 {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+}
+.signalements-page .signalements-cta .section-card p {
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+}
+@media (max-width: 767px) {
+  .campaigns-page .page-hero-animated article,
+  .advocacy-page article.interactive-card,
+  .signalements-page .signalement-card {
+    border-radius: 1.15rem !important;
+    min-width: 0;
+  }
+  .campaigns-page .page-hero-animated article { padding: 1rem !important; }
+  .advocacy-page article.interactive-card { padding: 1.1rem !important; }
+  .signalements-page .signalement-card > div { padding: 1rem !important; }
+  .signalements-page .signalement-card h3 { overflow-wrap: anywhere; }
+}
