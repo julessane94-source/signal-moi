@@ -124,12 +124,13 @@ const sendStatisticsExport = async (res, stats, format = 'excel') => {
     const pageWidth = () => doc.page.width;
     const pageBottom = () => doc.page.height - 48;
     const drawHeader = (first = false) => {
-      if (first && logo?.buffer) doc.image(logo.buffer, 42, 28, { fit: [54, 40] });
-      else if (first && logo?.filename) doc.image(logo.filename, 42, 28, { fit: [54, 40] });
+      if (logo?.buffer) doc.image(logo.buffer, 42, 24, { fit: [54, 44] });
+      else if (logo?.filename) doc.image(logo.filename, 42, 24, { fit: [54, 44] });
+      const titleX = logo ? 110 : 42;
       doc.fillColor('#123c32').font('Helvetica-Bold').fontSize(first ? 18 : 11)
-        .text(first ? 'Rapport complet des statistiques — Signal-Moi' : 'Signal-Moi · Rapport statistique (suite)', first && logo ? 110 : 42, 34, { width: pageWidth() - 84 });
+        .text(first ? 'Rapport complet des statistiques — Signal-Moi' : 'Signal-Moi · Rapport statistique (suite)', titleX, 34, { width: pageWidth() - titleX - 42 });
       if (first) doc.fillColor('#64748b').font('Helvetica').fontSize(8)
-        .text(`Généré le ${new Date(stats.generatedAt).toLocaleString('fr-FR')} · Périmètre : ${stats.scope === 'admin' ? 'Administration' : 'Collaborateur'}`, 42, 60);
+        .text(`Généré le ${new Date(stats.generatedAt).toLocaleString('fr-FR')} · Périmètre : ${stats.scope === 'admin' ? 'Administration' : 'Collaborateur'}`, titleX, 60);
       doc.moveTo(42, 82).lineTo(pageWidth() - 42, 82).strokeColor('#cbd5e1').stroke();
       doc.y = 94;
     };
@@ -166,6 +167,38 @@ const sendStatisticsExport = async (res, stats, format = 'excel') => {
         doc.y = rowY + rowHeight;
       });
     };
+    const drawHorizontalChart = (title, entries) => {
+      if (!entries || entries.length === 0) return;
+      const normalized = entries.map(([label, value]) => [String(label ?? 'Non renseigné'), num(value)]);
+      const maxValue = Math.max(1, ...normalized.map((entry) => entry[1]));
+      const labelWidth = 190;
+      const valueWidth = 58;
+      const barX = 42 + labelWidth + 12;
+      const barWidth = pageWidth() - 84 - labelWidth - valueWidth - 28;
+      ensureSpace(48);
+      doc.moveDown(0.4);
+      doc.fillColor('#047857').font('Helvetica-Bold').fontSize(12).text(title, 42, doc.y, { width: pageWidth() - 84 });
+      doc.moveDown(0.55);
+      normalized.forEach(([label, value], index) => {
+        doc.font('Helvetica').fontSize(8.5);
+        const labelHeight = doc.heightOfString(label, { width: labelWidth, lineGap: 1 });
+        const rowHeight = Math.max(22, labelHeight + 8);
+        ensureSpace(rowHeight + 4);
+        const y = doc.y;
+        if (index % 2 === 0) doc.fillColor('#f8fafc').rect(42, y - 2, pageWidth() - 84, rowHeight).fill();
+        doc.fillColor('#1e293b').font('Helvetica').fontSize(8.5)
+          .text(label, 48, y + 3, { width: labelWidth, lineGap: 1 });
+        const width = value > 0 ? Math.max(2, (value / maxValue) * barWidth) : 0;
+        doc.fillColor('#d1fae5').rect(barX, y + 6, barWidth, 10).fill();
+        if (width > 0) doc.fillColor('#059669').rect(barX, y + 6, width, 10).fill();
+        doc.fillColor('#064e3b').font('Helvetica-Bold').fontSize(8.5)
+          .text(value.toLocaleString('fr-FR'), barX + barWidth + 8, y + 3, { width: valueWidth, align: 'right' });
+        doc.y = y + rowHeight;
+      });
+      doc.moveDown(0.6);
+    };
+    drawHorizontalChart('Graphique — signalements par catégorie', Object.entries(stats.byType || {}));
+    drawHorizontalChart('Graphique — répartition par statut', Object.entries(stats.byStatus || {}));
     section('Indicateurs principaux', Object.entries(stats.totals || {}));
     section('Signalements par statut', Object.entries(stats.byStatus || {}));
     section('Signalements par type', Object.entries(stats.byType || {}));
