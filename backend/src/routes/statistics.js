@@ -149,19 +149,22 @@ router.get('/by-age', authMiddleware, checkAdminOrCollaborator, async (req, res)
           AND birth_date <= CURRENT_DATE
           AND birth_date >= CURRENT_DATE - INTERVAL '120 years'
       )
-      SELECT
-        CASE
-          WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 18 THEN 'Moins de 18 ans'
-          WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 25 THEN '18-25 ans'
-          WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 35 THEN '25-35 ans'
-          WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 45 THEN '35-45 ans'
-          WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 55 THEN '45-55 ans'
-          WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 65 THEN '55-65 ans'
-          ELSE 'Plus de 65 ans'
-        END AS age_group,
-        type,
-        COUNT(*)::int AS count
-      FROM valid_birth_dates
+      , categorized AS (
+        SELECT
+          CASE
+            WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 18 THEN 'Moins de 18 ans'
+            WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 25 THEN '18-25 ans'
+            WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 35 THEN '25-35 ans'
+            WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 45 THEN '35-45 ans'
+            WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 55 THEN '45-55 ans'
+            WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, birth_date)) < 65 THEN '55-65 ans'
+            ELSE 'Plus de 65 ans'
+          END AS age_group,
+          type
+        FROM valid_birth_dates
+      )
+      SELECT age_group, type, COUNT(*)::int AS count
+      FROM categorized
       GROUP BY age_group, type
       ORDER BY
         CASE age_group
