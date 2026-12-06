@@ -211,7 +211,16 @@ const sendStatisticsExport = async (res, stats, format = 'excel') => {
   sheet.getColumn(1).font = { bold: false };
   sheet.eachRow((row) => { if (row.getCell(1).value && !row.getCell(2).value) row.font = { bold: true }; });
   sheet.views = [{ state: 'frozen', ySplit: 1 }];
-  sheet.eachRow((row, rowNumber) => {\n    row.alignment = { vertical: 'top', wrapText: true };\n    if (rowNumber > 1 && row.getCell(1).value && !row.getCell(2).value) {\n      row.font = { bold: true, color: { argb: 'FF064E3B' } };\n      row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };\n    }\n  });\n  sheet.getColumn(1).alignment = { vertical: 'top', wrapText: true };\n  sheet.getColumn(2).alignment = { vertical: 'top', wrapText: true };\n  sheet.views = [{ state: 'frozen', ySplit: 1, showGridLines: false }];
+  sheet.eachRow((row, rowNumber) => {
+    row.alignment = { vertical: 'top', wrapText: true };
+    if (rowNumber > 1 && row.getCell(1).value && !row.getCell(2).value) {
+      row.font = { bold: true, color: { argb: 'FF064E3B' } };
+      row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+    }
+  });
+  sheet.getColumn(1).alignment = { vertical: 'top', wrapText: true };
+  sheet.getColumn(2).alignment = { vertical: 'top', wrapText: true };
+  sheet.views = [{ state: 'frozen', ySplit: 1, showGridLines: false }];
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', `attachment; filename="statistiques-${stats.scope}-${filenameDate}.xlsx"`);
   await workbook.xlsx.write(res);
