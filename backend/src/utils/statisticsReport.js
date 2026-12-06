@@ -142,20 +142,27 @@ const sendStatisticsExport = async (res, stats, format = 'excel') => {
     };
     const section = (title, entries, formatter = (value) => String(value ?? '—')) => {
       if (!entries || entries.length === 0) return;
-      ensureSpace(38);
-      doc.moveDown(0.5).fillColor('#047857').font('Helvetica-Bold').fontSize(12).text(title);
-      doc.moveDown(0.25);
-      entries.forEach(([label, value]) => {
-        const y = doc.y;
-        const valueText = formatter(value);
-        const labelHeight = doc.font('Helvetica').fontSize(9).heightOfString(String(label), { width: pageWidth() * 0.58 });
-        const valueHeight = doc.font('Helvetica-Bold').fontSize(9).heightOfString(valueText, { width: pageWidth() * 0.32 });
-        const rowHeight = Math.max(17, labelHeight, valueHeight) + 5;
-        ensureSpace(rowHeight);
+      ensureSpace(42);
+      doc.moveDown(0.35);
+      doc.fillColor('#047857').font('Helvetica-Bold').fontSize(12).text(title, 42, doc.y, { width: pageWidth() - 84 });
+      doc.moveDown(0.35);
+      entries.forEach(([label, value], index) => {
+        const labelText = String(label ?? '—');
+        const valueText = String(formatter(value) ?? '—');
+        const labelWidth = pageWidth() * 0.57;
+        const valueWidth = pageWidth() * 0.29;
+        doc.font('Helvetica').fontSize(8.5);
+        const labelHeight = doc.heightOfString(labelText, { width: labelWidth, lineGap: 1 });
+        doc.font('Helvetica-Bold').fontSize(8.5);
+        const valueHeight = doc.heightOfString(valueText, { width: valueWidth, lineGap: 1 });
+        const rowHeight = Math.max(19, labelHeight, valueHeight) + 8;
+        ensureSpace(rowHeight + 2);
         const rowY = doc.y;
-        doc.fillColor('#f1f5f9').rect(42, rowY - 2, pageWidth() - 84, rowHeight).fill();
-        doc.fillColor('#1e293b').font('Helvetica').fontSize(9).text(String(label), 49, rowY + 2, { width: pageWidth() * 0.58 });
-        doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(9).text(valueText, pageWidth() * 0.68, rowY + 2, { width: pageWidth() * 0.28 });
+        if (index % 2 === 0) doc.fillColor('#f1f5f9').rect(42, rowY - 2, pageWidth() - 84, rowHeight).fill();
+        doc.fillColor('#1e293b').font('Helvetica').fontSize(8.5)
+          .text(labelText, 49, rowY + 3, { width: labelWidth, lineGap: 1, lineBreak: true });
+        doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(8.5)
+          .text(valueText, pageWidth() * 0.68, rowY + 3, { width: valueWidth, lineGap: 1, lineBreak: true });
         doc.y = rowY + rowHeight;
       });
     };
@@ -204,7 +211,7 @@ const sendStatisticsExport = async (res, stats, format = 'excel') => {
   sheet.getColumn(1).font = { bold: false };
   sheet.eachRow((row) => { if (row.getCell(1).value && !row.getCell(2).value) row.font = { bold: true }; });
   sheet.views = [{ state: 'frozen', ySplit: 1 }];
-  sheet.autoFilter = { from: 'A1', to: 'B1' };
+  sheet.eachRow((row, rowNumber) => {\n    row.alignment = { vertical: 'top', wrapText: true };\n    if (rowNumber > 1 && row.getCell(1).value && !row.getCell(2).value) {\n      row.font = { bold: true, color: { argb: 'FF064E3B' } };\n      row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };\n    }\n  });\n  sheet.getColumn(1).alignment = { vertical: 'top', wrapText: true };\n  sheet.getColumn(2).alignment = { vertical: 'top', wrapText: true };\n  sheet.views = [{ state: 'frozen', ySplit: 1, showGridLines: false }];
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', `attachment; filename="statistiques-${stats.scope}-${filenameDate}.xlsx"`);
   await workbook.xlsx.write(res);

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
+import { API_BASE } from '../config/api'
 
 export default function SignalementsPublic() {
   const [signalements, setSignalements] = useState([])
@@ -16,9 +17,9 @@ export default function SignalementsPublic() {
 
   const fetchSignalements = async () => {
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/signalements/public?limit=80`)
+      const response = await fetch(`${API_BASE}/api/signalements/public?limit=80`)
       const data = await response.json()
-      setSignalements(Array.isArray(data) ? data : [])
+      setSignalements(Array.isArray(data) ? data : Array.isArray(data?.signalements) ? data.signalements : [])
       setLoading(false)
     } catch (error) {
       console.error('Erreur:', error)

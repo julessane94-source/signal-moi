@@ -715,7 +715,7 @@ export default function AdminDashboard() {
   return (
     <>
       <div className="admin-dashboard-shell dashboard-compact min-h-screen bg-slate-50 pt-16 pb-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 xl:px-8">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -822,48 +822,88 @@ export default function AdminDashboard() {
               </div>
 
               {completeStats && (
-                <div className="grid gap-4 lg:grid-cols-3">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h3 className="font-bold text-slate-950">Signalements au complet</h3>
-                    <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                      {Object.entries({
-                        Nouveaux: completeStats.totals?.nouveaux,
-                        'En cours': completeStats.totals?.enCours,
-                        Traites: completeStats.totals?.traites,
-                        Transferes: completeStats.totals?.transferes,
-                        '24h': completeStats.totals?.last24h,
-                        '7 jours': completeStats.totals?.last7d,
-                        GPS: completeStats.totals?.avecGps,
-                        Anonymes: completeStats.totals?.anonymes
-                      }).map(([label, value]) => (
-                        <div key={label} className="rounded-xl bg-slate-50 p-3">
-                          <p className="text-slate-500">{label}</p>
-                          <p className="text-xl font-bold text-slate-950">{value || 0}</p>
+                <section className="space-y-5" aria-label="Statistiques détaillées">
+                  <div className="grid gap-4 xl:grid-cols-2">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                      <h3 className="font-bold text-slate-950">Répartition par statut</h3>
+                      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {Object.entries(completeStats.byStatus || {}).map(([label, value]) => (
+                          <div key={label} className="min-w-0 rounded-xl bg-slate-50 p-3">
+                            <p className="break-words text-xs font-medium text-slate-500">{label.replace(/_/g, ' ')}</p>
+                            <p className="mt-1 text-xl font-extrabold tabular-nums text-slate-950">{Number(value || 0).toLocaleString('fr-FR')}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                      <h3 className="font-bold text-slate-950">Répartition par type</h3>
+                      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {Object.entries(completeStats.byType || {}).map(([label, value]) => (
+                          <div key={label} className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm">
+                            <span className="break-words text-slate-700">{label.replace(/_/g, ' ')}</span>
+                            <strong className="shrink-0 tabular-nums text-slate-950">{Number(value || 0).toLocaleString('fr-FR')}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                      <h3 className="font-bold text-slate-950">Répartition par zone</h3>
+                      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {Object.entries(completeStats.byZone || {}).map(([label, value]) => (
+                          <div key={label} className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm">
+                            <span className="break-words text-slate-700">{label}</span>
+                            <strong className="shrink-0 tabular-nums text-slate-950">{Number(value || 0).toLocaleString('fr-FR')}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                      <h3 className="font-bold text-slate-950">Évolution mensuelle</h3>
+                      <div className="mt-4 space-y-2">
+                        {(completeStats.byMonth || []).map((item) => (
+                          <div key={item.month} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm">
+                            <span className="text-slate-700">{item.month}</span>
+                            <strong className="tabular-nums text-slate-950">{Number(item.count || 0).toLocaleString('fr-FR')}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    {completeStats.scope === 'admin' && (
+                      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                        <h3 className="font-bold text-slate-950">Utilisateurs par rôle</h3>
+                        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {Object.entries(completeStats.usersByRole || {}).map(([label, value]) => (
+                            <div key={label} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm">
+                              <span className="break-words text-slate-700">{label.replace(/_/g, ' ')}</span>
+                              <strong className="shrink-0 tabular-nums text-slate-950">{Number(value || 0).toLocaleString('fr-FR')}</strong>
+                            </div>
+                          ))}
                         </div>
-                      ))}
+                      </div>
+                    )}
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:col-span-2">
+                      <h3 className="font-bold text-slate-950">Signalements les plus récents</h3>
+                      <div className="mt-4 overflow-x-auto">
+                        <table className="w-full min-w-[620px] text-left text-sm">
+                          <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                            <tr><th className="px-3 py-3">Signalement</th><th className="px-3 py-3">Type</th><th className="px-3 py-3">Statut</th><th className="px-3 py-3">Zone</th><th className="px-3 py-3">Date</th></tr>
+                          </thead>
+                          <tbody>
+                            {(completeStats.recentSignalements || []).map((item, index) => (
+                              <tr key={item.id || index} className="border-t border-slate-100">
+                                <td className="max-w-[260px] whitespace-normal break-words px-3 py-3 font-semibold text-slate-800">{item.titre || 'Sans titre'}</td>
+                                <td className="px-3 py-3">{item.type || '—'}</td>
+                                <td className="px-3 py-3">{item.statut || '—'}</td>
+                                <td className="max-w-[180px] whitespace-normal break-words px-3 py-3">{item.localisation || '—'}</td>
+                                <td className="whitespace-nowrap px-3 py-3">{item.createdAt ? new Date(item.createdAt).toLocaleDateString('fr-FR') : '—'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h3 className="font-bold text-slate-950">Par type</h3>
-                    <div className="mt-4 space-y-2 text-sm">
-                      {Object.entries(completeStats.byType || {}).slice(0, 8).map(([label, value]) => (
-                        <div key={label} className="flex justify-between rounded-lg bg-slate-50 px-3 py-2">
-                          <span>{label}</span><strong>{value}</strong>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h3 className="font-bold text-slate-950">Par zone</h3>
-                    <div className="mt-4 space-y-2 text-sm">
-                      {Object.entries(completeStats.byZone || {}).slice(0, 8).map(([label, value]) => (
-                        <div key={label} className="flex justify-between rounded-lg bg-slate-50 px-3 py-2">
-                          <span className="truncate pr-3">{label}</span><strong>{value}</strong>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                </section>
               )}
 
               {/* Statistiques PDF */}
