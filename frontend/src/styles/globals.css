@@ -1809,3 +1809,82 @@ main table, .table-modern {
   color: #0f172a !important;
   -webkit-text-fill-color: #0f172a !important;
 }
+
+
+/* Correctif contraste mobile après vérification sur appareils Android.
+   Les surfaces sombres imposent un texte clair; les cartes de présentation
+   restent sombres afin d'éviter le blanc sur blanc. */
+.campaigns-page,
+.advocacy-page,
+.signalements-page {
+  color: #f8fafc;
+}
+.campaigns-page .page-hero-animated,
+.advocacy-page .page-hero-animated,
+.signalements-page .page-hero-animated {
+  color: #f8fafc !important;
+}
+.campaigns-page .page-hero-animated :is(h1,h2,h3,h4,p,span),
+.advocacy-page .page-hero-animated :is(h1,h2,h3,h4,p,span),
+.signalements-page .page-hero-animated :is(h1,h2,h3,h4,p,span) {
+  -webkit-text-fill-color: currentColor;
+}
+.advocacy-page .page-hero-animated h1,
+.signalements-page .page-hero-animated h1 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.campaigns-page .page-hero-animated h1,
+.campaigns-page .page-hero-animated h2,
+.campaigns-page .page-hero-animated h3,
+.campaigns-page .page-hero-animated p,
+.campaigns-page .page-hero-animated span {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.campaigns-page .page-hero-animated article {
+  background: rgba(5, 46, 38, .94) !important;
+  border-color: rgba(167, 243, 208, .35) !important;
+  color: #f8fafc !important;
+}
+.campaigns-page .page-hero-animated article :is(h2,h3,p,span) {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+}
+.campaigns-page .page-hero-animated article span:first-child {
+  color: #6ee7b7 !important;
+  -webkit-text-fill-color: #6ee7b7 !important;
+}
+.advocacy-page .page-hero-animated .hero-copy-enter > :is(p,h1) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.advocacy-page .page-hero-animated .hero-copy-enter > p:first-child {
+  color: #a7f3d0 !important;
+  -webkit-text-fill-color: #a7f3d0 !important;
+}
+.signalements-page .signalements-hero h1,
+.signalements-page .signalements-intro h2 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.signalements-page .signalements-hero p,
+.signalements-page .signalements-intro p {
+  color: #e2e8f0 !important;
+  -webkit-text-fill-color: #e2e8f0 !important;
+}
+@media (max-width: 767px) {
+  .campaigns-page .page-hero-animated article {
+    min-height: 0;
+    padding: 1.25rem;
+    border-radius: 1.25rem;
+  }
+  .campaigns-page .page-hero-animated article h2 {
+    font-size: 1.15rem;
+    line-height: 1.3;
+  }
+  .campaigns-page .page-hero-animated article p {
+    font-size: .9rem;
+    line-height: 1.55;
+  }
+}
