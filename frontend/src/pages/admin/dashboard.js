@@ -714,12 +714,12 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <div className="dashboard-compact min-h-screen bg-slate-50 pt-16 pb-8">
+      <div className="admin-dashboard-shell dashboard-compact min-h-screen bg-slate-50 pt-16 pb-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-8 overflow-hidden rounded-[2rem] border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white shadow-2xl"
+            className="admin-dashboard-hero mb-8 overflow-hidden rounded-[2rem] border border-slate-800 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white shadow-2xl"
           >
             <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.75fr)] lg:p-8">
               <div>
@@ -732,7 +732,7 @@ export default function AdminDashboard() {
                   Supervisez les utilisateurs, les signalements, les campagnes et les réglages de la plateforme depuis un seul espace.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-3 self-end">
+              <div className="admin-dashboard-stats grid grid-cols-2 gap-3 self-end">
                 {[
                   { label: 'Utilisateurs actifs', value: stats.activeUsers, icon: Users },
                   { label: 'Signalements', value: stats.totalSignalements, icon: DocumentText },
@@ -786,7 +786,7 @@ export default function AdminDashboard() {
               animate={{ opacity: 1, x: 0 }}
               className="space-y-6"
             >
-              <div className="dashboard-metrics-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="dashboard-metrics-grid grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
                 <StatCardModern
                   title="Total utilisateurs"
                   value={stats.totalUsers}
@@ -870,11 +870,11 @@ export default function AdminDashboard() {
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg p-6 shadow-lg"
+                className="admin-statistics-export bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl p-4 sm:p-6 shadow-lg"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h3 className="text-2xl font-bold mb-2">📊 Rapport de Statistiques</h3>
+                    <h3 className="text-xl sm:text-2xl font-bold mb-2">📊 Rapport complet des statistiques</h3>
                     <p className="text-indigo-100">Accédez aux statistiques complètes des signalements avec graphiques et export PDF</p>
                   </div>
                   <div className="flex flex-wrap justify-end gap-3">
