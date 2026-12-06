@@ -1809,3 +1809,75 @@ main table, .table-modern {
   color: #0f172a !important;
   -webkit-text-fill-color: #0f172a !important;
 }
+
+
+/* Tableau de bord administrateur : occupation optimisée sur téléphone. */
+.admin-dashboard-shell > .max-w-7xl {
+  width: 100%;
+}
+.admin-dashboard-hero .admin-dashboard-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.admin-dashboard-hero .admin-dashboard-stats > div {
+  min-width: 0;
+  padding: clamp(.7rem, 2vw, 1rem);
+}
+.admin-dashboard-hero .admin-dashboard-stats > div p:first-of-type {
+  font-size: clamp(1.35rem, 4vw, 1.9rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .admin-dashboard-shell {
+    padding-top: 4.5rem;
+    padding-bottom: 1.25rem;
+  }
+  .admin-dashboard-shell > .max-w-7xl {
+    max-width: none;
+    padding-left: .7rem;
+    padding-right: .7rem;
+  }
+  .admin-dashboard-hero {
+    margin-bottom: 1rem;
+    border-radius: 1.35rem;
+  }
+  .admin-dashboard-hero > div {
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .admin-dashboard-hero h1 {
+    margin-top: .45rem;
+    font-size: 1.8rem;
+    line-height: 1.1;
+  }
+  .admin-dashboard-hero p {
+    line-height: 1.45;
+  }
+  .admin-dashboard-hero .admin-dashboard-stats {
+    width: 100%;
+    gap: .55rem;
+  }
+  .admin-dashboard-hero .admin-dashboard-stats > div {
+    border-radius: .95rem;
+  }
+  .admin-dashboard-tabs {
+    margin-bottom: 1rem;
+    padding: .35rem;
+    gap: .35rem;
+  }
+  .admin-dashboard-tabs button {
+    padding: .65rem .8rem;
+    font-size: .78rem;
+  }
+  .dashboard-metrics-grid > * {
+    min-width: 0;
+  }
+  .admin-statistics-export {
+    border-radius: 1rem;
+  }
+  .admin-statistics-export button,
+  .admin-statistics-export a {
+    width: 100%;
+    justify-content: center;
+  }
+}
