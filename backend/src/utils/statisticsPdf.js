@@ -131,7 +131,7 @@ function createStatisticsPdf(res, stats) {
         const sweep = 360 * value / total;
         if (sweep > 0) {
           doc.save().lineWidth(18).strokeColor(colors[i % colors.length])
-            .path().arc(cx, cy, radius, start, start + sweep).stroke().restore();
+            .arc(cx, cy, radius, start, start + sweep).stroke().restore();
         }
         start += sweep;
       });
