@@ -552,10 +552,19 @@ router.delete('/:id', authMiddleware, async (req, res) => {
         router.get('/public', async (req, res) => {
             try {
                 const limit = parseLimit(req.query.limit, 100, 200);
-                const result = await db.query(`SELECT id, titre, description, type, statut, localisation, latitude, longitude, created_at, updated_at
-                                               FROM signal_moi.signalements
-                                               WHERE COALESCE(statut, 'nouveau') <> 'fausse_alerte'
-                                               ORDER BY created_at DESC LIMIT $1`, [limit]);
+                const result = await db.query(`SELECT s.id, s.titre, s.description, s.type, s.statut, s.localisation, s.latitude, s.longitude, s.created_at, s.updated_at,
+                                                      COALESCE(c.toujours_present, 0)::int AS confirmations_presence,
+                                                      COALESCE(c.semble_resolu, 0)::int AS confirmations_resolution
+                                               FROM signal_moi.signalements s
+                                               LEFT JOIN (
+                                                 SELECT signalement_id,
+                                                   COUNT(*) FILTER (WHERE confirmation = 'toujours_present') AS toujours_present,
+                                                   COUNT(*) FILTER (WHERE confirmation = 'semble_resolu') AS semble_resolu
+                                                 FROM signal_moi.signalement_confirmations
+                                                 GROUP BY signalement_id
+                                               ) c ON c.signalement_id = s.id
+                                               WHERE COALESCE(s.statut, 'nouveau') <> 'fausse_alerte'
+                                               ORDER BY s.created_at DESC LIMIT $1`, [limit]);
                 const rows = result.rows.map(r => ({
                     id: r.id,
                     titre: r.titre,
@@ -566,7 +575,9 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                     latitude: r.latitude !== null ? parseFloat(r.latitude) : null,
                     longitude: r.longitude !== null ? parseFloat(r.longitude) : null,
                     createdAt: r.created_at,
-                    updatedAt: r.updated_at
+                    updatedAt: r.updated_at,
+                    confirmationsPresence: Number(r.confirmations_presence || 0),
+                    confirmationsResolution: Number(r.confirmations_resolution || 0)
                 }));
                 res.set('Cache-Control', publicListCacheHeader);
                 res.json(rows);
@@ -577,7 +588,51 @@ router.delete('/:id', authMiddleware, async (req, res) => {
         });
 
         // GET g�n�rique: signalements selon le r�le / utilisateur
-        router.get('/policiers', authMiddleware, async (req, res) => {
+        // POST /:id/confirmations - contribution communautaire authentifiée.
+router.post('/:id/confirmations', authMiddleware, signalementLimiter, async (req, res) => {
+    const confirmation = String(req.body?.confirmation || '').trim();
+    if (normalizeRole(req.user.role) !== 'citoyen') {
+        return res.status(403).json({ error: 'Cette fonctionnalité est réservée aux comptes citoyens.' });
+    }
+    if (!['toujours_present', 'semble_resolu'].includes(confirmation)) {
+        return res.status(400).json({ error: 'Confirmation invalide.' });
+    }
+    try {
+        const reportResult = await db.query(
+            `SELECT id, user_id, statut FROM signal_moi.signalements WHERE id = $1 LIMIT 1`,
+            [req.params.id]
+        );
+        const report = reportResult.rows[0];
+        if (!report || report.statut === 'fausse_alerte') {
+            return res.status(404).json({ error: 'Signalement public introuvable.' });
+        }
+        if (String(report.user_id) === String(req.user.id)) {
+            return res.status(403).json({ error: 'Vous ne pouvez pas confirmer votre propre signalement.' });
+        }
+        await db.query(
+            `INSERT INTO signal_moi.signalement_confirmations
+               (signalement_id, user_id, confirmation, created_at, updated_at)
+             VALUES ($1, $2, $3, NOW(), NOW())
+             ON CONFLICT (signalement_id, user_id)
+             DO UPDATE SET confirmation = EXCLUDED.confirmation, updated_at = NOW()`,
+            [req.params.id, req.user.id, confirmation]
+        );
+        const counts = await db.query(
+            `SELECT
+               COUNT(*) FILTER (WHERE confirmation = 'toujours_present')::int AS confirmations_presence,
+               COUNT(*) FILTER (WHERE confirmation = 'semble_resolu')::int AS confirmations_resolution
+             FROM signal_moi.signalement_confirmations
+             WHERE signalement_id = $1`,
+            [req.params.id]
+        );
+        return res.json({ success: true, ...counts.rows[0], message: 'Votre contribution a été enregistrée.' });
+    } catch (err) {
+        console.error('Erreur confirmation citoyenne:', err);
+        return res.status(500).json({ error: 'Impossible d’enregistrer votre confirmation.' });
+    }
+});
+
+router.get('/policiers', authMiddleware, async (req, res) => {
             try {
                 const role = normalizeRole(req.user.role);
                 if (!isCommissariatRole(role)) {
