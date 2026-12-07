@@ -14,7 +14,7 @@ const transporter = nodemailer.createTransport({
   secure: process.env.SMTP_SECURE === 'true', // true for 465, false for other ports
   auth: {
     user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASSWORD
+    pass: process.env.SMTP_PASSWORD || process.env.SMTP_PASS
   }
 });
 
@@ -58,7 +58,10 @@ router.post('/send', async (req, res) => {
       WHERE role = 'admin' AND email IS NOT NULL
       LIMIT 5
     `);
-    const adminEmails = adminsRes.rows.map(row => row.email);
+    const adminEmails = [...new Set([
+      process.env.CONTACT_EMAIL || 'zonecitizen2@gmail.com',
+      ...adminsRes.rows.map(row => row.email)
+    ].filter(Boolean))];
 
     if (adminEmails.length === 0) {
       console.warn('[POST /contact/send] ⚠️ Aucun email admin trouvé, message non envoyé');
@@ -77,7 +80,7 @@ router.post('/send', async (req, res) => {
     const createdAt = contactRes.rows[0]?.created_at;
 
     // Envoyer l'email aux administrateurs (si SMTP configuré)
-    if (process.env.SMTP_USER && process.env.SMTP_PASSWORD && adminEmails.length > 0) {
+    if (process.env.SMTP_USER && (process.env.SMTP_PASSWORD || process.env.SMTP_PASS) && adminEmails.length > 0) {
       try {
         const emailContent = `
           <h2>Nouveau Message de Contact</h2>
@@ -109,7 +112,7 @@ router.post('/send', async (req, res) => {
     }
 
     // Envoyer aussi un email de confirmation à l'utilisateur
-    if (process.env.SMTP_USER && process.env.SMTP_PASSWORD) {
+    if (process.env.SMTP_USER && (process.env.SMTP_PASSWORD || process.env.SMTP_PASS)) {
       try {
         await transporter.sendMail({
           from: process.env.SMTP_USER,
