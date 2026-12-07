@@ -32,6 +32,36 @@ export default function SignalementsPublic() {
   const [view, setView] = useState('list')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [authToken, setAuthToken] = useState('')
+  const [confirmingId, setConfirmingId] = useState('')
+  const [confirmationFeedback, setConfirmationFeedback] = useState({})
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') setAuthToken(localStorage.getItem('token') || '')
+  }, [])
+
+  const submitConfirmation = async (item, confirmation) => {
+    if (!authToken) { window.location.href = '/login'; return }
+    setConfirmingId(String(item.id))
+    setConfirmationFeedback(old => ({ ...old, [item.id]: '' }))
+    try {
+      const response = await fetch(`${API_BASE}/api/signalements/${item.id}/confirmations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ confirmation })
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(payload.error || 'Votre confirmation n’a pas pu être enregistrée.')
+      setSignalements(old => old.map(row => String(row.id) === String(item.id) ? {
+        ...row,
+        confirmationsPresence: Number(payload.confirmations_presence || 0),
+        confirmationsResolution: Number(payload.confirmations_resolution || 0)
+      } : row))
+      setConfirmationFeedback(old => ({ ...old, [item.id]: payload.message || 'Merci pour votre contribution.' }))
+    } catch (error) {
+      setConfirmationFeedback(old => ({ ...old, [item.id]: error.message }))
+    } finally { setConfirmingId('') }
+  }
 
   useEffect(() => {
     let active = true
@@ -138,7 +168,17 @@ export default function SignalementsPublic() {
                     <h3 className="mt-4 text-xl font-bold text-slate-900">{item.titre || 'Signalement citoyen'}</h3>
                     <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{item.description || 'Aucune description complémentaire.'}</p>
                     <div className="mt-4 flex items-start justify-between gap-3 text-sm"><span className="text-slate-500">📍 {item.localisation || 'Localisation non précisée'}</span><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(item.statut)}`}>{STATUS_LABELS[item.statut] || STATUS_LABELS[String(item.statut || '').toLowerCase()] || 'Nouveau'}</span></div>
-                    <Link href={`/citizen/signalement/${item.id}`} className="mt-5 inline-flex rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Consulter le dossier</Link>
+                    <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Confirmation communautaire</p>
+                      <p className="mt-1 text-xs text-slate-500">Votre avis aide à actualiser la situation. Il ne remplace pas une vérification officielle.</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button type="button" disabled={confirmingId === String(item.id)} onClick={() => submitConfirmation(item, 'toujours_present')} className="rounded-full border border-emerald-300 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 disabled:opacity-50">Toujours présent ({item.confirmationsPresence || 0})</button>
+                        <button type="button" disabled={confirmingId === String(item.id)} onClick={() => submitConfirmation(item, 'semble_resolu')} className="rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">Semble résolu ({item.confirmationsResolution || 0})</button>
+                      </div>
+                      {confirmationFeedback[item.id] && <p role="status" className="mt-2 text-xs text-slate-600">{confirmationFeedback[item.id]}</p>}
+                      {!authToken && <p className="mt-2 text-xs text-slate-500">Connectez-vous pour contribuer.</p>}
+                    </div>
+                    <Link href={`/citizen/signalement/${item.id}`} className="mt-4 inline-flex rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Consulter le dossier</Link>
                   </div>
                 </article>
               ))}
