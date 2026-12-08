@@ -76,7 +76,6 @@ const corsOriginCallback = (origin, callback) => {
 const corsOptions = {
     origin: corsOriginCallback,
     credentials: true,
-    allowedHeaders: ['Authorization', 'Content-Type', 'X-Refresh-Token'],
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS']
 };
 
@@ -84,7 +83,7 @@ const corsOptions = {
 // car le middleware CORS répond lui-même aux requêtes OPTIONS avant le logger général.
 app.use((req, res, next) => {
     if (req.path === '/api/collaborator/campaigns' && ['OPTIONS', 'POST'].includes(req.method)) {
-        console.log('[CAMPAIGN NETWORK TRACE]', JSON.stringify({
+        const trace = {
             timestamp: new Date().toISOString(),
             method: req.method,
             origin: req.headers.origin || null,
@@ -92,7 +91,18 @@ app.use((req, res, next) => {
             requestedHeaders: req.headers['access-control-request-headers'] || null,
             contentType: req.headers['content-type'] || null,
             contentLength: req.headers['content-length'] || null
-        }));
+        };
+        console.log('[CAMPAIGN NETWORK TRACE]', JSON.stringify(trace));
+        res.on('finish', () => {
+            console.log('[CAMPAIGN NETWORK RESPONSE]', JSON.stringify({
+                ...trace,
+                status: res.statusCode,
+                allowOrigin: res.getHeader('Access-Control-Allow-Origin') || null,
+                allowMethods: res.getHeader('Access-Control-Allow-Methods') || null,
+                allowHeaders: res.getHeader('Access-Control-Allow-Headers') || null,
+                allowCredentials: res.getHeader('Access-Control-Allow-Credentials') || null
+            }));
+        });
     }
     next();
 });
