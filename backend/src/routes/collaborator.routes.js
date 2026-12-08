@@ -277,11 +277,9 @@ router.post('/campaigns', authMiddleware, uploadCampaignImage, async (req, res) 
   const userId = req.user.id;
   const { titre, description, type, dateDebut, dateFin, lieu, capaciteMax } = req.body;
 
-  // Validation des champs obligatoires
   if (!titre || !type || !dateDebut || !dateFin || !lieu) {
     return res.status(400).json({ error: 'Titre, type, dates et lieu sont requis' });
   }
-
   if (!allowedCampaignTypes.includes(type)) {
     return res.status(400).json({ error: 'Type de campagne invalide' });
   }
@@ -291,46 +289,46 @@ router.post('/campaigns', authMiddleware, uploadCampaignImage, async (req, res) 
   if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || startDate > endDate) {
     return res.status(400).json({ error: 'Dates invalides ou incohérentes' });
   }
+  if (req.file && (!Buffer.isBuffer(req.file.buffer) || req.file.buffer.length === 0)) {
+    return res.status(400).json({ error: 'Le fichier image reçu est vide ou invalide.' });
+  }
 
   try {
-    await db.query('BEGIN');
+    const campaign = await db.withTransaction(async (tx) => {
+      let imageUrl = null;
+      let imageFilename = null;
+      if (req.file) {
+        const extension = path.extname(req.file.originalname || '').toLowerCase();
+        imageFilename = `${Date.now()}-${uuidv4()}${extension}`;
+        imageUrl = `/uploads/campagnes/${imageFilename}`;
+      }
 
-    // Construire l'URL de l'image
-    let imageUrl = null;
-    let imageFilename = null;
-    if (req.file) {
-      const extension = path.extname(req.file.originalname || '').toLowerCase();
-      imageFilename = `${Date.now()}-${uuidv4()}${extension}`;
-      imageUrl = `/uploads/campagnes/${imageFilename}`;
-    }
+      const result = await tx.query(`
+        INSERT INTO signal_moi.campagnes
+          (titre, description, type, date_debut, date_fin, lieu, capacite_max, created_by, est_actif, image_url)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        RETURNING id, titre, type, image_url, created_at
+      `, [titre, description || '', type, dateDebut, dateFin, lieu, capaciteMax || 100, userId, true, imageUrl]);
 
-    const result = await db.query(`
-      INSERT INTO signal_moi.campagnes 
-      (titre, description, type, date_debut, date_fin, lieu, capacite_max, created_by, est_actif, image_url)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-      RETURNING id, titre, type, image_url, created_at
-    `, [titre, description || '', type, dateDebut, dateFin, lieu || '', capaciteMax || 100, userId, true, imageUrl]);
+      const createdCampaign = result.rows[0];
+      if (req.file) {
+        const fileId = uuidv4();
+        const chemin = `uploads/campagnes/${imageFilename}`;
+        await tx.query(`
+          INSERT INTO signal_moi.fichiers
+            (id, campagne_id, nom_fichier, chemin, type, taille, mime_type, description, is_verified, uploaded_by, file_data, created_at, updated_at)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW(), NOW())
+        `, [fileId, createdCampaign.id, req.file.originalname, chemin, 'image',
+          req.file.size || req.file.buffer.length, req.file.mimetype, null, false, userId, req.file.buffer]);
+      }
+      return createdCampaign;
+    });
 
-    const campaign = result.rows[0];
-
-    if (req.file) {
-      const fileId = uuidv4();
-      const chemin = `uploads/campagnes/${imageFilename}`;
-      const fileData = req.file.buffer;
-      await db.query(
-        `INSERT INTO signal_moi.fichiers (id, campagne_id, nom_fichier, chemin, type, taille, mime_type, description, is_verified, uploaded_by, file_data, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW(), NOW())`,
-        [fileId, campaign.id, req.file.originalname, chemin, 'image', req.file.size || 0, req.file.mimetype, null, false, userId, fileData]
-      );
-    }
-
-    await db.query('COMMIT');
-    console.log(`[COLLABORATOR POST /campaigns] Campagne créée: ${campaign.id}`);
-    res.status(201).json(campaign);
+    console.log(`[COLLABORATOR POST /campaigns] Campagne créée: ${campaign.id}; image: ${Boolean(req.file)}`);
+    return res.status(201).json(campaign);
   } catch (err) {
-    await db.query('ROLLBACK').catch(() => {});
-    console.error('[COLLABORATOR POST /campaigns] Erreur:', err);
-    res.status(500).json({ error: 'Erreur lors de la création de campagne', details: err.message });
+    console.error('[COLLABORATOR POST /campaigns] Échec transactionnel:', err);
+    return res.status(500).json({ error: 'La campagne n’a pas pu être enregistrée. Réessayez.' });
   }
 });
 
