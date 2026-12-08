@@ -76,7 +76,10 @@ const corsOriginCallback = (origin, callback) => {
 const corsOptions = {
     origin: corsOriginCallback,
     credentials: true,
-    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS']
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'Accept'],
+    optionsSuccessStatus: 204,
+    maxAge: 86400
 };
 
 // Diagnostic temporaire des créations de campagnes : journaliser avant CORS,
