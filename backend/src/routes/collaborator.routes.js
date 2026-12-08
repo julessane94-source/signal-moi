@@ -36,6 +36,39 @@ const upload = multer({
 });
 
 const uploadCampaignImage = (req, res, next) => {
+  // Le frontend mobile transmet désormais l'image en Data URL JSON.
+  // Le support multipart est conservé pour les anciennes versions du client.
+  if (req.is('application/json') && req.body?.imageData) {
+    try {
+      const match = String(req.body.imageData).match(/^data:(image\/(?:jpeg|png|gif|webp));base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) return res.status(400).json({ error: 'Image invalide. Utilisez JPG, PNG, GIF ou WebP.' });
+      const buffer = Buffer.from(match[2], 'base64');
+      if (!buffer.length) return res.status(400).json({ error: 'Le fichier image est vide.' });
+      if (buffer.length > 5 * 1024 * 1024) return res.status(413).json({ error: 'Image trop volumineuse : 5 Mo maximum.' });
+      const mimeType = match[1];
+      const extension = path.extname(String(req.body.imageName || '')).toLowerCase();
+      const expectedExtensions = {
+        'image/jpeg': ['.jpg', '.jpeg'],
+        'image/png': ['.png'],
+        'image/gif': ['.gif'],
+        'image/webp': ['.webp']
+      };
+      if (!expectedExtensions[mimeType].includes(extension)) {
+        return res.status(400).json({ error: 'L’extension du fichier ne correspond pas à son format.' });
+      }
+      req.file = {
+        buffer,
+        size: buffer.length,
+        mimetype: mimeType,
+        originalname: path.basename(String(req.body.imageName))
+      };
+      return next();
+    } catch (err) {
+      console.warn('[COLLABORATOR POST /campaigns] Image JSON invalide:', err.message);
+      return res.status(400).json({ error: 'Impossible de traiter cette image.' });
+    }
+  }
+
   upload.single('image')(req, res, (err) => {
     if (!err) return next();
     const tooLarge = err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE';
