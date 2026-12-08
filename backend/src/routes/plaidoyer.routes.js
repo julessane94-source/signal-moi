@@ -197,7 +197,7 @@ router.get('/signed/user/:userId', authMiddleware, async (req, res) => {
 });
 
 // POST - Signer un plaidoyer (citoyen, collaborateur, ou public anonyme)
-router.post('/:id/sign', optionalAuthMiddleware, async (req, res) => {
+router.post('/:id/sign', authMiddleware, async (req, res) => {
     const { id } = req.params;
     const { nom, email } = req.body; // Pour les signatures anonymes
     
