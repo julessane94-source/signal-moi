@@ -122,7 +122,7 @@ app.use(compression({
         return compression.filter(req, res);
     }
 }));
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '8mb' })); // Images base64 jusqu’à 5 Mo + champs du formulaire
 
 // Middleware de logging pour toutes les requêtes (sauf health checks)
 app.use((req, res, next) => {

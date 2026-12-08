@@ -88,21 +88,35 @@ export default function NewCampagne() {
     setLoading(true)
 
     try {
-      const formData = new FormData()
-      formData.append('titre', titre.trim())
-      formData.append('description', description.trim())
-      formData.append('type', type)
-      formData.append('dateDebut', dateDebut)
-      formData.append('dateFin', dateFin)
-      formData.append('lieu', lieu.trim())
-      if (image) formData.append('image', image, image.name)
+      let imageData = null
+      if (image) {
+        imageData = await new Promise((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(reader.result)
+          reader.onerror = () => reject(new Error('Impossible de lire le fichier image sur cet appareil.'))
+          reader.readAsDataURL(image)
+        })
+      }
 
-      // Ne pas définir Content-Type ici : le navigateur ajoute lui-même
-      // multipart/form-data et sa boundary.
+      // Envoyer les données en JSON évite les échecs multipart observés sur
+      // certains navigateurs mobiles lors du transfert vers le serveur.
       const response = await fetch(`${API_BASE.replace(/\/$/, '')}/api/collaborator/campaigns`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          titre: titre.trim(),
+          description: description.trim(),
+          type,
+          dateDebut,
+          dateFin,
+          lieu: lieu.trim(),
+          imageData,
+          imageName: image?.name || null
+        })
       })
 
       const payload = await response.json().catch(() => ({}))
