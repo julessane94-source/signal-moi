@@ -14,24 +14,10 @@ const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 const { getCompleteStatistics, sendStatisticsExport } = require('../utils/statisticsReport');
 
-// Configuration multer pour les images de campagne
-const uploadDir = path.resolve(__dirname, '..', '..', 'uploads', 'campagnes');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueName = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}${path.extname(file.originalname)}`;
-    cb(null, uniqueName);
-  }
-});
-
+// Les images sont gardées en mémoire pendant la requête puis enregistrées
+// dans PostgreSQL : aucun fichier temporaire ne dépend du disque éphémère Render.
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowedExtensions = {
@@ -44,10 +30,21 @@ const upload = multer({
     if (allowedExtensions[file.mimetype]?.includes(extension)) {
       cb(null, true);
     } else {
-      cb(new Error('Type de fichier non autorisé'));
+      cb(new Error('Format d’image non pris en charge. Utilisez JPG, PNG, GIF ou WebP.'));
     }
   }
 });
+
+const uploadCampaignImage = (req, res, next) => {
+  upload.single('image')(req, res, (err) => {
+    if (!err) return next();
+    const tooLarge = err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE';
+    console.warn('[COLLABORATOR POST /campaigns] Upload refusé:', err.message);
+    return res.status(tooLarge ? 413 : 400).json({
+      error: tooLarge ? 'Image trop volumineuse : 5 Mo maximum.' : err.message
+    });
+  });
+};
 
 // Middleware d'authentification collaborateur
 const authMiddleware = async (req, res, next) => {
@@ -276,31 +273,22 @@ router.get('/campaigns', authMiddleware, async (req, res) => {
 // POST /api/collaborator/campaigns - Créer une campagne
 const allowedCampaignTypes = ['formation', 'activite', 'sensibilisation', 'marche', 'conference', 'autre'];
 
-router.post('/campaigns', authMiddleware, upload.single('image'), async (req, res) => {
+router.post('/campaigns', authMiddleware, uploadCampaignImage, async (req, res) => {
   const userId = req.user.id;
   const { titre, description, type, dateDebut, dateFin, lieu, capaciteMax } = req.body;
 
   // Validation des champs obligatoires
   if (!titre || !type || !dateDebut || !dateFin || !lieu) {
-    if (req.file) {
-      fs.unlinkSync(req.file.path);
-    }
     return res.status(400).json({ error: 'Titre, type, dates et lieu sont requis' });
   }
 
   if (!allowedCampaignTypes.includes(type)) {
-    if (req.file) {
-      fs.unlinkSync(req.file.path);
-    }
     return res.status(400).json({ error: 'Type de campagne invalide' });
   }
 
   const startDate = new Date(dateDebut);
   const endDate = new Date(dateFin);
   if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || startDate > endDate) {
-    if (req.file) {
-      fs.unlinkSync(req.file.path);
-    }
     return res.status(400).json({ error: 'Dates invalides ou incohérentes' });
   }
 
@@ -309,8 +297,11 @@ router.post('/campaigns', authMiddleware, upload.single('image'), async (req, re
 
     // Construire l'URL de l'image
     let imageUrl = null;
+    let imageFilename = null;
     if (req.file) {
-      imageUrl = `/uploads/campagnes/${req.file.filename}`;
+      const extension = path.extname(req.file.originalname || '').toLowerCase();
+      imageFilename = `${Date.now()}-${uuidv4()}${extension}`;
+      imageUrl = `/uploads/campagnes/${imageFilename}`;
     }
 
     const result = await db.query(`
@@ -324,8 +315,8 @@ router.post('/campaigns', authMiddleware, upload.single('image'), async (req, re
 
     if (req.file) {
       const fileId = uuidv4();
-      const chemin = `uploads/campagnes/${req.file.filename}`.replace(/\\/g, '/');
-      const fileData = await fs.promises.readFile(req.file.path);
+      const chemin = `uploads/campagnes/${imageFilename}`;
+      const fileData = req.file.buffer;
       await db.query(
         `INSERT INTO signal_moi.fichiers (id, campagne_id, nom_fichier, chemin, type, taille, mime_type, description, is_verified, uploaded_by, file_data, created_at, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW(), NOW())`,
@@ -338,13 +329,6 @@ router.post('/campaigns', authMiddleware, upload.single('image'), async (req, re
     res.status(201).json(campaign);
   } catch (err) {
     await db.query('ROLLBACK').catch(() => {});
-    if (req.file) {
-      try {
-        fs.unlinkSync(req.file.path);
-      } catch (unlinkErr) {
-        console.error('[COLLABORATOR POST /campaigns] Erreur suppression fichier:', unlinkErr);
-      }
-    }
     console.error('[COLLABORATOR POST /campaigns] Erreur:', err);
     res.status(500).json({ error: 'Erreur lors de la création de campagne', details: err.message });
   }
