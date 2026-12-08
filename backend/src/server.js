@@ -67,7 +67,9 @@ const isAllowedOrigin = (origin) => {
 };
 
 const corsOriginCallback = (origin, callback) => {
-    if (isAllowedOrigin(origin)) return callback(null, true);
+    const allowed = isAllowedOrigin(origin);
+    console.log('[CORS ORIGIN CHECK]', JSON.stringify({ origin: origin || null, allowed }));
+    if (allowed) return callback(null, true);
     return callback(new Error(`Origine CORS non autorisee: ${origin}`));
 };
 
@@ -77,6 +79,23 @@ const corsOptions = {
     allowedHeaders: ['Authorization', 'Content-Type', 'X-Refresh-Token'],
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS']
 };
+
+// Diagnostic temporaire des créations de campagnes : journaliser avant CORS,
+// car le middleware CORS répond lui-même aux requêtes OPTIONS avant le logger général.
+app.use((req, res, next) => {
+    if (req.path === '/api/collaborator/campaigns' && ['OPTIONS', 'POST'].includes(req.method)) {
+        console.log('[CAMPAIGN NETWORK TRACE]', JSON.stringify({
+            timestamp: new Date().toISOString(),
+            method: req.method,
+            origin: req.headers.origin || null,
+            requestedMethod: req.headers['access-control-request-method'] || null,
+            requestedHeaders: req.headers['access-control-request-headers'] || null,
+            contentType: req.headers['content-type'] || null,
+            contentLength: req.headers['content-length'] || null
+        }));
+    }
+    next();
+});
 
 // CORS - permettre les requêtes depuis Vercel
 app.use(cors(corsOptions));
