@@ -361,4 +361,90 @@ router.patch('/habitats/:id/verification', protect, async (req, res) => {
   }
 });
 
+
+/**
+ * Vue nationale de pilotage : agrégats sans données personnelles.
+ * Réservée aux rôles disposant d'un périmètre global (administration / responsable environnement).
+ */
+router.get('/observatory/national', protect, async (req, res) => {
+  const scope = managerOnly(req, res, 'reports:read');
+  if (!scope) return;
+  if (!scope.global) {
+    return res.status(403).json({ success: false, error: 'La vue nationale est réservée à la supervision générale.' });
+  }
+
+  try {
+    const [reports, observations, tasks, biodiversity, habitats, climate, communes] = await Promise.all([
+      db.query(`SELECT COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE status NOT IN ('resolu','rejete'))::int AS active,
+        COUNT(*) FILTER (WHERE status = 'resolu')::int AS resolved,
+        COUNT(*) FILTER (WHERE latitude IS NOT NULL AND longitude IS NOT NULL)::int AS geolocated
+        FROM signal_moi.environmental_reports`),
+      db.query(`SELECT COUNT(*)::int AS total,
+        COUNT(DISTINCT commune)::int AS communes,
+        COUNT(DISTINCT theme)::int AS themes,
+        COUNT(*) FILTER (WHERE severity IN ('elevee','critique'))::int AS high_severity,
+        MAX(observed_at) AS last_observation
+        FROM signal_moi.environmental_observations`),
+      db.query(`SELECT COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE status = 'validee')::int AS validated,
+        COUNT(*) FILTER (WHERE status = 'soumise')::int AS submitted,
+        COUNT(*) FILTER (WHERE status IN ('a_faire','en_cours','a_reprendre'))::int AS in_progress,
+        COUNT(*) FILTER (WHERE result_summary IS NOT NULL AND BTRIM(result_summary) <> '')::int AS with_results,
+        MAX(updated_at) AS last_update
+        FROM signal_moi.environmental_tasks`),
+      db.query(`SELECT COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE verification_status = 'verifie')::int AS verified,
+        COUNT(*) FILTER (WHERE verification_status = 'a_verifier')::int AS pending,
+        COUNT(DISTINCT commune)::int AS communes
+        FROM signal_moi.biodiversity_records`),
+      db.query(`SELECT COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE verification_status = 'verifie')::int AS verified,
+        COUNT(*) FILTER (WHERE ecological_state IN ('degrade','tres_degrade'))::int AS degraded
+        FROM signal_moi.environmental_habitats`),
+      db.query(`SELECT
+        (SELECT COUNT(*)::int FROM signal_moi.environmental_climate_alerts WHERE forecast_date >= CURRENT_DATE) AS active_alerts,
+        (SELECT COUNT(*)::int FROM signal_moi.environmental_climate_subscriptions WHERE enabled = true) AS active_subscriptions,
+        (SELECT COUNT(DISTINCT commune)::int FROM signal_moi.environmental_climate_subscriptions WHERE enabled = true) AS covered_communes`),
+      db.query(`WITH all_data AS (
+        SELECT commune, 'report'::text AS kind FROM signal_moi.environmental_reports
+        UNION ALL SELECT commune, 'observation' FROM signal_moi.environmental_observations
+        UNION ALL SELECT commune, 'task' FROM signal_moi.environmental_tasks
+        UNION ALL SELECT commune, 'biodiversity' FROM signal_moi.biodiversity_records
+        UNION ALL SELECT commune, 'habitat' FROM signal_moi.environmental_habitats
+        UNION ALL SELECT commune, 'climate_alert' FROM signal_moi.environmental_climate_alerts WHERE forecast_date >= CURRENT_DATE
+      )
+      SELECT commune,
+        COUNT(*) FILTER (WHERE kind = 'report')::int AS reports,
+        COUNT(*) FILTER (WHERE kind = 'observation')::int AS observations,
+        COUNT(*) FILTER (WHERE kind = 'task')::int AS tasks,
+        COUNT(*) FILTER (WHERE kind = 'biodiversity')::int AS biodiversity,
+        COUNT(*) FILTER (WHERE kind = 'habitat')::int AS habitats,
+        COUNT(*) FILTER (WHERE kind = 'climate_alert')::int AS climate_alerts
+      FROM all_data
+      GROUP BY commune
+      ORDER BY reports DESC, observations DESC, commune ASC
+      LIMIT 100`)
+    ]);
+
+    return res.json({
+      success: true,
+      scope: 'national',
+      generatedAt: new Date().toISOString(),
+      totals: {
+        reports: reports.rows[0],
+        observations: observations.rows[0],
+        tasks: tasks.rows[0],
+        biodiversity: biodiversity.rows[0],
+        habitats: habitats.rows[0],
+        climate: climate.rows[0]
+      },
+      communes: communes.rows
+    });
+  } catch (error) {
+    console.error('[VERT NATIONAL OBSERVATORY]', error.message);
+    return res.status(500).json({ success: false, error: 'Consolidation nationale des données indisponible.' });
+  }
+});
+
 module.exports = router;

@@ -24,6 +24,7 @@ export default function VertTerritoryObservatory() {
   const [species, setSpecies] = useState([])
   const [habitats, setHabitats] = useState([])
   const [report, setReport] = useState(null)
+  const [national, setNational] = useState(null)
   const [habitatForm, setHabitatForm] = useState({ commune: 'Sédhiou', locality: '', habitatName: '', habitatType: 'mangrove', ecologicalState: 'non_evalue', areaEstimate: '', areaUnit: 'ha', threats: '', notes: '', latitude: '', longitude: '', observedAt: '' })
   const [filterCommune, setFilterCommune] = useState('')
   const [tab, setTab] = useState('carte')
@@ -66,6 +67,7 @@ export default function VertTerritoryObservatory() {
         requests.push(fetch(`${API_BASE}/api/environmental/biodiversity${q}`, { headers }))
         requests.push(fetch(`${API_BASE}/api/environmental/habitats${q}`, { headers }))
       }
+      if (isGlobal) requests.push(fetch(`${API_BASE}/api/environmental/observatory/national`, { headers }))
       const responses = await Promise.all(requests)
       const values = await Promise.all(responses.map(async (response) => {
         let data = {}
@@ -83,6 +85,7 @@ export default function VertTerritoryObservatory() {
       setReport(isRelay ? null : values[2].data)
       setSpecies(isRelay ? [] : values[3].data.records || [])
       setHabitats(isRelay ? [] : values[4].data.habitats || [])
+      setNational(isGlobal ? values[5]?.data || null : null)
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }, [token, user, headers, filterCommune, isGlobal, isRelay, assignedCommune, hasAssignedCommune])
 
@@ -198,6 +201,31 @@ export default function VertTerritoryObservatory() {
         </div>
         {error && <p role="alert" className="mt-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error}</p>}
         {notice && <p role="status" className="mt-5 rounded-xl bg-emerald-100 p-4 text-sm text-emerald-900">{notice}</p>}
+
+        {isGlobal && national && <section className="mt-6 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-700">Consolidation nationale</p><h2 className="mt-1 text-xl font-extrabold text-slate-950">Observatoire national · résultats vérifiables</h2><p className="mt-1 text-sm text-slate-600">Données consolidées des alertes, relevés, missions, biodiversité, habitats et alertes climatiques.</p></div>
+            <span className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900">Actualisé {new Date(national.generatedAt).toLocaleString('fr-FR')}</span>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            {[
+              ['Alertes', national.totals.reports?.total, national.totals.reports?.active + ' actives'],
+              ['Relevés terrain', national.totals.observations?.total, national.totals.observations?.communes + ' communes'],
+              ['Missions validées', national.totals.tasks?.validated, national.totals.tasks?.with_results + ' avec résultats'],
+              ['À examiner', national.totals.tasks?.submitted, national.totals.tasks?.in_progress + ' en cours'],
+              ['Biodiversité vérifiée', national.totals.biodiversity?.verified, national.totals.biodiversity?.pending + ' à vérifier'],
+              ['Alertes climat', national.totals.climate?.active_alerts, national.totals.climate?.covered_communes + ' communes abonnées'],
+            ].map(([title, value, detail]) => <article key={title} className="rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs font-semibold text-slate-600">{title}</p><p className="mt-2 text-2xl font-black text-emerald-800">{fmt(value)}</p><p className="mt-1 text-[11px] text-slate-500">{detail}</p></article>)}
+          </div>
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead><tr className="border-b border-slate-200 text-slate-500"><th className="py-3 pr-3">Commune</th><th className="px-2 py-3">Alertes</th><th className="px-2 py-3">Relevés</th><th className="px-2 py-3">Missions</th><th className="px-2 py-3">Biodiversité</th><th className="px-2 py-3">Habitats</th><th className="px-2 py-3">Alertes climat</th></tr></thead>
+              <tbody>{national.communes.map((item) => <tr key={item.commune} className="border-b border-slate-100"><td className="py-3 pr-3 font-bold text-slate-800">{item.commune}</td><td className="px-2 py-3">{fmt(item.reports)}</td><td className="px-2 py-3">{fmt(item.observations)}</td><td className="px-2 py-3">{fmt(item.tasks)}</td><td className="px-2 py-3">{fmt(item.biodiversity)}</td><td className="px-2 py-3">{fmt(item.habitats)}</td><td className="px-2 py-3">{fmt(item.climate_alerts)}</td></tr>)}</tbody>
+            </table>
+            {!national.communes.length && <p className="py-4 text-sm text-slate-500">Aucune donnée enregistrée dans les registres environnementaux pour le moment.</p>}
+          </div>
+          <p className="mt-3 text-[11px] leading-5 text-slate-500">Les missions comptent les tâches enregistrées ; seules celles marquées « validée » sont comptées comme résultats approuvés. Les observations et espèces en attente de vérification restent identifiées comme telles.</p>
+        </section>}
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {[
