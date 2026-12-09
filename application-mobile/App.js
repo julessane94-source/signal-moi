@@ -538,6 +538,18 @@ function AppContent() {
       const alerts = Array.from(unique.values()).sort((a, b) => a.date.localeCompare(b.date));
       setClimateCommune(commune);
       setClimateAlerts(alerts);
+      setNotifications(current => {
+        const localItems = alerts.map(item => ({
+          id: 'climate-' + item.key,
+          titre: item.title || 'Alerte climatique · ' + commune,
+          message: item.message || 'Phénomène climatique à surveiller.',
+          created_at: new Date().toISOString(),
+          est_lu: false,
+          type: 'climat'
+        }));
+        const existing = new Set(current.map(item => String(item.id)));
+        return [...localItems.filter(item => !existing.has(String(item.id))), ...current].slice(0, 100);
+      });
       let scheduledKeys = {};
       try { scheduledKeys = JSON.parse((await AsyncStorage.getItem('signal_moi_climate_scheduled')) || '{}'); } catch {}
       const now = Date.now();
