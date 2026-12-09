@@ -85,6 +85,29 @@ export const AuthProvider = ({ children }) => {
     }
   }, [fetchUser])
 
+  // Si un administrateur change le rôle d'un compte déjà connecté,
+  // le profil est revalidé au focus / périodiquement : réaligner alors
+  // automatiquement le tableau de bord avec le rôle réellement enregistré.
+  useEffect(() => {
+    if (loading || !user || !router.isReady) return
+    const dashboardRoutes = {
+      admin: '/admin/dashboard',
+      commissariat: '/police/dashboard',
+      police: '/police/dashboard',
+      collaborateur: '/collaborator/dashboard',
+      environnement: '/vert/espace',
+      environnementaliste: '/vert/espace',
+      coordinateur_vert: '/vert/espace',
+      relais_vert: '/vert/espace',
+      citoyen: '/citizen/dashboard',
+    }
+    const currentDashboard = ['/admin/dashboard', '/police/dashboard', '/collaborator/dashboard', '/vert/espace', '/citizen/dashboard'].includes(router.pathname)
+    const expectedDashboard = dashboardRoutes[normalizeRole(user.role)]
+    if (currentDashboard && expectedDashboard && router.pathname !== expectedDashboard) {
+      router.replace(expectedDashboard)
+    }
+  }, [user, loading, router.isReady, router.pathname])
+
   const login = useCallback(async (email, password) => {
     try {
       const response = await axios.post(`${API_URL}/api/auth/login`, { email, password })
