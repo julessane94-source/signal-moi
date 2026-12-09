@@ -10,6 +10,7 @@ import BlogCard from '../components/BlogCard'
 import { fetchSiteConfig } from '../config/siteConfig'
 
 const Chatbot = dynamic(() => import('../components/Chatbot'), { ssr: false, loading: () => null })
+const HomepageTerritoryMap = dynamic(() => import('../components/Map/HomepageTerritoryMap'), { ssr: false, loading: () => <div className="h-[340px] w-full animate-pulse rounded-3xl bg-slate-100 sm:h-[440px]" /> })
 
 export default function Home() {
 
@@ -422,14 +423,14 @@ export default function Home() {
             <div className="mb-8 max-w-3xl">
               <p className="home-eyebrow text-emerald-700">Ancrage territorial</p>
               <h2 className="home-title mt-3">Une plateforme au service des territoires</h2>
-              <p className="home-copy mt-3">Depuis Sédhiou, Signal-Moi rapproche les citoyens, les communautés et les acteurs locaux autour des préoccupations du quotidien. La carte situe le territoire de référence ; les données de signalement restent consultables dans les espaces dédiés.</p>
+              <p className="home-copy mt-3">Depuis Sédhiou, Signal-Moi rapproche les citoyens, les communautés et les acteurs locaux autour des préoccupations du quotidien. La carte affiche les signalements publics géolocalisés sur le territoire, avec leur catégorie et leur état d’avancement.</p>
             </div>
             <div className="grid items-stretch gap-6 lg:grid-cols-[1.15fr_.85fr]">
-              <div className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-sm">
-                <iframe title="Carte de localisation de Sédhiou" src="https://www.openstreetmap.org/export/embed.html?bbox=-15.62%2C12.65%2C-15.48%2C12.76&layer=mapnik&marker=12.705%2C-15.556" className="h-[300px] w-full border-0 sm:h-[360px]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 text-sm">
+              <div className="min-w-0">
+                <HomepageTerritoryMap />
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-x border-b border-slate-200 bg-white px-4 py-3 text-sm">
                   <span className="font-semibold text-slate-800">📍 Sédhiou, Sénégal</span>
-                  <a href="https://www.openstreetmap.org/?mlat=12.705&mlon=-15.556#map=13/12.705/-15.556" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 hover:text-emerald-900">Ouvrir la carte complète ↗</a>
+                  <Link href="/signalements" className="font-semibold text-emerald-700 hover:text-emerald-900">Explorer tous les signalements ↗</Link>
                 </div>
               </div>
               <div className="flex flex-col justify-between rounded-3xl border border-emerald-100 bg-emerald-50 p-6 sm:p-8">
@@ -438,7 +439,7 @@ export default function Home() {
                   <Link href="/vert/observatoire-territoire" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 text-center font-bold text-white transition hover:bg-emerald-800">Consulter l’observatoire territorial →</Link>
                   <Link href="/signalements" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-200 bg-white px-5 py-3 text-center font-semibold text-emerald-900 transition hover:bg-emerald-100">Explorer les signalements</Link>
                 </div>
-                <p className="mt-4 text-xs leading-5 text-slate-500">La carte ci-dessus est un repère géographique de Sédhiou ; elle ne représente pas le volume ni la répartition des signalements.</p>
+                <p className="mt-4 text-xs leading-5 text-slate-500">Les positions sont volontairement approximées pour protéger la vie privée. Les données sont actualisées automatiquement.</p>
               </div>
             </div>
           </div>
