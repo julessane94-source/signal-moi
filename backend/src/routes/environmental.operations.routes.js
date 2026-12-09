@@ -123,4 +123,42 @@ router.get('/team/assignable',protect,async(req,res)=>{
   }catch(error){console.error('[VERT ASSIGNABLE TEAM]',error.message);res.status(500).json({success:false,error:'Liste des agents indisponible.'});}
 });
 
+
+const { forecast } = require('../services/environmental-climate.service');
+
+// Prévisions locales utilisables par les citoyens et les équipes Vert connectés.
+router.get('/climate/forecast', protect, async(req,res)=>{
+  const commune=cleanText(req.query.commune,120);
+  if(!commune)return res.status(400).json({success:false,error:'Précisez une commune.'});
+  try{const data=await forecast(commune);res.json({success:true,forecast:data});}
+  catch(error){console.error('[VERT CLIMATE FORECAST]',error.message);res.status(503).json({success:false,error:error.message||'Prévisions indisponibles.'});}
+});
+router.get('/climate/subscriptions',protect,async(req,res)=>{
+  try{const result=await db.query('SELECT commune,enabled,updated_at FROM signal_moi.environmental_climate_subscriptions WHERE user_id=$1 ORDER BY commune',[req.user.id]);res.json({success:true,subscriptions:result.rows});}
+  catch(error){console.error('[VERT CLIMATE SUBSCRIPTIONS]',error.message);res.status(500).json({success:false,error:'Consultation des abonnements impossible.'});}
+});
+router.post('/climate/subscriptions',protect,async(req,res)=>{
+  const commune=cleanText(req.body?.commune,120);
+  if(!commune)return res.status(400).json({success:false,error:'Commune obligatoire.'});
+  try{
+    const result=await db.query(`INSERT INTO signal_moi.environmental_climate_subscriptions(user_id,commune,enabled)
+      VALUES($1,$2,true) ON CONFLICT(user_id,commune) DO UPDATE SET enabled=true,updated_at=NOW()
+      RETURNING commune,enabled,updated_at`,[req.user.id,commune]);
+    res.status(201).json({success:true,subscription:result.rows[0],message:'Vous recevrez les alertes climatiques détectées pour cette commune.'});
+  }catch(error){console.error('[VERT CLIMATE SUBSCRIBE]',error.message);res.status(500).json({success:false,error:'Activation des alertes impossible.'});}
+});
+router.delete('/climate/subscriptions/:commune',protect,async(req,res)=>{
+  const commune=cleanText(req.params.commune,120);
+  try{await db.query('DELETE FROM signal_moi.environmental_climate_subscriptions WHERE user_id=$1 AND LOWER(commune)=LOWER($2)',[req.user.id,commune]);res.json({success:true});}
+  catch(error){console.error('[VERT CLIMATE UNSUBSCRIBE]',error.message);res.status(500).json({success:false,error:'Désactivation impossible.'});}
+});
+router.get('/climate/alerts',protect,async(req,res)=>{
+  try{const result=await db.query(`SELECT a.id,a.commune,a.alert_code,a.level,a.title,a.message,a.forecast_date,a.source,a.created_at
+    FROM signal_moi.environmental_climate_alerts a
+    JOIN signal_moi.environmental_climate_subscriptions s ON LOWER(s.commune)=LOWER(a.commune)
+    WHERE s.user_id=$1 AND s.enabled=true AND a.forecast_date>=CURRENT_DATE
+    ORDER BY a.forecast_date,a.created_at DESC LIMIT 50`,[req.user.id]);res.json({success:true,alerts:result.rows});}
+  catch(error){console.error('[VERT CLIMATE ALERTS]',error.message);res.status(500).json({success:false,error:'Historique des alertes indisponible.'});}
+});
+
 module.exports=router;
