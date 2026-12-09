@@ -39,6 +39,16 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Éviter qu'une ancienne version de la page de téléchargement reste en cache.
+        source: '/download',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-store, max-age=0, must-revalidate',
+          },
+        ],
+      },
+      {
         // Laisser Next.js/Vercel appliquer le cache natif des pages statiques
         // et conserver les réponses privées pour les routes dynamiques.
         source: '/:path*',
