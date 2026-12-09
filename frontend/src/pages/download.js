@@ -2,7 +2,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useState } from 'react'
 
-const APK_URL = 'https://github.com/julessane94-source/signal-moi/releases/download/android-v1.0.0/signal-moi-citoyen.apk'
+const APK_URL = 'https://github.com/julessane94-source/signal-moi/releases/download/android-v1.0.1/signal-moi-citoyen.apk'
 
 export default function DownloadApp() {
   const [choice, setChoice] = useState(null)
