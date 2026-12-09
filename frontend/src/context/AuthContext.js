@@ -95,7 +95,7 @@ export const AuthProvider = ({ children }) => {
       setUser(normalizeUser(userData))
       toast.success(`Bienvenue ${userData.prenom} !`)
       const role = normalizeRole(userData.role)
-      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', environnement: '/vert', environnementaliste: '/vert', coordinateur_vert: '/vert', relais_vert: '/vert', citoyen: '/citizen/dashboard' }
+      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', environnement: '/vert/espace', environnementaliste: '/vert/espace', coordinateur_vert: '/vert/espace', relais_vert: '/vert/espace', citoyen: '/citizen/dashboard' }
       // eslint-disable-next-line react-hooks/exhaustive-deps
       setTimeout(() => router.push(routes[role] || '/'), 100)
       return true
@@ -121,7 +121,7 @@ export const AuthProvider = ({ children }) => {
       toast.success('Inscription réussie !')
       // eslint-disable-next-line react-hooks/exhaustive-deps
       const role = normalizeRole(userDataResponse.role)
-      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', environnement: '/vert', environnementaliste: '/vert', coordinateur_vert: '/vert', relais_vert: '/vert', citoyen: '/citizen/dashboard' }
+      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', environnement: '/vert/espace', environnementaliste: '/vert/espace', coordinateur_vert: '/vert/espace', relais_vert: '/vert/espace', citoyen: '/citizen/dashboard' }
       setTimeout(() => router.push(routes[role] || '/'), 100)
       return true
     } catch (error) {
