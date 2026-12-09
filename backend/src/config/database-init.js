@@ -44,7 +44,8 @@ const initializeDatabase = async () => {
     'migrations/022_create_environmental_observatory.sql',
     'migrations/023_create_environmental_habitats.sql',
     'migrations/024_add_post_category.sql',
-    'migrations/025_add_signalement_confirmations.sql'
+    'migrations/025_add_signalement_confirmations.sql',
+    'migrations/026_create_environmental_operations_and_climate.sql'
   ].map((relativePath) => path.join(databaseRoot, relativePath));
 
   for (const file of schemaFiles) {
