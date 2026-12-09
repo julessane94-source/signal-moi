@@ -92,6 +92,7 @@ router.patch('/tasks/:id/status',protect,async(req,res)=>{
     if(next==='soumise'&&(!isAssignee&&!isCoordinator))return res.status(403).json({success:false,error:'Seul l’agent chargé de la mission peut soumettre son résultat.'});
     if(next==='soumise'&&!resultSummary)return res.status(400).json({success:false,error:'Décrivez le résultat avant de soumettre la mission.'});
     if(next==='validee'&&task.status!=='soumise')return res.status(409).json({success:false,error:'Seule une mission soumise peut être validée.'});
+    if(next==='a_reprendre'&&!validationComment)return res.status(400).json({success:false,error:'Expliquez les corrections attendues avant de renvoyer la mission.'});
     if(next==='a_reprendre'&&task.status!=='soumise')return res.status(409).json({success:false,error:'Seule une mission soumise peut être renvoyée pour reprise.'});
     const updated=await db.query(`UPDATE signal_moi.environmental_tasks SET status=$2,result_summary=CASE WHEN $3<>'' THEN $3 ELSE result_summary END,
       submitted_at=CASE WHEN $2='soumise' THEN NOW() ELSE submitted_at END,
@@ -174,6 +175,7 @@ router.get('/climate/alerts',protect,async(req,res)=>{
 
 const IMAGE_MIME_EXTENSIONS = { 'image/jpeg':['.jpg','.jpeg'], 'image/png':['.png'], 'image/webp':['.webp'] };
 router.post('/tasks/:id/evidence',protect,async(req,res)=>{
+  if(!hasCapability(req.user,'field:submit'))return res.status(403).json({success:false,error:'Accès réservé aux équipes Signal-Moi Vert.'});
   const evidenceType=cleanText(req.body?.evidenceType,16);
   const fileName=cleanText(req.body?.fileName,255);
   const dataUrl=String(req.body?.dataUrl||'');
@@ -202,6 +204,7 @@ router.post('/tasks/:id/evidence',protect,async(req,res)=>{
   }catch(error){console.error('[VERT TASK EVIDENCE CREATE]',error.message);res.status(500).json({success:false,error:'Enregistrement de la preuve impossible.'});}
 });
 router.get('/tasks/:id/evidence',protect,async(req,res)=>{
+  if(!hasCapability(req.user,'field:submit'))return res.status(403).json({success:false,error:'Accès réservé aux équipes Signal-Moi Vert.'});
   try{
     const found=await db.query('SELECT id,commune,assigned_to FROM signal_moi.environmental_tasks WHERE id=$1',[req.params.id]);
     const task=found.rows[0];if(!task||!canAccessCommune(req.user,task.commune))return res.status(404).json({success:false,error:'Mission introuvable.'});
