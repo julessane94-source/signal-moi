@@ -44,6 +44,8 @@ const postsRoutes = require('./routes/posts.routes');
 const accountRoutes = require('./routes/account');
 const environmentalRoutes = require('./routes/environmental.routes');
 const environmentalObservatoryRoutes = require('./routes/environmental.observatory.routes');
+const environmentalOperationsRoutes = require('./routes/environmental.operations.routes');
+const { runClimateNotifications } = require('./services/environmental-climate.service');
 
 const app = express();
 // Render termine TLS et transmet l'IP client via un seul proxy de confiance.
@@ -160,6 +162,7 @@ app.use('/api/statistics', statisticsRoutes); // Statistiques pour admin et coll
 app.use('/api/posts', postsRoutes); // Blog posts
 app.use('/api/environmental', environmentalRoutes.router); // Registre Signal-Moi Vert, indépendant du circuit Police
 app.use('/api/environmental', environmentalObservatoryRoutes); // Cartographie, biodiversité, relevés et rapports
+app.use('/api/environmental', environmentalOperationsRoutes); // Missions synchronisées et alertes climatiques
 
 // Debug routes (dev only)
 if (process.env.NODE_ENV === 'development') {
@@ -332,6 +335,11 @@ global.io = io;
 const startServer = async () => {
     try {
         await initializeDatabase();
+        // Détection des alertes météo toutes les 3 heures pour les communes auxquelles
+        // les utilisateurs se sont abonnés. Les contraintes uniques évitent les doublons.
+        const climateTimer = setInterval(() => runClimateNotifications().catch((error) => console.error('[VERT CLIMATE JOB]', error.message)), 3 * 60 * 60 * 1000);
+        if (typeof climateTimer.unref === 'function') climateTimer.unref();
+        setTimeout(() => runClimateNotifications().catch((error) => console.error('[VERT CLIMATE JOB]', error.message)), 15000).unref?.();
         
         // Démarrer le serveur
         server.listen(PORT, '0.0.0.0', () => {
