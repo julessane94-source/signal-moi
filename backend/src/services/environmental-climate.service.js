@@ -41,7 +41,7 @@ async function forecast(commune){
   }));
   const alerts=[];
   for(const day of days){
-    if(Number(day.precipitationProbability)>=70||Number(day.precipitationMm)>=30)alerts.push({code:'pluie_forte',level:Number(day.precipitationMm)>=50?'elevee':'moderee',date:day.date,title:'Risque de fortes pluies',message:`Pluie prévue : ${day.precipitationMm} mm, probabilité maximale ${day.precipitationProbability} %.`});
+    if((Number(day.precipitationProbability)>=70&&Number(day.precipitationMm)>=5)||Number(day.precipitationMm)>=30)alerts.push({code:'pluie_forte',level:Number(day.precipitationMm)>=50?'elevee':'moderee',date:day.date,title:'Risque de fortes pluies',message:`Pluie prévue : ${day.precipitationMm} mm, probabilité maximale ${day.precipitationProbability} %.`});
     if(Number(day.windMaxKmh)>=50)alerts.push({code:'vent_fort',level:Number(day.windMaxKmh)>=70?'elevee':'moderee',date:day.date,title:'Vents soutenus',message:`Rafales/vents maximum prévus : ${day.windMaxKmh} km/h.`});
     if(Number(day.temperatureMax)>=40)alerts.push({code:'chaleur',level:Number(day.temperatureMax)>=43?'elevee':'moderee',date:day.date,title:'Vigilance chaleur',message:`Température maximale prévue : ${day.temperatureMax} °C.`});
   }
