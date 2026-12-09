@@ -36,7 +36,7 @@ router.get('/tasks', protect, async (req,res) => {
     if(req.query.status && TASK_STATUSES.has(req.query.status)){values.push(req.query.status);where.push(`t.status=$${values.length}`);}
     values.push(Math.min(Math.max(Number.parseInt(req.query.limit,10)||100,1),200));
     const result=await db.query(
-      `SELECT t.id,t.title,t.description,t.commune,t.locality,t.priority,t.status,t.assigned_to,t.created_by,t.due_at,t.result_summary,t.submitted_at,t.validated_at,t.created_at,t.updated_at,
+      `SELECT t.id,t.title,t.description,t.commune,t.locality,t.priority,t.status,t.assigned_to,t.created_by,t.due_at,t.result_summary,t.submitted_at,t.validated_at,t.result_latitude,t.result_longitude,t.validation_comment,t.created_at,t.updated_at,
        a.prenom AS assignee_first_name,a.nom AS assignee_last_name,a.role AS assignee_role,
        c.prenom AS creator_first_name,c.nom AS creator_last_name
        FROM signal_moi.environmental_tasks t
