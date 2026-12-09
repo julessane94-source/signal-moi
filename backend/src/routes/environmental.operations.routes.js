@@ -36,7 +36,7 @@ router.get('/tasks', protect, async (req,res) => {
     if(req.query.status && TASK_STATUSES.has(req.query.status)){values.push(req.query.status);where.push(`t.status=$${values.length}`);}
     values.push(Math.min(Math.max(Number.parseInt(req.query.limit,10)||100,1),200));
     const result=await db.query(
-      `SELECT t.id,t.title,t.description,t.commune,t.locality,t.priority,t.status,t.assigned_to,t.created_by,t.due_at,t.result_summary,t.submitted_at,t.validated_at,t.created_at,t.updated_at,
+      `SELECT t.id,t.title,t.description,t.commune,t.locality,t.priority,t.status,t.assigned_to,t.created_by,t.due_at,t.result_summary,t.submitted_at,t.validated_at,t.result_latitude,t.result_longitude,t.validation_comment,t.created_at,t.updated_at,
        a.prenom AS assignee_first_name,a.nom AS assignee_last_name,a.role AS assignee_role,
        c.prenom AS creator_first_name,c.nom AS creator_last_name
        FROM signal_moi.environmental_tasks t
@@ -75,6 +75,10 @@ router.post('/tasks', protect, async(req,res)=>{
 router.patch('/tasks/:id/status',protect,async(req,res)=>{
   const next=cleanText(req.body?.status,24),comment=cleanText(req.body?.comment,3000);
   const resultSummary=cleanText(req.body?.resultSummary,5000);
+  const validationComment=cleanText(req.body?.validationComment,3000);
+  const latitude=req.body?.latitude==null||req.body.latitude===''?null:Number(req.body.latitude);
+  const longitude=req.body?.longitude==null||req.body.longitude===''?null:Number(req.body.longitude);
+  if ((latitude===null)!==(longitude===null) || (latitude!==null&&(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180))) return res.status(400).json({success:false,error:'Coordonnées GPS invalides.'});
   if(!TASK_STATUSES.has(next))return res.status(400).json({success:false,error:'Statut de mission invalide.'});
   try{
     const current=await db.query('SELECT * FROM signal_moi.environmental_tasks WHERE id=$1',[req.params.id]);
@@ -88,13 +92,18 @@ router.patch('/tasks/:id/status',protect,async(req,res)=>{
     if(next==='soumise'&&(!isAssignee&&!isCoordinator))return res.status(403).json({success:false,error:'Seul l’agent chargé de la mission peut soumettre son résultat.'});
     if(next==='soumise'&&!resultSummary)return res.status(400).json({success:false,error:'Décrivez le résultat avant de soumettre la mission.'});
     if(next==='validee'&&task.status!=='soumise')return res.status(409).json({success:false,error:'Seule une mission soumise peut être validée.'});
+    if(next==='a_reprendre'&&!validationComment)return res.status(400).json({success:false,error:'Expliquez les corrections attendues avant de renvoyer la mission.'});
+    if(next==='a_reprendre'&&task.status!=='soumise')return res.status(409).json({success:false,error:'Seule une mission soumise peut être renvoyée pour reprise.'});
     const updated=await db.query(`UPDATE signal_moi.environmental_tasks SET status=$2,result_summary=CASE WHEN $3<>'' THEN $3 ELSE result_summary END,
       submitted_at=CASE WHEN $2='soumise' THEN NOW() ELSE submitted_at END,
-      validated_by=CASE WHEN $2='validee' THEN $4 ELSE validated_by END,
-      validated_at=CASE WHEN $2='validee' THEN NOW() ELSE validated_at END,updated_at=NOW()
-      WHERE id=$1 RETURNING *`,[task.id,next,resultSummary,req.user.id]);
+      result_latitude=CASE WHEN $2='soumise' THEN $4 ELSE result_latitude END,
+      result_longitude=CASE WHEN $2='soumise' THEN $5 ELSE result_longitude END,
+      validated_by=CASE WHEN $2='validee' THEN $6 ELSE validated_by END,
+      validated_at=CASE WHEN $2='validee' THEN NOW() ELSE validated_at END,
+      validation_comment=CASE WHEN $2='soumise' THEN NULL WHEN $2 IN ('validee','a_reprendre') AND $7<>'' THEN $7 ELSE validation_comment END,updated_at=NOW()
+      WHERE id=$1 RETURNING *`,[task.id,next,resultSummary,latitude,longitude,req.user.id,validationComment]);
     await db.query(`INSERT INTO signal_moi.environmental_task_events(task_id,actor_id,previous_status,new_status,comment)
-      VALUES($1,$2,$3,$4,$5)`,[task.id,req.user.id,task.status,next,comment||resultSummary||null]);
+      VALUES($1,$2,$3,$4,$5)`,[task.id,req.user.id,task.status,next,comment||validationComment||resultSummary||null]);
     const recipients=new Set([String(task.created_by),String(task.assigned_to)]);
     for(const userId of recipients) if(userId!==String(req.user.id)) await notify(userId,'Mise à jour d’une mission Vert',`La mission « ${task.title} » est maintenant : ${next.replace('_',' ')}.`,task.id);
     res.json({success:true,task:updated.rows[0]});
@@ -161,6 +170,65 @@ router.get('/climate/alerts',protect,async(req,res)=>{
     WHERE s.user_id=$1 AND s.enabled=true AND a.forecast_date>=CURRENT_DATE
     ORDER BY a.forecast_date,a.created_at DESC LIMIT 50`,[req.user.id]);res.json({success:true,alerts:result.rows});}
   catch(error){console.error('[VERT CLIMATE ALERTS]',error.message);res.status(500).json({success:false,error:'Historique des alertes indisponible.'});}
+});
+
+
+const IMAGE_MIME_EXTENSIONS = { 'image/jpeg':['.jpg','.jpeg'], 'image/png':['.png'], 'image/webp':['.webp'] };
+router.post('/tasks/:id/evidence',protect,async(req,res)=>{
+  if(!hasCapability(req.user,'field:submit'))return res.status(403).json({success:false,error:'Accès réservé aux équipes Signal-Moi Vert.'});
+  const evidenceType=cleanText(req.body?.evidenceType,16);
+  const fileName=cleanText(req.body?.fileName,255);
+  const dataUrl=String(req.body?.dataUrl||'');
+  const latitude=req.body?.latitude==null||req.body.latitude===''?null:Number(req.body.latitude);
+  const longitude=req.body?.longitude==null||req.body.longitude===''?null:Number(req.body.longitude);
+  if(!['avant','apres','autre'].includes(evidenceType))return res.status(400).json({success:false,error:'Type de preuve invalide.'});
+  if((latitude===null)!==(longitude===null)||(latitude!==null&&(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180)))return res.status(400).json({success:false,error:'Coordonnées GPS invalides.'});
+  const match=dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if(!match)return res.status(400).json({success:false,error:'Fichier invalide. Formats acceptés : JPG, PNG, WebP.'});
+  const buffer=Buffer.from(match[2],'base64');
+  if(!buffer.length||buffer.length>5*1024*1024)return res.status(413).json({success:false,error:'La preuve doit faire au maximum 5 Mo.'});
+  const validSignature=(match[1]==='image/jpeg'&&buffer.length>3&&buffer[0]===0xff&&buffer[1]===0xd8&&buffer[2]===0xff)||(match[1]==='image/png'&&buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])))||(match[1]==='image/webp'&&buffer.length>=12&&buffer.toString('ascii',0,4)==='RIFF'&&buffer.toString('ascii',8,12)==='WEBP');
+  if(!validSignature)return res.status(400).json({success:false,error:'Le contenu du fichier ne correspond pas à une image valide.'});
+  const extension=require('path').extname(fileName).toLowerCase();
+  if(!IMAGE_MIME_EXTENSIONS[match[1]]?.includes(extension))return res.status(400).json({success:false,error:'Le nom du fichier ne correspond pas à son format.'});
+  try{
+    const found=await db.query('SELECT id,commune,assigned_to,status FROM signal_moi.environmental_tasks WHERE id=$1',[req.params.id]);
+    const task=found.rows[0];if(!task||!canAccessCommune(req.user,task.commune))return res.status(404).json({success:false,error:'Mission introuvable.'});
+    const allowed=String(task.assigned_to)===String(req.user.id)||COORDINATORS.has(ROLE(req))||EXPERTS.has(ROLE(req));
+    if(!allowed)return res.status(403).json({success:false,error:'Vous ne pouvez pas joindre une preuve à cette mission.'});
+    if(!['a_faire','en_cours','a_reprendre','soumise'].includes(task.status))return res.status(409).json({success:false,error:'Cette mission ne reçoit plus de preuves.'});
+    const saved=await db.query(`INSERT INTO signal_moi.environmental_task_evidence
+      (task_id,uploaded_by,evidence_type,file_name,mime_type,file_size,file_data,latitude,longitude)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      RETURNING id,evidence_type,file_name,mime_type,file_size,latitude,longitude,created_at`,
+      [task.id,req.user.id,evidenceType,fileName,match[1],buffer.length,buffer,latitude,longitude]);
+    res.status(201).json({success:true,evidence:saved.rows[0]});
+  }catch(error){console.error('[VERT TASK EVIDENCE CREATE]',error.message);res.status(500).json({success:false,error:'Enregistrement de la preuve impossible.'});}
+});
+router.get('/tasks/:id/evidence',protect,async(req,res)=>{
+  if(!hasCapability(req.user,'field:submit'))return res.status(403).json({success:false,error:'Accès réservé aux équipes Signal-Moi Vert.'});
+  try{
+    const found=await db.query('SELECT id,commune,assigned_to FROM signal_moi.environmental_tasks WHERE id=$1',[req.params.id]);
+    const task=found.rows[0];if(!task||!canAccessCommune(req.user,task.commune))return res.status(404).json({success:false,error:'Mission introuvable.'});
+    if(ROLE(req)==='relais_vert'&&String(task.assigned_to)!==String(req.user.id))return res.status(403).json({success:false,error:'Accès non autorisé.'});
+    const rows=await db.query(`SELECT id,evidence_type,file_name,mime_type,file_size,latitude,longitude,created_at
+      FROM signal_moi.environmental_task_evidence
+      WHERE task_id=$1 ORDER BY created_at ASC LIMIT 30`,[task.id]);
+    res.json({success:true,evidence:rows.rows});
+  }catch(error){console.error('[VERT TASK EVIDENCE LIST]',error.message);res.status(500).json({success:false,error:'Chargement des preuves impossible.'});}
+});
+
+
+router.get('/tasks/:id/evidence/:evidenceId',protect,async(req,res)=>{
+  if(!hasCapability(req.user,'field:submit'))return res.status(403).json({success:false,error:'Accès réservé aux équipes Signal-Moi Vert.'});
+  try{
+    const found=await db.query('SELECT id,commune,assigned_to FROM signal_moi.environmental_tasks WHERE id=$1',[req.params.id]);
+    const task=found.rows[0];if(!task||!canAccessCommune(req.user,task.commune))return res.status(404).json({success:false,error:'Mission introuvable.'});
+    if(ROLE(req)==='relais_vert'&&String(task.assigned_to)!==String(req.user.id))return res.status(403).json({success:false,error:'Accès non autorisé.'});
+    const file=await db.query('SELECT mime_type,file_data FROM signal_moi.environmental_task_evidence WHERE id=$1 AND task_id=$2',[req.params.evidenceId,task.id]);
+    if(!file.rows[0])return res.status(404).json({success:false,error:'Preuve introuvable.'});
+    res.setHeader('Cache-Control','private, no-store');res.type(file.rows[0].mime_type).send(file.rows[0].file_data);
+  }catch(error){console.error('[VERT TASK EVIDENCE FILE]',error.message);res.status(500).json({success:false,error:'Lecture de la preuve impossible.'});}
 });
 
 module.exports=router;

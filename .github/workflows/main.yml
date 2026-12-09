@@ -47,7 +47,7 @@ jobs:
       - run: npm run build
 
   postgres-migration:
-    name: PostgreSQL migrations 021–025 smoke test
+    name: PostgreSQL migrations 021–027 smoke test
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -69,12 +69,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - name: Apply base schema and migrations 021–025 twice
+      - name: Apply base schema and migrations 021–027 twice
         env:
           PGPASSWORD: postgres
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f database/init_postgres.sql
-          for migration in 021_create_environmental_register.sql 022_create_environmental_observatory.sql 023_create_environmental_habitats.sql; do
+          for migration in 021_create_environmental_register.sql 022_create_environmental_observatory.sql 023_create_environmental_habitats.sql 026_create_environmental_operations_and_climate.sql 027_add_environmental_task_evidence.sql; do
             psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f "database/migrations/$migration"
             psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f "database/migrations/$migration"
           done
@@ -86,7 +86,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT to_regclass('signal_moi.environmental_reports') AS reports, to_regclass('signal_moi.environmental_report_events') AS events, to_regclass('signal_moi.environmental_observations') AS observations, to_regclass('signal_moi.biodiversity_records') AS biodiversity, to_regclass('signal_moi.environmental_habitats') AS habitats;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT to_regclass('signal_moi.environmental_reports') AS reports, to_regclass('signal_moi.environmental_report_events') AS events, to_regclass('signal_moi.environmental_observations') AS observations, to_regclass('signal_moi.biodiversity_records') AS biodiversity, to_regclass('signal_moi.environmental_habitats') AS habitats, to_regclass('signal_moi.environmental_tasks') AS tasks, to_regclass('signal_moi.environmental_task_evidence') AS task_evidence;"
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT indexname FROM pg_indexes WHERE schemaname = 'signal_moi' AND indexname IN ('idx_environmental_reports_status_created', 'idx_environmental_reports_commune_created', 'idx_environmental_reports_creator', 'idx_environmental_report_events_report') ORDER BY indexname;"
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT to_regclass('signal_moi.signalement_confirmations') AS citizen_confirmations;"
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT indexname FROM pg_indexes WHERE schemaname = 'signal_moi' AND indexname IN ('idx_signalement_confirmations_case', 'idx_signalement_confirmations_updated') ORDER BY indexname;"
