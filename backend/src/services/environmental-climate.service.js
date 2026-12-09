@@ -30,8 +30,12 @@ async function forecast(commune){
   if(cached&&cached.until>Date.now())return cached.value;
   const place=await geocode(commune);
   const params=new URLSearchParams({latitude:String(place.latitude),longitude:String(place.longitude),daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max',timezone:'Africa/Dakar',forecast_days:'3'});
-  const response=await fetch('https://api.open-meteo.com/v1/forecast?'+params.toString());
-  if(!response.ok)throw new Error('Prévisions météorologiques temporairement indisponibles.');
+  const response=await fetch('https://api.open-meteo.com/v1/forecast?'+params.toString(),{headers:{'User-Agent':'Signal-Moi-Vert/1.0'}});
+  if(!response.ok){
+    const upstreamBody=await response.text().catch(()=> '');
+    console.error('[VERT CLIMATE UPSTREAM]',response.status,upstreamBody.slice(0,500));
+    throw new Error('Prévisions météorologiques temporairement indisponibles (service météo HTTP '+response.status+').');
+  }
   const data=await response.json();
   const days=(data.daily?.time||[]).map((date,index)=>({
     date,weatherCode:data.daily.weather_code?.[index],condition:weatherCodeText(data.daily.weather_code?.[index]),
