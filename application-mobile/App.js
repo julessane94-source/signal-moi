@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator, Alert, Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable,
-  RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TextInput, View
+  AppState, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TextInput, View
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -168,6 +168,8 @@ function AppContent() {
   const [weather, setWeather] = useState(null);
   const [weatherBusy, setWeatherBusy] = useState(false);
   const [weatherAlertsEnabled, setWeatherAlertsEnabled] = useState(false);
+  const [climateAlerts, setClimateAlerts] = useState([]);
+  const [climateCommune, setClimateCommune] = useState('');
   const [supermanInput, setSupermanInput] = useState('');
   const [supermanMessages, setSupermanMessages] = useState([{ from: 'bot', text: 'Bonjour ! Je suis SUPERMAN, votre assistant Signal-Moi. Je peux vous aider à signaler un problème, suivre un dossier, participer à une campagne ou comprendre les services de la plateforme.' }]);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -221,6 +223,18 @@ function AppContent() {
   useEffect(() => {
     if (token && user) loadData();
   }, [token, user?.role]);
+
+  useEffect(() => {
+    if (!token || !user || !weatherAlertsEnabled) return undefined;
+    const syncWhenActive = state => {
+      if (state === 'active') syncClimateAlerts({ silent: true });
+    };
+    const subscription = AppState.addEventListener('change', syncWhenActive);
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active') syncClimateAlerts({ silent: true });
+    }, 3 * 60 * 60 * 1000);
+    return () => { subscription.remove(); clearInterval(interval); };
+  }, [token, user?.ville, user?.commune, weatherAlertsEnabled]);
 
   useEffect(() => {
     async function finishGoogleSignIn() {
@@ -480,61 +494,87 @@ function AppContent() {
     setScreen('main'); setTab('home');
   }
 
-  async function enableWeatherAlerts() {
-    setWeatherBusy(true);
+  async function syncClimateAlerts({ requestPermission = false, silent = false } = {}) {
     try {
-      const permission = await Notifications.requestPermissionsAsync();
+      let permission = await Notifications.getPermissionsAsync();
+      if (!permission.granted && requestPermission) permission = await Notifications.requestPermissionsAsync();
       if (!permission.granted && permission.status !== 'granted') {
-        Alert.alert('Notifications désactivées', 'Autorisez les notifications dans les paramètres du téléphone pour recevoir les alertes météo.');
-        return;
+        if (!silent) Alert.alert('Notifications désactivées', 'Autorisez les notifications dans les paramètres du téléphone pour recevoir les alertes climatiques.');
+        return false;
       }
-      const locationPermission = await Location.requestForegroundPermissionsAsync();
-      if (locationPermission.status !== 'granted') {
-        Alert.alert('Localisation nécessaire', 'Les alertes météo locales nécessitent votre autorisation GPS. Votre position n’est utilisée que pour obtenir les prévisions.');
-        return;
+      let commune = String(user?.ville || user?.commune || '').trim();
+      if (!commune) {
+        const locationPermission = await Location.requestForegroundPermissionsAsync();
+        if (locationPermission.status !== 'granted') {
+          if (!silent) Alert.alert('Commune nécessaire', 'Renseignez votre ville dans votre profil ou autorisez temporairement la localisation pour identifier votre commune.');
+          return false;
+        }
+        const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        const places = await Location.reverseGeocodeAsync({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        const place = places?.[0] || {};
+        commune = String(place.subregion || place.city || place.district || place.region || '').trim();
       }
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-      setCoords(point);
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${point.latitude}&longitude=${point.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=precipitation_probability,precipitation,weather_code,wind_speed_10m&forecast_days=1&timezone=auto`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Le service météo est momentanément indisponible.');
-      const data = await response.json();
-      setWeather(data);
-      const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-      await Promise.all(scheduled.filter(item => item.content?.data?.kind === 'signal-moi-weather').map(item => Notifications.cancelScheduledNotificationAsync(item.identifier)));
-      const times = data.hourly?.time || [];
-      const probabilities = data.hourly?.precipitation_probability || [];
-      const rain = data.hourly?.precipitation || [];
-      const codes = data.hourly?.weather_code || [];
-      const winds = data.hourly?.wind_speed_10m || [];
+      if (!commune) throw new Error('Impossible d’identifier votre commune. Renseignez-la dans votre profil.');
+      const encodedCommune = encodeURIComponent(commune);
+      await api('/environmental/climate/subscriptions', { method: 'POST', body: { commune } });
+      const [forecastResult, savedResult] = await Promise.all([
+        api('/environmental/climate/forecast?commune=' + encodedCommune),
+        api('/environmental/climate/alerts')
+      ]);
+      const forecast = forecastResult.forecast || {};
+      const combined = [
+        ...(Array.isArray(forecast.alerts) ? forecast.alerts.map(item => ({ ...item, forecast_date: item.date })) : []),
+        ...(Array.isArray(savedResult.alerts) ? savedResult.alerts : [])
+      ];
+      const unique = new Map();
+      combined.forEach(item => {
+        const date = String(item.forecast_date || item.date || '').slice(0, 10);
+        const code = item.alert_code || item.code || item.title || 'climat';
+        const key = [commune.toLowerCase(), code, date].join('|');
+        if (date && !unique.has(key)) unique.set(key, { ...item, date, key });
+      });
+      const alerts = Array.from(unique.values()).sort((a, b) => a.date.localeCompare(b.date));
+      setClimateCommune(commune);
+      setClimateAlerts(alerts);
+      let scheduledKeys = {};
+      try { scheduledKeys = JSON.parse((await AsyncStorage.getItem('signal_moi_climate_scheduled')) || '{}'); } catch {}
       const now = Date.now();
-      const alerts = [];
-      for (let i = 0; i < times.length; i++) {
-        const at = new Date(times[i]).getTime();
-        if (!Number.isFinite(at) || at <= now + 10 * 60 * 1000 || at > now + 18 * 60 * 60 * 1000) continue;
-        const code = Number(codes[i] || 0), probability = Number(probabilities[i] || 0), amount = Number(rain[i] || 0), wind = Number(winds[i] || 0);
-        let alert = null;
-        if ([95, 96, 99].includes(code)) alert = { title: 'Orages annoncés', body: 'Des orages sont prévus dans votre secteur. Évitez les zones exposées et mettez-vous à l’abri.' };
-        else if ([65, 67, 82].includes(code) || (probability >= 80 && amount >= 5)) alert = { title: 'Fortes pluies annoncées', body: 'Des précipitations importantes sont prévues. Soyez prudents près des cours d’eau et des zones inondables.' };
-        else if (wind >= 55) alert = { title: 'Vents forts annoncés', body: 'Des vents soutenus sont prévus. Éloignez-vous des arbres et objets pouvant tomber.' };
-        if (alert && !alerts.some(item => item.title === alert.title)) alerts.push({ ...alert, date: new Date(at) });
-        if (alerts.length >= 3) break;
-      }
       for (const alert of alerts) {
-        await Notifications.scheduleNotificationAsync({
-          content: { title: alert.title, body: alert.body, sound: true, data: { kind: 'signal-moi-weather' } },
-          trigger: alert.date
+        if (scheduledKeys[alert.key]) continue;
+        const date = new Date(alert.date + 'T07:30:00');
+        const trigger = Number.isFinite(date.getTime()) && date.getTime() > now + 5 * 60 * 1000 ? date : null;
+        const identifier = await Notifications.scheduleNotificationAsync({
+          content: {
+            title: alert.title || 'Vigilance climatique · ' + commune,
+            body: (alert.message || 'Un phénomène climatique nécessite votre attention.') + ' Commune : ' + commune + '. Prévision indicative, consultez les consignes officielles.',
+            sound: true,
+            data: { kind: 'signal-moi-climate', commune, alertKey: alert.key }
+          },
+          trigger
         });
+        scheduledKeys[alert.key] = identifier;
       }
+      await AsyncStorage.setItem('signal_moi_climate_scheduled', JSON.stringify(scheduledKeys));
       setWeatherAlertsEnabled(true);
       await AsyncStorage.setItem('signal_moi_weather_alerts_enabled', 'true');
-      Alert.alert(alerts.length ? 'Alertes météo programmées' : 'Aucune alerte météo prévue', alerts.length ? `${alerts.length} notification(s) locale(s) programmée(s) pour les prochaines heures. Elles ne sont pas actualisées automatiquement : relancez cette vérification pour renouveler les prévisions.` : 'Aucun phénomène météo important détecté dans les 18 prochaines heures. Aucune notification météo n’a été programmée. Relancez cette vérification plus tard pour actualiser les prévisions.');
+      if (!silent) Alert.alert(
+        'Vigilance climatique activée',
+        alerts.length
+          ? 'Votre téléphone est abonné aux alertes de ' + commune + '. ' + alerts.length + ' phénomène(s) détecté(s) sur les prévisions disponibles. Les alertes sont synchronisées lorsque vous ouvrez l’application.'
+          : 'Votre téléphone est maintenant abonné aux alertes de ' + commune + '. Aucun seuil de vigilance n’est actuellement atteint ; les prévisions seront vérifiées à la prochaine ouverture de l’application.'
+      );
+      return true;
     } catch (e) {
-      Alert.alert('Météo indisponible', e.message || 'Impossible de récupérer les prévisions.');
-    } finally {
-      setWeatherBusy(false);
+      if (!silent) Alert.alert('Synchronisation climatique impossible', e.message || 'Réessayez lorsque la connexion sera rétablie.');
+      return false;
     }
+  }
+
+  async function enableWeatherAlerts() {
+    setWeatherBusy(true);
+    try { await syncClimateAlerts({ requestPermission: true }); }
+    finally { setWeatherBusy(false); }
   }
 
   async function refreshWeather() {
