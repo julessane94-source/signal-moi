@@ -27,6 +27,7 @@ const notify = async (userId, title, message, referenceId, link='/vert/operation
 };
 
 router.get('/tasks', protect, async (req,res) => {
+  if (!hasCapability(req.user, 'field:submit')) return res.status(403).json({success:false,error:'Accès réservé aux équipes Signal-Moi Vert.'});
   const scope=ensureScope(req,res); if(!scope) return;
   try {
     const values=[]; const where=[];
@@ -101,6 +102,7 @@ router.patch('/tasks/:id/status',protect,async(req,res)=>{
 });
 
 router.get('/tasks/:id/events',protect,async(req,res)=>{
+  if (!hasCapability(req.user, 'field:submit')) return res.status(403).json({success:false,error:'Accès réservé aux équipes Signal-Moi Vert.'});
   try{
     const task=await db.query('SELECT id,commune,assigned_to,created_by FROM signal_moi.environmental_tasks WHERE id=$1',[req.params.id]);
     const item=task.rows[0];if(!item||!canAccessCommune(req.user,item.commune))return res.status(404).json({success:false,error:'Mission introuvable.'});
