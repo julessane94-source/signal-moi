@@ -50,3 +50,5 @@ CREATE TABLE IF NOT EXISTS signal_moi.environmental_climate_alerts (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_environmental_climate_alerts_dedupe ON signal_moi.environmental_climate_alerts(LOWER(commune), alert_code, forecast_date);
 CREATE INDEX IF NOT EXISTS idx_environmental_climate_alerts_date ON signal_moi.environmental_climate_alerts(forecast_date DESC, commune);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_climate_notification_delivery ON signal_moi.notifications(user_id, reference_id) WHERE type = 'climat' AND reference_id IS NOT NULL;
