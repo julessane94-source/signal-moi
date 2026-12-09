@@ -100,10 +100,10 @@ router.patch('/tasks/:id/status',protect,async(req,res)=>{
       result_longitude=CASE WHEN $2='soumise' THEN $5 ELSE result_longitude END,
       validated_by=CASE WHEN $2='validee' THEN $6 ELSE validated_by END,
       validated_at=CASE WHEN $2='validee' THEN NOW() ELSE validated_at END,
-      validation_comment=CASE WHEN $2 IN ('validee','a_reprendre') AND $7<>'' THEN $7 ELSE validation_comment END,updated_at=NOW()
+      validation_comment=CASE WHEN $2='soumise' THEN NULL WHEN $2 IN ('validee','a_reprendre') AND $7<>'' THEN $7 ELSE validation_comment END,updated_at=NOW()
       WHERE id=$1 RETURNING *`,[task.id,next,resultSummary,latitude,longitude,req.user.id,validationComment]);
     await db.query(`INSERT INTO signal_moi.environmental_task_events(task_id,actor_id,previous_status,new_status,comment)
-      VALUES($1,$2,$3,$4,$5)`,[task.id,req.user.id,task.status,next,comment||resultSummary||null]);
+      VALUES($1,$2,$3,$4,$5)`,[task.id,req.user.id,task.status,next,comment||validationComment||resultSummary||null]);
     const recipients=new Set([String(task.created_by),String(task.assigned_to)]);
     for(const userId of recipients) if(userId!==String(req.user.id)) await notify(userId,'Mise à jour d’une mission Vert',`La mission « ${task.title} » est maintenant : ${next.replace('_',' ')}.`,task.id);
     res.json({success:true,task:updated.rows[0]});
