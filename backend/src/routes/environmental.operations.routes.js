@@ -127,7 +127,7 @@ router.get('/team/assignable',protect,async(req,res)=>{
 const { forecast } = require('../services/environmental-climate.service');
 
 // Prévisions locales utilisables par les citoyens et les équipes Vert connectés.
-router.get('/climate/forecast', protect, async(req,res)=>{
+router.get('/climate/forecast', async(req,res)=>{
   const commune=cleanText(req.query.commune,120);
   if(!commune)return res.status(400).json({success:false,error:'Précisez une commune.'});
   try{const data=await forecast(commune);res.json({success:true,forecast:data});}
