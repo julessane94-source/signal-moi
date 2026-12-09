@@ -54,14 +54,19 @@ async function runClimateNotifications(){
     try{
       const data=await forecast(row.commune);
       for(const alert of data.alerts){
-        const inserted=await db.query(`INSERT INTO signal_moi.environmental_climate_alerts(commune,alert_code,level,title,message,forecast_date,source)
-          VALUES($1,$2,$3,$4,$5,$6,'Open-Meteo') ON CONFLICT (LOWER(commune),alert_code,forecast_date) DO NOTHING RETURNING id`,
-          [row.commune,alert.code,alert.level,alert.title,alert.message,alert.date]);
-        if(!inserted.rows[0])continue;
+        const saved=await db.query(`INSERT INTO signal_moi.environmental_climate_alerts(commune,alert_code,level,title,message,forecast_date,source)
+          VALUES($1,$2,$3,$4,$5,$6,'Open-Meteo')
+          ON CONFLICT (LOWER(commune),alert_code,forecast_date) DO UPDATE SET
+            level=EXCLUDED.level,title=EXCLUDED.title,message=EXCLUDED.message,source=EXCLUDED.source
+          RETURNING id`,[row.commune,alert.code,alert.level,alert.title,alert.message,alert.date]);
+        const alertId=saved.rows[0]?.id;
+        if(!alertId)continue;
         await db.query(`INSERT INTO signal_moi.notifications(id,user_id,type,titre,message,lien,reference_id,est_lu,created_at)
-          SELECT gen_random_uuid(),s.user_id,'climat',$2,$3,'/vert/climat',$4,false,NOW()
-          FROM signal_moi.environmental_climate_subscriptions s WHERE s.enabled=true AND LOWER(s.commune)=LOWER($1)`,
-          [row.commune,`Alerte climatique · ${row.commune}`,`${alert.title} — ${alert.message} Date prévue : ${alert.date}. Source : Open-Meteo (prévision automatique, non bulletin officiel).`,inserted.rows[0].id]);
+          SELECT gen_random_uuid(),s.user_id,'climat',$2,$3,'/vert/operations',$4,false,NOW()
+          FROM signal_moi.environmental_climate_subscriptions s
+          WHERE s.enabled=true AND LOWER(s.commune)=LOWER($1)
+          ON CONFLICT (user_id,reference_id) WHERE type='climat' AND reference_id IS NOT NULL DO NOTHING`,
+          [row.commune,`Alerte climatique · ${row.commune}`,`${alert.title} — ${alert.message} Date prévue : ${alert.date}. Source : Open-Meteo (prévision automatique, non bulletin officiel).`,alertId]);
       }
     }catch(error){console.error('[VERT CLIMATE NOTIFIER]',row.commune,error.message);}
   }
