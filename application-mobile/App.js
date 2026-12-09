@@ -760,7 +760,7 @@ function AppContent() {
       </View>
       <View style={styles.weatherCard}>
         <View style={styles.weatherHead}><View style={styles.weatherIcon}><Ionicons name="partly-sunny" size={23} color={C.orange} /></View><View style={{ flex: 1 }}><Text style={styles.weatherTitle}>Vigilance météo locale</Text><Text style={styles.weatherSub}>Prévisions et alertes de fortes pluies, orages et vents forts</Text></View></View>
-        <Text style={styles.weatherHint}>La vérification consulte les prévisions de votre secteur et programme des notifications locales pour les phénomènes détectés dans les 18 prochaines heures. Les prévisions ne sont pas surveillées ni actualisées automatiquement.</Text>
+        <Text style={styles.weatherHint}>Abonnez-vous aux alertes climatiques de votre commune. Les prévisions Signal-Moi Vert sont resynchronisées à l’ouverture de l’application et à son retour au premier plan.</Text>
         <Button title="Activer les alertes météo" icon="notifications-outline" onPress={enableWeatherAlerts} loading={weatherBusy} />
       </View>
       <SectionTitle title="Comment ça marche ?" />
