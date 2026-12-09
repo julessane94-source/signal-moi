@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS signal_moi.environmental_task_evidence (
   longitude DOUBLE PRECISION,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CHECK ((latitude IS NULL AND longitude IS NULL) OR
-         (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))
+         (latitude IS NOT NULL AND longitude IS NOT NULL AND
+          latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))
 );
 CREATE INDEX IF NOT EXISTS idx_environmental_task_evidence_task
   ON signal_moi.environmental_task_evidence(task_id, created_at);
