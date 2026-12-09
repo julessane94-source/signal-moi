@@ -209,7 +209,7 @@ router.get('/tasks/:id/evidence',protect,async(req,res)=>{
     const found=await db.query('SELECT id,commune,assigned_to FROM signal_moi.environmental_tasks WHERE id=$1',[req.params.id]);
     const task=found.rows[0];if(!task||!canAccessCommune(req.user,task.commune))return res.status(404).json({success:false,error:'Mission introuvable.'});
     if(ROLE(req)==='relais_vert'&&String(task.assigned_to)!==String(req.user.id))return res.status(403).json({success:false,error:'Accès non autorisé.'});
-    const rows=await db.query(`SELECT id,evidence_type,file_name,mime_type,file_size,latitude,longitude,created_at,
+    const rows=await db.query(`SELECT id,evidence_type,file_name,mime_type,file_size,latitude,longitude,created_at
       FROM signal_moi.environmental_task_evidence
       WHERE task_id=$1 ORDER BY created_at ASC LIMIT 30`,[task.id]);
     res.json({success:true,evidence:rows.rows});
