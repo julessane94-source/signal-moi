@@ -35,7 +35,7 @@ Les jetons de session sont stockés dans le stockage sécurisé du système avec
 - iOS bundleIdentifier : `sn.signalmoi.citoyen`
 - Expo slug : `signal-moi-citoyen`
 
-Aucun workflow de compilation APK historique n'est déclenché par les modifications de ce dossier.
+Le workflow `.github/workflows/mobile-application-apk.yml` compile et teste l'APK indépendant après les modifications de ce dossier sur les branches configurées. La version 1.0.1 inclut la synchronisation des alertes climatiques Signal-Moi Vert.
 
 ## Préparation iPhone / iOS
 
