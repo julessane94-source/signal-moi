@@ -210,10 +210,23 @@ router.get('/tasks/:id/evidence',protect,async(req,res)=>{
     const task=found.rows[0];if(!task||!canAccessCommune(req.user,task.commune))return res.status(404).json({success:false,error:'Mission introuvable.'});
     if(ROLE(req)==='relais_vert'&&String(task.assigned_to)!==String(req.user.id))return res.status(403).json({success:false,error:'Accès non autorisé.'});
     const rows=await db.query(`SELECT id,evidence_type,file_name,mime_type,file_size,latitude,longitude,created_at,
-      encode(file_data,'base64') AS encoded_data FROM signal_moi.environmental_task_evidence
-      WHERE task_id=$1 ORDER BY created_at ASC`,[task.id]);
-    res.json({success:true,evidence:rows.rows.map(({encoded_data,...item})=>({...item,dataUrl:`data:${item.mime_type};base64,${encoded_data}`}))});
+      FROM signal_moi.environmental_task_evidence
+      WHERE task_id=$1 ORDER BY created_at ASC LIMIT 30`,[task.id]);
+    res.json({success:true,evidence:rows.rows});
   }catch(error){console.error('[VERT TASK EVIDENCE LIST]',error.message);res.status(500).json({success:false,error:'Chargement des preuves impossible.'});}
+});
+
+
+router.get('/tasks/:id/evidence/:evidenceId',protect,async(req,res)=>{
+  if(!hasCapability(req.user,'field:submit'))return res.status(403).json({success:false,error:'Accès réservé aux équipes Signal-Moi Vert.'});
+  try{
+    const found=await db.query('SELECT id,commune,assigned_to FROM signal_moi.environmental_tasks WHERE id=$1',[req.params.id]);
+    const task=found.rows[0];if(!task||!canAccessCommune(req.user,task.commune))return res.status(404).json({success:false,error:'Mission introuvable.'});
+    if(ROLE(req)==='relais_vert'&&String(task.assigned_to)!==String(req.user.id))return res.status(403).json({success:false,error:'Accès non autorisé.'});
+    const file=await db.query('SELECT mime_type,file_data FROM signal_moi.environmental_task_evidence WHERE id=$1 AND task_id=$2',[req.params.evidenceId,task.id]);
+    if(!file.rows[0])return res.status(404).json({success:false,error:'Preuve introuvable.'});
+    res.setHeader('Cache-Control','private, no-store');res.type(file.rows[0].mime_type).send(file.rows[0].file_data);
+  }catch(error){console.error('[VERT TASK EVIDENCE FILE]',error.message);res.status(500).json({success:false,error:'Lecture de la preuve impossible.'});}
 });
 
 module.exports=router;
