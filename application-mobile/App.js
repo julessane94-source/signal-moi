@@ -229,6 +229,7 @@ function AppContent() {
     const syncWhenActive = state => {
       if (state === 'active') syncClimateAlerts({ silent: true });
     };
+    syncClimateAlerts({ silent: true });
     const subscription = AppState.addEventListener('change', syncWhenActive);
     const interval = setInterval(() => {
       if (AppState.currentState === 'active') syncClimateAlerts({ silent: true });
@@ -592,6 +593,7 @@ function AppContent() {
       const response = await fetch(url);
       if (!response.ok) throw new Error('Le service météo est momentanément indisponible.');
       setWeather(await response.json());
+      if (weatherAlertsEnabled) await syncClimateAlerts({ silent: true });
     } catch (e) { Alert.alert('Météo indisponible', e.message); }
     finally { setWeatherBusy(false); }
   }
@@ -793,7 +795,8 @@ function AppContent() {
         <View style={styles.statCard}><Text style={styles.statValue}>{notifications.filter(n => !n.est_lu).length}</Text><Text style={styles.statLabel}>Notifications</Text></View>
       </View>
       <View style={styles.weatherCard}><View style={styles.weatherHead}><View style={styles.weatherIcon}><Ionicons name="partly-sunny" size={23} color={C.orange} /></View><View style={{ flex: 1 }}><Text style={styles.weatherTitle}>Météo de votre secteur</Text><Text style={styles.weatherSub}>{weatherCurrent ? `${Math.round(weatherCurrent.temperature_2m)}°C · Vent ${Math.round(weatherCurrent.wind_speed_10m)} km/h · Humidité ${weatherCurrent.relative_humidity_2m}%` : 'Prévisions et vigilance locale'}</Text></View></View><Text style={styles.weatherHint}>Vérifiez les prévisions locales et programmez des notifications sur ce téléphone. Relancez la vérification pour actualiser les prochaines heures.</Text><View style={styles.weatherActions}><Button title="Vérifier les alertes météo" icon="notifications-outline" onPress={enableWeatherAlerts} loading={weatherBusy} /><Pressable onPress={refreshWeather} style={styles.weatherRefresh}><Ionicons name="refresh" size={19} color={C.green} /></Pressable></View></View>
-      <SectionTitle title="Accès rapides" />
+      {weatherAlertsEnabled ? <View style={styles.stepCard}><Text style={styles.stepNumber}>VIGILANCE CLIMATIQUE · {climateCommune || user?.ville || 'COMMUNE ABONNÉE'}</Text>{climateAlerts.length ? climateAlerts.slice(0, 3).map(item => <View key={item.key} style={{ paddingTop: 7 }}><Text style={styles.cardTitle}>{item.title || 'Alerte climatique'}</Text><Text style={styles.cardSub}>{item.message || 'Phénomène à surveiller'} · {formatDate(item.date)}</Text></View>) : <Text style={styles.cardSub}>Aucun seuil de vigilance détecté pour le moment. Votre abonnement est actif.</Text>}</View> : null}
+       <SectionTitle title="Accès rapides" />
       <View style={styles.quickGrid}>
         <Quick icon="time-outline" title="Mes suivis" subtitle="État des dossiers" onPress={() => setTab('tracking')} />
         <Quick icon="leaf-outline" title="Signal-Moi Vert" subtitle="Protéger le territoire" onPress={() => setTab('vert')} />
