@@ -125,6 +125,7 @@ export default function Navbar() {
     { name: 'A propos', href: '/about', icon: InformationCircle },
     { name: 'Signalements', href: '/signalements', icon: DocumentText },
     { name: 'Signal-Moi Vert', href: '/vert', icon: Heart },
+    { name: 'Météo & climat', href: '/climat', icon: Heart },
     { name: 'Campagnes', href: '/campagnes', icon: UserGroup },
     { name: 'Plaidoyers', href: '/plaidoyers', icon: DocumentText },
     { name: 'Contact', href: '/contact', icon: Envelope },
