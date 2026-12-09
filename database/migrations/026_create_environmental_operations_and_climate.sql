@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS signal_moi.environmental_climate_alerts (
   message TEXT NOT NULL,
   forecast_date DATE NOT NULL,
   source VARCHAR(80) NOT NULL DEFAULT 'Open-Meteo',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (LOWER(commune), alert_code, forecast_date)
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE UNIQUE INDEX IF NOT EXISTS uq_environmental_climate_alerts_dedupe ON signal_moi.environmental_climate_alerts(LOWER(commune), alert_code, forecast_date);
 CREATE INDEX IF NOT EXISTS idx_environmental_climate_alerts_date ON signal_moi.environmental_climate_alerts(forecast_date DESC, commune);
