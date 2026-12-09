@@ -14,6 +14,11 @@ const normalizeRole = (role) => {
   if (['commissariat', 'commissaire', 'compte commissariat'].includes(value)) return 'commissariat'
   if (['police', 'policier', 'gendarmerie', 'force ordre'].includes(value)) return 'police'
   if (['collaborateur', 'collaborator'].includes(value)) return 'collaborateur'
+  // Les rôles de l'Observatoire Vert doivent conserver leur identité à la connexion.
+  if (['environnement', 'responsable environnement', 'responsable environnemental'].includes(value)) return 'environnement'
+  if (['environnementaliste', 'environmentalist'].includes(value)) return 'environnementaliste'
+  if (['coordinateur vert', 'coordinateur environnement'].includes(value)) return 'coordinateur_vert'
+  if (['relais vert', 'agent relais vert', 'relais environnemental'].includes(value)) return 'relais_vert'
   if (['citoyen', 'citizen', 'user'].includes(value)) return 'citoyen'
   return value
 }
@@ -90,7 +95,7 @@ export const AuthProvider = ({ children }) => {
       setUser(normalizeUser(userData))
       toast.success(`Bienvenue ${userData.prenom} !`)
       const role = normalizeRole(userData.role)
-      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', citoyen: '/citizen/dashboard' }
+      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', environnement: '/vert', environnementaliste: '/vert', coordinateur_vert: '/vert', relais_vert: '/vert', citoyen: '/citizen/dashboard' }
       // eslint-disable-next-line react-hooks/exhaustive-deps
       setTimeout(() => router.push(routes[role] || '/'), 100)
       return true
@@ -115,7 +120,9 @@ export const AuthProvider = ({ children }) => {
       setUser(normalizeUser(userDataResponse))
       toast.success('Inscription réussie !')
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      setTimeout(() => router.push('/citizen/dashboard'), 100)
+      const role = normalizeRole(userDataResponse.role)
+      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', environnement: '/vert', environnementaliste: '/vert', coordinateur_vert: '/vert', relais_vert: '/vert', citoyen: '/citizen/dashboard' }
+      setTimeout(() => router.push(routes[role] || '/'), 100)
       return true
     } catch (error) {
       const apiMessage = error.response?.data?.error || error.response?.data?.message
