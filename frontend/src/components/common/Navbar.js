@@ -116,7 +116,7 @@ export default function Navbar() {
   const dashboardHref = role === 'admin' ? '/admin/dashboard' :
     role === 'commissariat' ? '/police/dashboard' :
     role === 'police' ? '/police/dashboard' :
-    role === 'collaborateur' ? '/collaborator/dashboard' : '/citizen/dashboard'
+    role === 'collaborateur' ? '/collaborator/dashboard' : ['sante','responsable_sante','agent_sante','relais_sante'].includes(role) ? '/sante/espace' : '/citizen/dashboard'
   const isLoggedIn = Boolean(user)
   const showPublicNavigation = !loading && !isLoggedIn
   const showPrivateNavigation = !loading && isLoggedIn
