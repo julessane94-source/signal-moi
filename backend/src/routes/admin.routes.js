@@ -409,9 +409,9 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
       if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
       const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
       const nextQuartier = String(quartier || '').trim();
-      if (['environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(currentRole) &&
+      if (['environnementaliste', 'coordinateur_vert', 'relais_vert', 'responsable_sante', 'agent_sante', 'relais_sante'].includes(currentRole) &&
           (!nextQuartier || ['non renseigne', 'non renseigné', '-', '—'].includes(nextQuartier.toLowerCase()))) {
-        return res.status(400).json({ error: 'Un compte Vert doit conserver une commune ou zone d’affectation.' });
+        return res.status(400).json({ error: 'Un compte Vert ou Santé local doit conserver une commune ou zone d’affectation.' });
       }
     }
 
