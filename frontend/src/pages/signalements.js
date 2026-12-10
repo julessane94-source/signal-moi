@@ -162,7 +162,7 @@ export default function SignalementsPublic() {
           ) : (
             <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
               {filteredSignalements.map(item => (
-                <article key={item.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+                <article key={item.id} className="signalement-card overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
                   <div className="p-5">
                     <div className="flex items-center justify-between gap-2"><span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800">{TYPE_ICONS[item.type] || '📍'} {TYPE_LABELS[item.type] || item.type || 'Autre'}</span><time className="text-xs text-slate-400">{formatDate(item.createdAt)}</time></div>
                     <h3 className="mt-4 text-xl font-bold text-slate-900">{item.titre || 'Signalement citoyen'}</h3>
