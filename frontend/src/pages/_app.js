@@ -29,7 +29,7 @@ function MyApp({ Component, pageProps }) {
   // Pages sans Navbar et Footer
   const noLayoutPages = ['/login', '/register', '/404']
   // Pages dashboard sans Footer
-  const dashboardPages = ['/admin/dashboard', '/citizen/dashboard', '/police/dashboard', '/collaborator/dashboard']
+  const dashboardPages = ['/admin/dashboard', '/citizen/dashboard', '/police/dashboard', '/collaborator/dashboard', '/sante/espace']
   
   const hideNavbar = noLayoutPages.includes(router.pathname)
   const hideFooter = noLayoutPages.includes(router.pathname) || dashboardPages.includes(router.pathname)
