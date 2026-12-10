@@ -29,16 +29,16 @@ const User = {
     },
     
     create: async (userData) => {
-        const { prenom, nom, email, telephone, password, ville, quartier, role, emailVerificationToken } = userData;
+        const { prenom, nom, email, telephone, password, ville, quartier, role, emailVerificationToken, terms_accepted_version, terms_accepted_at } = userData;
         
         // Hasher le mot de passe avant de l'enregistrer
         if (!password) throw new Error('Un mot de passe est requis pour créer un utilisateur');
         const hashedPassword = await bcrypt.hash(password, 10);
         
         const res = await db.query(
-            `INSERT INTO ${USERS_TABLE} (prenom, nom, email, telephone, password, ville, quartier, role, email_verification_token)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, prenom, nom, email, role, is_active, email_verified`,
-            [prenom, nom, email, telephone, hashedPassword, ville, quartier, role || 'citoyen', emailVerificationToken]
+            `INSERT INTO ${USERS_TABLE} (prenom, nom, email, telephone, password, ville, quartier, role, email_verification_token, terms_accepted_version, terms_accepted_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id, prenom, nom, email, role, is_active, email_verified, terms_accepted_version, terms_accepted_at`,
+            [prenom, nom, email, telephone, hashedPassword, ville, quartier, role || 'citoyen', emailVerificationToken, terms_accepted_version || null, terms_accepted_at || null]
         );
         return new UserInstance(res.rows[0]);
     },
