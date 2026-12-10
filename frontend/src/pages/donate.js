@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
+import { useRouter } from 'next/router'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import {
@@ -67,9 +68,16 @@ const paymentMethods = [
 ]
 
 export default function Donate() {
+  const router = useRouter()
   const [selectedAmount, setSelectedAmount] = useState(10000)
   const [customAmount, setCustomAmount] = useState('')
   const [copied, setCopied] = useState('')
+
+  useEffect(() => {
+    if (!router.isReady || !router.query.amount) return
+    const amount = Number(router.query.amount)
+    if (Number.isFinite(amount) && amount > 0) setCustomAmount(String(amount))
+  }, [router.isReady, router.query.amount])
 
   const activeAmount = useMemo(() => {
     const custom = Number(customAmount)
