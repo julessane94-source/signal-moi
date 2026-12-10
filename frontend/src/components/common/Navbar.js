@@ -125,12 +125,13 @@ export default function Navbar() {
     { name: 'A propos', href: '/about', icon: InformationCircle },
     { name: 'Signalements', href: '/signalements', icon: DocumentText },
     { name: 'Signal-Moi Vert', href: '/vert', icon: Heart },
+    { name: 'Signal-Moi Santé', href: '/sante', icon: Heart },
     { name: 'Météo & climat', href: '/climat', icon: Heart },
     { name: 'Campagnes', href: '/campagnes', icon: UserGroup },
     { name: 'Plaidoyers', href: '/plaidoyers', icon: DocumentText },
     { name: 'Contact', href: '/contact', icon: Envelope },
   ]
-  const mainNavigation = navigation.slice(0, 4)
+  const mainNavigation = navigation.slice(0, 5)
   const exploreNavigation = navigation.slice(4)
 
   return (
@@ -355,6 +356,11 @@ export default function Navbar() {
               <Link href="/vert" onClick={() => setMobileMenuOpen(false)}>
                 <motion.a className="flex items-center justify-center gap-2 w-full rounded-full border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-900 transition hover:bg-emerald-100">
                   <span aria-hidden="true">🌿</span> Signal-Moi Vert
+                </motion.a>
+              </Link>
+              <Link href="/sante" onClick={() => setMobileMenuOpen(false)}>
+                <motion.a className="flex items-center justify-center gap-2 w-full rounded-full border border-teal-200 bg-teal-50 px-4 py-3 font-semibold text-teal-900 transition hover:bg-teal-100">
+                  <Heart className="h-5 w-5" /> Signal-Moi Santé
                 </motion.a>
               </Link>
               <Link href="/donate" onClick={() => setMobileMenuOpen(false)}>
