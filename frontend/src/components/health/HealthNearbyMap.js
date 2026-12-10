@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet'
 import API_BASE from '../../config/api'
+import { getSmartPosition, formatLocationAccuracy } from '../../utils/smartGeolocation'
 
 const RADIUS_METERS = 10000
 const OVERPASS_URLS = [
@@ -69,6 +70,7 @@ out center tags;`
 }
 export default function HealthNearbyMap() {
   const [position, setPosition] = useState(null)
+  const [locationAccuracy, setLocationAccuracy] = useState(null)
   const [items, setItems] = useState([])
   const [filter, setFilter] = useState('all')
   const [loading, setLoading] = useState(false)
@@ -80,9 +82,10 @@ export default function HealthNearbyMap() {
     setLoading(true)
     setError('')
     setPermissionMessage('Localisation GPS en cours…')
-    navigator.geolocation.getCurrentPosition(async result => {
+    getSmartPosition().then(async result => {
       const point = [result.coords.latitude, result.coords.longitude]
       setPosition(point)
+      setLocationAccuracy(result.coords.accuracy)
       const query = makeQuery(point)
       const unique = new Map()
       let directoryCount = 0
@@ -178,13 +181,13 @@ export default function HealthNearbyMap() {
         setPermissionMessage('La position GPS est connue, mais aucune structure géolocalisée n’a pu être chargée.')
       }
       setLoading(false)
-    }, e => {
+    }).catch(e => {
       setLoading(false)
       setError(e.code === 1
         ? 'Autorisez la localisation dans les réglages de votre navigateur pour afficher les structures proches.'
-        : 'Votre position n’a pas pu être déterminée. Vérifiez le GPS et réessayez.')
+        : (e.message || 'Votre position n’a pas pu être déterminée. Vérifiez le GPS et réessayez.'))
       setPermissionMessage('La carte attend votre autorisation de localisation.')
-    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 })
+    })
   }, [])
   const mapCenter = position || [14.5, -14.5]
   return <section className="overflow-hidden rounded-3xl border border-teal-100 bg-white shadow-lg">
@@ -193,7 +196,7 @@ export default function HealthNearbyMap() {
       <button type="button" onClick={searchNearby} disabled={loading} className="rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-teal-950 shadow transition hover:bg-teal-50 disabled:opacity-60">{loading ? 'Recherche…' : '◎ Autour de moi'}</button>
     </div>
     <div className="p-4 sm:p-5">
-      <p className="mb-3 text-sm text-slate-600" role="status">{permissionMessage}</p>
+      <p className="mb-1 text-sm text-slate-600" role="status">{permissionMessage}</p>{position && <p className="mb-3 text-xs font-semibold text-teal-800">{formatLocationAccuracy(locationAccuracy)} · position utilisée uniquement pour cette recherche</p>}
       <div className="mb-4 flex flex-wrap gap-2">{FILTERS.map(([value, text]) => <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-full border px-3 py-2 text-xs font-bold transition ${filter === value ? 'border-teal-800 bg-teal-800 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-teal-300'}`}>{text}</button>)}</div>
       <div className="h-[380px] w-full overflow-hidden rounded-2xl border border-slate-200">
         <MapContainer center={mapCenter} zoom={position ? 14 : 6} scrollWheelZoom={true} className="h-full w-full">

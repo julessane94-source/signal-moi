@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getSmartPosition } from '../../utils/smartGeolocation'
 
 const PROMPT_KEY = 'signal-moi-location-first-use'
 
@@ -32,42 +33,34 @@ export default function FirstUseLocationPrompt() {
     setVisible(false)
   }
 
-  const enableLocation = () => {
-    if (!navigator.geolocation) {
-      setMessage('La géolocalisation n’est pas disponible sur ce navigateur. Vous pourrez toujours saisir une adresse ou choisir un point sur la carte.')
-      return
-    }
-
+  const enableLocation = async () => {
     setLoading(true)
     setMessage('')
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        try {
-          window.localStorage.setItem('signal_moi_last_location', JSON.stringify({
-            latitude: coords.latitude,
-            longitude: coords.longitude,
-            accuracy: coords.accuracy,
-            capturedAt: new Date().toISOString()
-          }))
-        } catch (error) {
-          console.warn('Position non mémorisée sur cet appareil:', error)
-        }
-        window.localStorage.setItem(PROMPT_KEY, '1')
-        setLoading(false)
-        setVisible(false)
-      },
-      (error) => {
-        setLoading(false)
-        if (error.code === 1) {
-          setMessage('Autorisation refusée. Sur Android, ouvrez les informations du site dans le navigateur, puis Autorisations > Position > Autoriser. Revenez ensuite ici et réessayez. La plateforme reste utilisable sans GPS.')
-        } else if (error.code === 3) {
-          setMessage('La recherche GPS a pris trop de temps. Réessayez dans un endroit dégagé ou choisissez le lieu sur la carte.')
-        } else {
-          setMessage('Position momentanément indisponible. Vous pourrez réessayer depuis un signalement.')
-        }
-      },
-      { enableHighAccuracy: false, timeout: 45000, maximumAge: 600000 }
-    )
+    try {
+      const result = await getSmartPosition()
+      const coords = result.coords
+      try {
+        window.localStorage.setItem('signal_moi_last_location', JSON.stringify({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracy: coords.accuracy,
+          capturedAt: new Date(result.timestamp || Date.now()).toISOString(),
+          source: coords.accuracy <= 100 ? 'gps' : 'network-or-assisted'
+        }))
+      } catch (error) {
+        console.warn('Position non mémorisée sur cet appareil:', error)
+      }
+      window.localStorage.setItem(PROMPT_KEY, '1')
+      setLoading(false)
+      setVisible(false)
+    } catch (error) {
+      setLoading(false)
+      if (error.code === 1) {
+        setMessage('Autorisation refusée. Sur Android, ouvrez les informations du site dans le navigateur, puis Autorisations > Position > Autoriser. La plateforme reste utilisable sans GPS.')
+      } else {
+        setMessage(error.message || 'Position momentanément indisponible. Réessayez dans un endroit dégagé ou choisissez le lieu sur la carte.')
+      }
+    }
   }
 
   if (!visible) return null
