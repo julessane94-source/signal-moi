@@ -9,7 +9,7 @@ const CATEGORIES=new Set(['acces_soins','equipement','hygiene','eau_assainisseme
 const STATUSES=new Set(['nouveau','en_verification','transmis','en_cours','resolu','rejete']);
 const TYPES=new Set(['vaccination','depistage','sensibilisation','hygiene','nutrition','autre']);
 const clean=(v,n=180)=>typeof v==='string'?v.trim().slice(0,n):'';
-const containsPersonalHealthData=v=>/(?:diagnostic|ordonnance|prescription|dossier\\s+m[eé]dical|r[eé]sultat\\s+d['’]examen|nom\\s+du\\s+patient|patient\\s*[:=])/i.test(v)||/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(v)||/(?:\\+?\\d[\\d .()-]{7,}\\d)/.test(v);
+const containsPersonalHealthData=v=>/(?:diagnostic|ordonnance|prescription|dossier\s+m[eé]dical|résultat\s+d['’]examen|nom\s+du\s+patient|patient\s*[:=])/i.test(v)||/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(v)||/(?:\+?\d[\d .()-]{7,}\d)/.test(v);
 const role=req=>String(req.user?.role||'').trim().toLowerCase();
 const global=req=>GLOBAL.has(role(req));
 const manager=req=>MANAGERS.has(role(req));
