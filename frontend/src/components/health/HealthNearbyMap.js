@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet'
+import API_BASE from '@/config/api'
 
 const RADIUS_METERS = 10000
 const OVERPASS_URLS = [
@@ -19,14 +20,15 @@ const FILTERS = [
 ]
 
 function classify(tags = {}) {
-  const value = [tags.amenity, tags.healthcare, tags.healthcare_facility].filter(Boolean).join(' ').toLowerCase()
+  const value = [tags.amenity, tags.healthcare, tags.healthcare_facility, tags.healthcare_speciality].filter(Boolean).join(' ').toLowerCase()
   const name = [tags.name, tags['name:fr'], tags.operator].filter(Boolean).join(' ')
-  if (/administrative/.test(value) || tags.office === 'healthcare' || /district.*(sant|health)|health.*district/i.test(name)) return 'district'
+  if (/administrative|district/.test(value) || tags.office === 'healthcare' || /district.*(sant|health)|health.*district/i.test(name)) return 'district'
   if (/pharmacy/.test(value)) return 'pharmacy'
   if (/hospital/.test(value)) return 'hospital'
-  if (/clinic|health_centre|health_center|birthing_centre/.test(value)) return 'clinic'
-  if (/health.?post|centre|center|dispensary|community_health|health_post/.test(value)) return 'centre'
-  if (/doctor|doctors|midwife|nurse/.test(value)) return 'doctor'
+  if (/clinic|health_centre|health_center|centre|center|birthing_centre|medical_centre|medical_center/.test(value)) return 'clinic'
+  if (/health.?post|dispensary|community_health|health_post|community_centre|community_center/.test(value)) return 'centre'
+  if (/doctor|doctors|midwife|nurse|medical_practice/.test(value)) return 'doctor'
+  if (/health|sant|medical|m[eé]dical|pharm/i.test(name)) return 'centre'
   return null
 }
 function label(type) {
@@ -57,11 +59,11 @@ function makeQuery(point) {
   // nwr couvre les nœuds, chemins et relations pour ne pas manquer les bâtiments/aires.
   return `[out:json][timeout:45];
 (
-  nwr["amenity"~"^(hospital|clinic|doctors|pharmacy)$"]${around};
-  nwr["healthcare"~"^(hospital|clinic|health_centre|health_center|centre|center|health_post|doctor|doctors|pharmacy|dispensary|community_health|midwife|nurse|birthing_centre|administrative)$"]${around};
+  nwr["amenity"~"^(hospital|clinic|doctors|pharmacy|social_facility)$"]${around};
+  nwr["healthcare"]${around};
   nwr["healthcare_facility"]${around};
   nwr["office"="healthcare"]${around};
-  nwr["name"~"district.*(sant|health)|health.*district",i]${around};
+  nwr["name"~"hospital|h[oô]pital|centre de sant[eé]|poste de sant[eé]|case de sant[eé]|pharmacie|pharmacy|clinique|clinic|district sanitaire|medical center|health centre",i]${around};
 );
 out center tags;`
 }
@@ -82,6 +84,26 @@ export default function HealthNearbyMap() {
       const point = [result.coords.latitude, result.coords.longitude]
       setPosition(point)
       const query = makeQuery(point)
+      const unique = new Map()
+      let directoryCount = 0
+      let directoryError = false
+      try {
+        const apiRoot = API_BASE.replace(/\/api\/?$/, '')
+        const directoryResponse = await fetch(`${apiRoot}/api/health/facilities?limit=200`, { headers: { Accept: 'application/json' } })
+        if (!directoryResponse.ok) throw new Error('Annuaire Signal-Moi indisponible (HTTP ' + directoryResponse.status + ').')
+        const directoryData = await directoryResponse.json()
+        ;(Array.isArray(directoryData.facilities) ? directoryData.facilities : []).forEach(facility => {
+          const lat = Number(facility.latitude), lon = Number(facility.longitude)
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return
+          const coords = [lat, lon]
+          const distance = distanceKm(point, coords)
+          if (distance > RADIUS_METERS / 1000) return
+          const category = ({ hopital: 'hospital', centre_sante: 'clinic', poste_sante: 'centre', case_sante: 'centre', pharmacie: 'pharmacy' })[facility.facility_type] || 'centre'
+          const id = 'signal-moi-' + facility.id
+          unique.set(id, { id, name: facility.name, category, coords, distance, address: [facility.address, facility.locality, facility.commune].filter(Boolean).join(', '), phone: facility.phone || '', source: 'Annuaire Signal-Moi' })
+          directoryCount++
+        })
+      } catch (e) { directoryError = true }
       let lastError
       for (const endpoint of OVERPASS_URLS) {
         try {
@@ -117,7 +139,6 @@ export default function HealthNearbyMap() {
           try { data = JSON.parse(responseText) } catch { throw new Error('La réponse du serveur cartographique n’est pas un JSON valide.') }
           if (!data || !Array.isArray(data.elements)) throw new Error('Le format des données cartographiques est inattendu.');
 
-          const unique = new Map()
           data.elements.forEach(element => {
             const coords = coordinates(element)
             if (!coords) return
@@ -141,13 +162,21 @@ export default function HealthNearbyMap() {
           setItems(found)
           setLoading(false)
           setPermissionMessage(found.length
-            ? found.length + ' structure(s) trouvée(s) dans un rayon de 10 km. Distances calculées depuis votre position GPS.'
-            : 'Aucune structure n’est actuellement référencée dans OpenStreetMap dans ce rayon. Cela ne signifie pas qu’il n’en existe pas.')
+            ? found.length + ' structure(s) trouvée(s) dans un rayon de 10 km (' + directoryCount + ' dans l’annuaire Signal-Moi). Distances calculées depuis votre position GPS.'
+            : 'Aucune structure géolocalisée trouvée dans un rayon de 10 km. Cela ne signifie pas qu’il n’en existe pas. Demandez aux équipes Santé de compléter l’annuaire.')
+          if (directoryError) setError('L’annuaire Signal-Moi n’a pas pu être interrogé ; résultats OpenStreetMap uniquement.')
           return
         } catch (e) { lastError = e }
       }
-      setError('Les serveurs cartographiques publics sont momentanément indisponibles. ' + (lastError?.message || 'Réessayez dans quelques instants.'))
-      setPermissionMessage('La position GPS est connue, mais les données des établissements n’ont pas pu être chargées.')
+      const found = Array.from(unique.values()).sort((a, b) => a.distance - b.distance)
+      setItems(found)
+      if (found.length) {
+        setPermissionMessage(found.length + ' structure(s) Signal-Moi trouvée(s) dans un rayon de 10 km. OpenStreetMap est temporairement indisponible.')
+        setError(directoryError ? 'Les services cartographiques et l’annuaire ont rencontré une difficulté.' : 'OpenStreetMap est temporairement indisponible ; les résultats de l’annuaire restent affichés.')
+      } else {
+        setError('Les services cartographiques publics sont momentanément indisponibles. ' + (lastError?.message || 'Réessayez dans quelques instants.'))
+        setPermissionMessage('La position GPS est connue, mais aucune structure géolocalisée n’a pu être chargée.')
+      }
       setLoading(false)
     }, e => {
       setLoading(false)
@@ -171,12 +200,12 @@ export default function HealthNearbyMap() {
           <MapViewport center={mapCenter} zoom={position ? 14 : 6}/>
           <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/>
           {position && <CircleMarker center={position} radius={8} pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#0f766e', fillOpacity: 1 }}><Popup>Votre position GPS</Popup></CircleMarker>}
-          {visible.map(item => <Marker key={item.id} position={item.coords}><Popup><div className="min-w-[190px]"><strong>{item.name}</strong><br/><span>{label(item.category)}</span><br/><span>{item.distance.toFixed(2)} km de votre position</span>{item.address && <><br/><span>{item.address}</span></>}{item.phone && <><br/><a href={'tel:' + item.phone}>{item.phone}</a></>}<br/><a href={mapsDirections(item.coords)} target="_blank" rel="noreferrer" className="font-bold text-teal-800">Itinéraire vers cette structure ↗</a><br/><small>Données OpenStreetMap</small></div></Popup></Marker>)}
+          {visible.map(item => <Marker key={item.id} position={item.coords}><Popup><div className="min-w-[190px]"><strong>{item.name}</strong><br/><span>{label(item.category)}</span><br/><span>{item.distance.toFixed(2)} km de votre position</span>{item.address && <><br/><span>{item.address}</span></>}{item.phone && <><br/><a href={'tel:' + item.phone}>{item.phone}</a></>}<br/><a href={mapsDirections(item.coords)} target="_blank" rel="noreferrer" className="font-bold text-teal-800">Itinéraire vers cette structure ↗</a><br/><small>Données : {item.source}</small></div></Popup></Marker>)}
         </MapContainer>
       </div>
       {error && <p role="alert" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
       {position && <div className="mt-4"><p className="text-sm font-bold text-slate-800">{visible.length} résultat(s) affiché(s) sur {items.length}</p>{visible.length > 0 && <ul className="mt-2 divide-y divide-slate-100">{visible.slice(0, 12).map(item => <li key={item.id} className="flex items-start justify-between gap-3 py-3"><div className="min-w-0"><p className="font-bold text-slate-900">{item.name}</p><p className="text-xs text-slate-500">{label(item.category)}{item.address ? ' · ' + item.address : ''}</p><a href={mapsDirections(item.coords)} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs font-bold text-teal-800 underline">Voir l’itinéraire</a></div><span className="whitespace-nowrap text-sm font-extrabold text-teal-800">{item.distance.toFixed(2)} km</span></li>)}</ul>}</div>}
-      <p className="mt-3 text-xs leading-5 text-slate-500">La recherche couvre les hôpitaux, centres et postes de santé, cliniques, pharmacies, cabinets et districts sanitaires référencés dans OpenStreetMap. Les résultats peuvent rester incomplets : un établissement absent de la carte n’est pas nécessairement inexistant. Les structures ajoutées à l’annuaire Signal-Moi et validées par les équipes Santé constituent la source complémentaire de référence. Vérifiez les horaires et contacts avant tout déplacement.</p>
+      <p className="mt-3 text-xs leading-5 text-slate-500">La recherche couvre les hôpitaux, centres et postes de santé, cliniques, pharmacies, cabinets et districts sanitaires référencés dans OpenStreetMap. Les résultats peuvent rester incomplets : un établissement absent de la carte n’est pas nécessairement inexistant. La carte combine OpenStreetMap et les structures publiées dans l’annuaire Signal-Moi, validées par les équipes Santé. Vérifiez les horaires et contacts avant tout déplacement.</p>
     </div>
   </section>
 }
