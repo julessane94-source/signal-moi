@@ -1806,7 +1806,7 @@ export default function AdminDashboard() {
                 <option value="citoyen">Citoyen</option>
                 <option value="commissariat">Commissariat</option>
                 <option value="collaborateur">Collaborateur</option>
-                <optgroup label="Équipe Signal-Moi Vert">
+                <optgroup label="Équipes Signal-Moi Vert et Santé">
                   <option value="environnement">Responsable environnement</option>
                   <option value="environnementaliste">Environnementaliste</option>
                   <option value="coordinateur_vert">Coordinateur Vert</option>
