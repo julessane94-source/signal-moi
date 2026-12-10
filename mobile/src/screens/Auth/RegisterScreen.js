@@ -36,7 +36,7 @@ export default function RegisterScreen({ navigation }) {
     setLoading(true)
     try {
       const { confirmPassword, ...payload } = form
-      await register({ ...payload, role: 'citoyen' })
+      await register({ ...payload, role: 'citoyen', acceptTerms: true, acceptedTermsVersion: '2026-12-10' })
       Alert.alert('Compte créé', 'Votre compte citoyen est prêt. Vous pouvez vous connecter.')
       navigation.navigate('Login')
     } catch (error) {
@@ -61,7 +61,7 @@ export default function RegisterScreen({ navigation }) {
         {step === 3 ? <>
           <Pressable onPress={() => setAcceptedPrivacy((current) => !current)} style={styles.privacyChoice} accessibilityRole="checkbox" accessibilityState={{ checked: acceptedPrivacy }}>
             <View style={[styles.checkbox, acceptedPrivacy && styles.checkboxActive]}>{acceptedPrivacy ? <Text style={styles.check}>✓</Text> : null}</View>
-            <Text style={styles.privacyText}>J’accepte les conditions d’utilisation et la politique de confidentialité.</Text>
+            <Text style={styles.privacyText}>J’accepte les Conditions générales d’utilisation et la Politique de confidentialité. Je reconnais mes obligations au titre du droit sénégalais.</Text>
           </Pressable>
           <Text onPress={() => navigation.navigate('Privacy')} style={styles.privacyLink}>Lire la politique de confidentialité</Text>
         </> : null}
