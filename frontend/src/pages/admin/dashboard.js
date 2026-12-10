@@ -1010,6 +1010,35 @@ export default function AdminDashboard() {
                       : <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">Actif</span>
                   },
                   {
+                    key: 'terms_accepted_version',
+                    label: 'Contrat citoyen',
+                    render: (version, item) => (
+                      <div className="min-w-[150px] space-y-1.5">
+                        {version ? (
+                          <>
+                            <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800">Accepté</span>
+                            <p className="text-xs text-slate-600">Version : {version}</p>
+                            <p className="text-xs text-slate-500">
+                              {item.terms_accepted_at
+                                ? new Date(item.terms_accepted_at).toLocaleString('fr-FR')
+                                : 'Date non enregistrée'}
+                            </p>
+                          </>
+                        ) : (
+                          <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-bold text-amber-800">Non enregistré</span>
+                        )}
+                        <a
+                          href="/terms"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex text-xs font-semibold text-indigo-700 underline hover:text-indigo-900"
+                        >
+                          Consulter le contrat
+                        </a>
+                      </div>
+                    )
+                  },
+                  {
                     key: 'quartier',
                     label: 'Zone / structure',
                     render: (zone, item) => (
