@@ -276,7 +276,7 @@ router.post('/users', authMiddleware, async (req, res) => {
   };
 
   const vertRoles = ['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert', 'sante', 'responsable_sante', 'agent_sante', 'relais_sante'];
-  const scopedVertRoles = ['environnementaliste', 'coordinateur_vert', 'relais_vert'];
+  const scopedVertRoles = ['environnementaliste', 'coordinateur_vert', 'relais_vert', 'responsable_sante', 'agent_sante', 'relais_sante'];
   const allowedCreationRoles = ['admin', 'citoyen', 'collaborateur', 'commissariat', ...vertRoles];
   if (!allowedCreationRoles.includes(cleanedUser.role.toLowerCase())) {
     return res.status(400).json({ error: 'Rôle non autorisé pour la création de compte.' });
@@ -385,13 +385,13 @@ router.put('/users/:id', authMiddleware, async (req, res) => {
   try {
     if (role !== undefined) {
       const normalizedRole = String(role).trim().toLowerCase();
-      const allowedRoles = ['admin', 'citoyen', 'collaborateur', ...policeRoles, 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'];
+      const allowedRoles = ['admin', 'citoyen', 'collaborateur', ...policeRoles, 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert', 'sante', 'responsable_sante', 'agent_sante', 'relais_sante'];
       if (!allowedRoles.includes(normalizedRole)) return res.status(400).json({ error: 'Role non autorisé' });
       const current = await db.query('SELECT role, quartier FROM signal_moi.users WHERE id = $1', [id]);
       if (!current.rows.length) return res.status(404).json({ error: 'Utilisateur introuvable' });
       const currentRole = String(current.rows[0].role || '').trim().toLowerCase();
       const nextQuartier = quartier !== undefined ? String(quartier || '').trim() : String(current.rows[0].quartier || '').trim();
-      if (['environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(normalizedRole) && (!nextQuartier || ['non renseigne', 'non renseigné', '-', '—'].includes(nextQuartier.toLowerCase()))) {
+      if (['environnementaliste', 'coordinateur_vert', 'relais_vert', 'responsable_sante', 'agent_sante', 'relais_sante'].includes(normalizedRole) && (!nextQuartier || ['non renseigne', 'non renseigné', '-', '—'].includes(nextQuartier.toLowerCase()))) {
         return res.status(400).json({ error: 'Une commune ou zone d’affectation est obligatoire pour ce rôle Vert ou Santé.' });
       }
       if (['admin', 'administrateur'].includes(currentRole) && normalizedRole !== 'admin') {
