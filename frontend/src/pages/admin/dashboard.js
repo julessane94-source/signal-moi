@@ -148,6 +148,10 @@ export default function AdminDashboard() {
     if (normalized === 'environnementaliste') return 'Environnementaliste'
     if (normalized === 'coordinateur_vert') return 'Coordinateur Vert'
     if (normalized === 'relais_vert') return 'Relais Vert'
+    if (normalized === 'sante') return 'Responsable national Santé'
+    if (normalized === 'responsable_sante') return 'Responsable Santé'
+    if (normalized === 'agent_sante') return 'Agent de santé'
+    if (normalized === 'relais_sante') return 'Relais communautaire de santé'
     if (['admin', 'administrateur'].includes(normalized)) return 'Administrateur'
     return 'Citoyen'
   }
@@ -332,7 +336,7 @@ export default function AdminDashboard() {
     if (!formData.telephone?.trim()) newErrors.telephone = 'Téléphone requis'
     if (!formData.ville?.trim()) newErrors.ville = 'Ville requise'
     if (formData.role === 'commissariat' && !formData.quartier?.trim()) newErrors.quartier = 'Nom du commissariat requis'
-    if (['environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(formData.role) && !formData.quartier?.trim()) newErrors.quartier = 'Commune ou zone d’affectation requise'
+    if (['environnementaliste', 'coordinateur_vert', 'relais_vert', 'responsable_sante', 'agent_sante', 'relais_sante'].includes(formData.role) && !formData.quartier?.trim()) newErrors.quartier = 'Commune ou zone d’affectation requise'
     if (!editingUser && !formData.password) newErrors.password = 'Mot de passe requis'
     return newErrors
   }
@@ -1807,6 +1811,10 @@ export default function AdminDashboard() {
                   <option value="environnementaliste">Environnementaliste</option>
                   <option value="coordinateur_vert">Coordinateur Vert</option>
                   <option value="relais_vert">Relais Vert</option>
+                  <option value="sante">Responsable national Santé</option>
+                  <option value="responsable_sante">Responsable Santé</option>
+                  <option value="agent_sante">Agent de santé</option>
+                  <option value="relais_sante">Relais communautaire de santé</option>
                 </optgroup>
                 <option value="admin">Admin</option>
               </select>
@@ -1855,7 +1863,7 @@ export default function AdminDashboard() {
                 error={!!errors.ville}
               />
             </FormField>
-            {(formData.role === 'commissariat' || ['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'].includes(formData.role)) && <FormField label={formData.role === 'commissariat' ? 'Nom du commissariat ou brigade' : 'Commune / zone d’affectation'} error={errors.quartier} required>
+            {(formData.role === 'commissariat' || ['environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert', 'responsable_sante', 'agent_sante', 'relais_sante'].includes(formData.role)) && <FormField label={formData.role === 'commissariat' ? 'Nom du commissariat ou brigade' : 'Commune / zone d’affectation'} error={errors.quartier} required>
               <Input
                 name="quartier"
                 placeholder="Ex. Commissariat central de Sédhiou"
