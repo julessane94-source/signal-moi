@@ -99,9 +99,13 @@ export const AuthProvider = ({ children }) => {
       environnementaliste: '/vert/espace',
       coordinateur_vert: '/vert/espace',
       relais_vert: '/vert/espace',
+      sante: '/sante/espace',
+      responsable_sante: '/sante/espace',
+      agent_sante: '/sante/espace',
+      relais_sante: '/sante/espace',
       citoyen: '/citizen/dashboard',
     }
-    const currentDashboard = ['/admin/dashboard', '/police/dashboard', '/collaborator/dashboard', '/vert/espace', '/citizen/dashboard'].includes(router.pathname)
+    const currentDashboard = ['/admin/dashboard', '/police/dashboard', '/collaborator/dashboard', '/vert/espace', '/sante/espace', '/citizen/dashboard'].includes(router.pathname)
     const expectedDashboard = dashboardRoutes[normalizeRole(user.role)]
     if (currentDashboard && expectedDashboard && router.pathname !== expectedDashboard) {
       router.replace(expectedDashboard)
@@ -118,7 +122,7 @@ export const AuthProvider = ({ children }) => {
       setUser(normalizeUser(userData))
       toast.success(`Bienvenue ${userData.prenom} !`)
       const role = normalizeRole(userData.role)
-      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', environnement: '/vert/espace', environnementaliste: '/vert/espace', coordinateur_vert: '/vert/espace', relais_vert: '/vert/espace', citoyen: '/citizen/dashboard' }
+      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', environnement: '/vert/espace', environnementaliste: '/vert/espace', coordinateur_vert: '/vert/espace', relais_vert: '/vert/espace', sante: '/sante/espace', responsable_sante: '/sante/espace', agent_sante: '/sante/espace', relais_sante: '/sante/espace', citoyen: '/citizen/dashboard' }
       // eslint-disable-next-line react-hooks/exhaustive-deps
       setTimeout(() => router.push(routes[role] || '/'), 100)
       return true

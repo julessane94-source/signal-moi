@@ -1134,7 +1134,7 @@ function AppContent() {
   }
 
   function renderAdminUsers() {
-    const roles = ['citoyen', 'collaborateur', 'commissariat', 'admin', 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert'];
+    const roles = ['citoyen', 'collaborateur', 'commissariat', 'admin', 'environnement', 'environnementaliste', 'coordinateur_vert', 'relais_vert', 'sante', 'responsable_sante', 'agent_sante', 'relais_sante'];
     return <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.green} />}>
       <Text style={styles.pageTitle}>Gestion des utilisateurs</Text>
       <Text style={styles.pageSub}>{adminUsers.length} compte(s) enregistré(s) sur la plateforme.</Text>
