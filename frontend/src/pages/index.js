@@ -263,7 +263,7 @@ export default function Home() {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(110,231,183,.34),transparent_48%),linear-gradient(125deg,#064e3b_0%,#0f766e_58%,#047857_100%)]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,78,59,0.12)_0%,rgba(6,78,59,0.02)_100%)]" />
           <div className="home-container relative py-12 sm:py-16 lg:py-20">
-            <div className="grid min-w-0 grid-cols-1 items-center gap-10">
+            <div className="grid min-w-0 grid-cols-1 items-center gap-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-10">
               <div className="hero-copy-enter min-w-0 max-w-3xl">
                 <div className="inline-flex max-w-full items-center gap-3 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-50 backdrop-blur sm:px-4 sm:text-xs sm:tracking-[0.2em]">
                   <img src={getImageUrl(config.logoUrl)} alt="Logo Signal-Moi" className="h-7 w-7 rounded object-cover" />
@@ -302,7 +302,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="hero-visual-float order-first min-w-0 w-full">
+              <div className="hero-visual-float order-first min-w-0 w-full lg:order-none">
                 <div className="hero-slideshow overflow-hidden rounded-[2rem] border border-white/15 bg-white/10 p-2 shadow-2xl backdrop-blur transition duration-500 hover:shadow-emerald-400/20">
                   {slideshowImages.length > 0 ? (
                     <div className="relative">
@@ -376,7 +376,7 @@ export default function Home() {
               <h2 className="home-title mt-4 text-slate-950">Le numérique au service des communautés</h2>
               <p className="mt-4 text-base leading-7 text-slate-700">Signaler, protéger notre environnement et renforcer les initiatives locales : Signal-Moi évolue avec les besoins des territoires.</p>
             </div>
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
               <Link href="/signalements" className="home-pillar-card group overflow-hidden rounded-3xl border border-emerald-100 bg-white p-3 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg">
                 <div className="relative h-40 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-900 via-teal-700 to-emerald-500">
                   {slideshowImages[0] ? <Image src={getImageUrl(slideshowImages[0], { preferApi: true })} alt="Actions citoyennes Signal-Moi" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-5xl text-white">🤝</span>}
@@ -397,6 +397,13 @@ export default function Home() {
                   <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/65 px-3 py-1 text-xs font-bold text-white">03 · Mobilisation</span>
                 </div>
                 <div className="p-3"><h3 className="text-xl font-extrabold">Initiatives locales</h3><p className="mt-3 text-sm leading-6 text-slate-700">Campagnes de sensibilisation, actions collectives et collaboration entre citoyens et partenaires.</p><span className="mt-5 inline-flex font-bold text-cyan-800">Voir les initiatives <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
+              </Link>
+              <Link href="/sante" className="home-pillar-card group overflow-hidden rounded-3xl border border-teal-100 bg-white p-3 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-teal-300 hover:shadow-lg">
+                <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-teal-950 via-teal-700 to-cyan-600">
+                  <span aria-hidden="true" className="text-6xl">🩺</span>
+                  <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/65 px-3 py-1 text-xs font-bold text-white">04 · Santé communautaire</span>
+                </div>
+                <div className="p-3"><h3 className="text-xl font-extrabold">Signal-Moi Santé</h3><p className="mt-3 text-sm leading-6 text-slate-700">Accès aux structures sanitaires, campagnes de prévention et remontée des difficultés collectives, dans le respect de la vie privée.</p><span className="mt-5 inline-flex font-bold text-teal-800">Découvrir Santé <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
               </Link>
             </div>
           </div>
