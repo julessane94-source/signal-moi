@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Linking } from 'react-native'
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import * as Google from 'expo-auth-session/providers/google'
 import * as WebBrowser from 'expo-web-browser'
 import { COLORS, GOOGLE_ANDROID_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '../../config/env'
@@ -17,6 +18,7 @@ export default function LoginScreen({ navigation }) {
   const [loading, setLoading] = useState(false)
   const [connectionState, setConnectionState] = useState('idle')
   const [googleLoading, setGoogleLoading] = useState(false)
+  const [googleTermsAccepted, setGoogleTermsAccepted] = useState(false)
   const googleConfigured = Boolean(
     GOOGLE_WEB_CLIENT_ID &&
     (Platform.OS !== 'android' || GOOGLE_ANDROID_CLIENT_ID) &&
@@ -42,7 +44,7 @@ export default function LoginScreen({ navigation }) {
       }
       setGoogleLoading(true)
       try {
-        await signInWithGoogle(idToken)
+        await signInWithGoogle(idToken, googleTermsAccepted ? '2026-12-10' : undefined)
       } catch (error) {
         Alert.alert('Connexion Google impossible', error.response?.data?.message || 'Verifiez la configuration Google.')
       } finally {
@@ -138,6 +140,12 @@ export default function LoginScreen({ navigation }) {
           style={styles.input}
         />
         <PrimaryButton title="Se connecter" onPress={handleLogin} loading={loading} />
+        <Pressable onPress={() => setGoogleTermsAccepted((current) => !current)} style={styles.legalChoice} accessibilityRole="checkbox" accessibilityState={{ checked: googleTermsAccepted }}>
+          <View style={[styles.checkbox, googleTermsAccepted && styles.checkboxActive]}>{googleTermsAccepted ? <Text style={styles.check}>✓</Text> : null}</View>
+          <Text style={styles.legalText}>Si Google crée un nouveau compte, j’accepte les Conditions générales et la Politique de confidentialité disponibles sur signal-moi.sn.</Text>
+        </Pressable>
+        <Text onPress={() => Linking.openURL('https://signal-moi.sn/terms')} style={styles.legalLink}>Lire les Conditions générales</Text>
+        <Text onPress={() => Linking.openURL('https://signal-moi.sn/privacy')} style={styles.legalLink}>Lire la Politique de confidentialité</Text>
         <PrimaryButton
           title="Continuer avec Google"
           onPress={handleGoogleLogin}
@@ -239,6 +247,7 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: '900'
   },
+  legalChoice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 8 }, checkbox: { width: 22, height: 22, borderWidth: 2, borderColor: COLORS.primary, borderRadius: 6, alignItems: 'center', justifyContent: 'center' }, checkboxActive: { backgroundColor: COLORS.primary }, check: { color: '#fff', fontWeight: '900' }, legalText: { flex: 1, color: COLORS.muted, lineHeight: 19, fontSize: 12 }, legalLink: { color: COLORS.primary, textDecorationLine: 'underline', fontWeight: '800', fontSize: 12 },
   googleButton: {
     backgroundColor: '#1f2937'
   },
