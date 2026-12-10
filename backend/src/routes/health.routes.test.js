@@ -94,4 +94,28 @@ describe('Signal-Moi Santé access and privacy controls', () => {
     expect(res.status).toHaveBeenCalledWith(403);
     expect(db.query).not.toHaveBeenCalled();
   });
+  test('allows a local Health manager to add a facility inside their assigned commune', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ id: 'facility-1', commune: 'Bona', is_published: false }] });
+    const res = response();
+    await handler('/facilities', 'post', 1)({
+      user: { id: 'manager-1', role: 'responsable_sante', quartier: 'Bona' },
+      body: { name: 'Poste de santé de Bona', facilityType: 'poste_sante', commune: 'Bona', publish: false }
+    }, res);
+    expect(db.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO signal_moi.health_facilities'), expect.any(Array));
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+  });
+
+  test('allows a national Health manager to publish a prevention campaign', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ id: 'campaign-1', status: 'publiee' }] });
+    const res = response();
+    await handler('/campaigns', 'post', 1)({
+      user: { id: 'national-1', role: 'sante', quartier: 'National' },
+      body: { title: 'Prévention communautaire', description: 'Séance d’information collective.', campaignType: 'sensibilisation', commune: 'Bona', publish: true }
+    }, res);
+    expect(db.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO signal_moi.health_campaigns'), expect.any(Array));
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+  });
+
 });
