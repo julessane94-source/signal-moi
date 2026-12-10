@@ -2052,3 +2052,12 @@ main table, .table-modern {
     hyphens: auto;
   }
 }
+
+
+/* Réconciliation contraste mobile : titres des pages publiques */
+.advocacy-page .page-hero-animated h1,
+.signalements-page .signalements-hero h1,
+.signalements-page .signalements-intro h2 { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+.signalements-page .signalements-hero p,
+.signalements-page .signalements-intro p { color:#e2e8f0 !important; -webkit-text-fill-color:#e2e8f0 !important; }
+@media(max-width:767px){.campaigns-page .page-hero-animated article,.campaigns-page .page-hero-animated .grid>article{min-height:0!important;padding:1.25rem!important;}}
