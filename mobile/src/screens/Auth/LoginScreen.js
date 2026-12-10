@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import * as Google from 'expo-auth-session/providers/google'
 import * as WebBrowser from 'expo-web-browser'
@@ -18,6 +18,7 @@ export default function LoginScreen({ navigation }) {
   const [connectionState, setConnectionState] = useState('idle')
   const [googleLoading, setGoogleLoading] = useState(false)
   const [googleTermsAccepted, setGoogleTermsAccepted] = useState(false)
+  const googleTermsAcceptedRef = useRef(false)
   const googleConfigured = Boolean(
     GOOGLE_WEB_CLIENT_ID &&
     (Platform.OS !== 'android' || GOOGLE_ANDROID_CLIENT_ID) &&
@@ -43,7 +44,7 @@ export default function LoginScreen({ navigation }) {
       }
       setGoogleLoading(true)
       try {
-        await signInWithGoogle(idToken, googleTermsAccepted ? '2026-12-10' : undefined)
+        await signInWithGoogle(idToken, googleTermsAcceptedRef.current ? '2026-12-10' : undefined)
       } catch (error) {
         Alert.alert('Connexion Google impossible', error.response?.data?.message || 'Verifiez la configuration Google.')
       } finally {
@@ -54,6 +55,10 @@ export default function LoginScreen({ navigation }) {
   }, [response])
 
   function handleGoogleLogin() {
+    if (!googleTermsAcceptedRef.current) {
+      Alert.alert('Acceptation requise', 'Veuillez lire et accepter les Conditions générales et la Politique de confidentialité avant de continuer avec Google.')
+      return
+    }
     if (!googleConfigured) {
       Alert.alert(
         'Google a configurer',
@@ -139,7 +144,7 @@ export default function LoginScreen({ navigation }) {
           style={styles.input}
         />
         <PrimaryButton title="Se connecter" onPress={handleLogin} loading={loading} />
-        <Pressable onPress={() => setGoogleTermsAccepted((current) => !current)} style={styles.legalChoice} accessibilityRole="checkbox" accessibilityState={{ checked: googleTermsAccepted }}>
+        <Pressable onPress={() => setGoogleTermsAccepted((current) => { const next = !current; googleTermsAcceptedRef.current = next; return next })} style={styles.legalChoice} accessibilityRole="checkbox" accessibilityState={{ checked: googleTermsAccepted }}>
           <View style={[styles.checkbox, googleTermsAccepted && styles.checkboxActive]}>{googleTermsAccepted ? <Text style={styles.check}>✓</Text> : null}</View>
           <Text style={styles.legalText}>Si Google crée un nouveau compte, j’accepte les Conditions générales et la Politique de confidentialité disponibles sur signal-moi.sn.</Text>
         </Pressable>
