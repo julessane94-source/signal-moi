@@ -1883,37 +1883,52 @@ main table, .table-modern {
 }
 
 
-/* Harmonisation des pages publiques : campagnes, signalements et plaidoyers */
+/* Harmonisation des pages publiques : campagnes et plaidoyers gardent leurs surfaces sombres. */
 .campaigns-page .page-hero-animated article,
 .campaigns-page .campaign-card,
-.advocacy-page article.interactive-card,
-.signalements-page .signalement-card {
+.advocacy-page article.interactive-card {
   background: #0b2420 !important;
   border-color: rgba(167, 243, 208, .2) !important;
   color: #f8fafc !important;
 }
 .campaigns-page .page-hero-animated article *,
 .campaigns-page .campaign-card *,
-.advocacy-page article.interactive-card *,
-.signalements-page .signalement-card h3,
-.signalements-page .signalement-card p,
-.signalements-page .signalement-card span,
-.signalements-page .signalement-card time {
+.advocacy-page article.interactive-card * {
   color: #f1f5f9 !important;
   -webkit-text-fill-color: #f1f5f9 !important;
 }
-.advocacy-page article.interactive-card .bg-emerald-50,
-.signalements-page .signalement-card .bg-gray-100 {
+.advocacy-page article.interactive-card .bg-emerald-50 {
   background: #123b32 !important;
 }
-.advocacy-page article.interactive-card .bg-slate-50,
-.signalements-page .signalement-card .bg-slate-100 {
+.advocacy-page article.interactive-card .bg-slate-50 {
   background: #15352f !important;
 }
-.advocacy-page article.interactive-card a,
-.signalements-page .signalement-card a {
+.advocacy-page article.interactive-card a {
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Signalements : cartes claires et textes foncés, sur ordinateur comme sur mobile. */
+.signalements-page .signalement-card {
+  background: #ffffff !important;
+  border: 1px solid #dbe5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .07);
+}
+.signalements-page .signalement-card :is(h3, p, span, time) {
+  color: #334155 !important;
+  -webkit-text-fill-color: #334155 !important;
+}
+.signalements-page .signalement-card h3 {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+}
+.signalements-page .signalement-card a {
+  color: #047857 !important;
+  -webkit-text-fill-color: #047857 !important;
+}
+.signalements-page .signalement-card :is(.bg-gray-100, .bg-slate-100, .bg-slate-50) {
+  background: #f1f5f9 !important;
 }
 .signalements-page .signalements-cta .section-card {
   background: #ffffff !important;
