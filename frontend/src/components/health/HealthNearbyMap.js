@@ -18,7 +18,7 @@ const FILTERS = [
 
 function classify(tags = {}) {
   const value = [tags.amenity, tags.healthcare, tags.healthcare_facility].filter(Boolean).join(' ')
-  if (/administrative|office healthcare/i.test(value) || /district.*(sant|health)|health.*district/i.test(tags.name || '')) return 'district'
+  if (/administrative/i.test(value) || tags.office === 'healthcare' || /district.*(sant|health)|health.*district/i.test(tags.name || '')) return 'district'
   if (/pharmacy/i.test(value)) return 'pharmacy'
   if (/hospital/i.test(value)) return 'hospital'
   if (/clinic/i.test(value)) return 'clinic'
@@ -60,7 +60,7 @@ export default function HealthNearbyMap() {
       const point = [result.coords.latitude, result.coords.longitude]
       setPosition(point)
       const around = (key, values) => values.map(value => `node["${key}"="${value}"](around:${RADIUS_METERS},${point[0]},${point[1]});way["${key}"="${value}"](around:${RADIUS_METERS},${point[0]},${point[1]});relation["${key}"="${value}"](around:${RADIUS_METERS},${point[0]},${point[1]});`).join('')
-      const query = `[out:json][timeout:25];(${around('amenity', ['hospital','clinic','doctors','pharmacy','health_post'])}${around('healthcare', ['hospital','clinic','centre','center','health_post','doctor','pharmacy','administrative'])});node["office"="healthcare"](around:${RADIUS_METERS},${point[0]},${point[1]});way["office"="healthcare"](around:${RADIUS_METERS},${point[0]},${point[1]});node["name"~"district.*(sant|health)|health.*district",i](around:${RADIUS_METERS},${point[0]},${point[1]});way["name"~"district.*(sant|health)|health.*district",i](around:${RADIUS_METERS},${point[0]},${point[1]}););out center tags;`
+      const query = `[out:json][timeout:25];(${around('amenity', ['hospital','clinic','doctors','pharmacy','health_post'])}${around('healthcare', ['hospital','clinic','centre','center','health_post','doctor','pharmacy','administrative'])}node[\"office\"=\"healthcare\"](around:${RADIUS_METERS},${point[0]},${point[1]});way[\"office\"=\"healthcare\"](around:${RADIUS_METERS},${point[0]},${point[1]});node[\"name\"~\"district.*(sant|health)|health.*district\",i](around:${RADIUS_METERS},${point[0]},${point[1]});way[\"name\"~\"district.*(sant|health)|health.*district\",i](around:${RADIUS_METERS},${point[0]},${point[1]}););out center tags;`
       let lastError
       for (const endpoint of OVERPASS_URLS) {
         try {
