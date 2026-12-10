@@ -64,10 +64,35 @@ export default function HealthNearbyMap() {
       let lastError
       for (const endpoint of OVERPASS_URLS) {
         try {
-          const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: 'data=' + encodeURIComponent(query) })
-          if (!response.ok) throw new Error('Service cartographique temporairement indisponible.')
-          const data = await response.json()
-          const found = (data.elements || []).map(element => {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+              'Accept': 'application/json'
+            },
+            body: 'data=' + encodeURIComponent(query)
+          })
+          const responseText = await response.text()
+          if (!response.ok) {
+            throw new Error('Le service cartographique a répondu avec le statut ' + response.status + '.')
+          }
+          // Certains relais Overpass renvoient une page HTML/XML (limitation, proxy ou erreur)
+          // même lorsque la requête demande du JSON. Ne jamais tenter de parser cette réponse.
+          const contentType = response.headers.get('content-type') || ''
+          const trimmedResponse = responseText.trim()
+          if (!trimmedResponse || trimmedResponse.startsWith('<') || /html|xml/i.test(contentType)) {
+            throw new Error('Le serveur cartographique a renvoyé une réponse HTML/XML au lieu des données JSON.')
+          }
+          let data
+          try {
+            data = JSON.parse(responseText)
+          } catch {
+            throw new Error('La réponse du serveur cartographique est illisible.')
+          }
+          if (!data || !Array.isArray(data.elements)) {
+            throw new Error('Le format des données cartographiques est inattendu.')
+          }
+          const found = data.elements.map(element => {
             const coords = coordinates(element)
             if (!coords || !Number.isFinite(coords[0]) || !Number.isFinite(coords[1])) return null
             const category = classify(element.tags)
@@ -78,7 +103,7 @@ export default function HealthNearbyMap() {
           return
         } catch (e) { lastError = e }
       }
-      setError(lastError?.message || 'Impossible de charger les structures à proximité.')
+      setError('La recherche des structures a échoué sur les services cartographiques disponibles. ' + (lastError?.message || 'Réessayez dans quelques instants.'))
       setLoading(false)
     }, e => {
       setLoading(false)
