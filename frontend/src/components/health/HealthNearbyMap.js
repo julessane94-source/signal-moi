@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet'
-import API_BASE from '@/config/api'
+import API_BASE from '../../config/api'
 
 const RADIUS_METERS = 10000
 const OVERPASS_URLS = [
