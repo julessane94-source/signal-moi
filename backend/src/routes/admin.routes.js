@@ -221,7 +221,7 @@ router.get('/test-db', authMiddleware, async (req, res) => {
 router.get('/users', authMiddleware, async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT u.id, u.prenom, u.nom, u.email, u.telephone, u.ville, u.quartier, u.role, u.is_active,
+      SELECT u.id, u.prenom, u.nom, u.email, u.telephone, u.ville, u.quartier, u.role, u.is_active, u.terms_accepted_version, u.terms_accepted_at,
         CASE WHEN LOWER(u.role) IN ('commissariat', 'police', 'policier', 'gendarmerie', 'force_ordre')
           THEN COALESCE((SELECT ARRAY_AGG(pst.type_code ORDER BY pst.type_code) FROM signal_moi.police_signalement_types pst WHERE pst.recipient_id = u.id), '{}')
           ELSE COALESCE((SELECT ARRAY_AGG(cst.type_code ORDER BY cst.type_code) FROM signal_moi.collaborator_signalement_types cst WHERE cst.collaborator_id = u.id), '{}') END AS signalement_types,
@@ -237,7 +237,7 @@ router.get('/users', authMiddleware, async (req, res) => {
     if (err.code === '42P01' || String(err.message || '').includes('signalement_types') || String(err.message || '').includes('police_station_locations')) {
       try {
         const fallback = await db.query(`
-          SELECT id, prenom, nom, email, telephone, ville, quartier, role, is_active,
+          SELECT id, prenom, nom, email, telephone, ville, quartier, role, is_active, terms_accepted_version, terms_accepted_at,
             '{}'::text[] AS signalement_types
           FROM signal_moi.users
           ORDER BY created_at DESC
