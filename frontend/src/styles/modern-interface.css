@@ -274,3 +274,60 @@ body :is(h1, h2, h3, h4) {
   html, body { font-size: 15.5px; }
   .site-page-shell :is(.card, .section-card, .interactive-card, .signalement-card, article) { border-radius: 1.1rem; }
 }
+
+
+/* Accessibilité : éclaircir les zones de lecture des pages campagnes et plaidoyers.
+   Les bandeaux héro restent foncés avec leurs textes blancs ; le contenu courant
+   passe sur des surfaces claires avec une typographie sombre et contrastée. */
+.campaigns-page,
+.advocacy-page {
+  background: #f7faf8 !important;
+  color: #14231e !important;
+}
+.campaigns-page > #liste-campagnes,
+.campaigns-page > section:not(.page-hero-animated),
+.advocacy-page > section:not(.page-hero-animated) {
+  background: #f7faf8 !important;
+  color: #14231e !important;
+}
+.campaigns-page .filter-panel {
+  background: #ffffff !important;
+  border-color: #d8e7df !important;
+}
+.campaigns-page .interactive-card,
+.advocacy-page .interactive-card {
+  background: #ffffff !important;
+  border-color: #dce9e2 !important;
+  color: #14231e !important;
+  box-shadow: 0 12px 32px rgba(18, 55, 39, .08) !important;
+}
+.campaigns-page .interactive-card :is(h2, h3, p, dd, dt),
+.advocacy-page .interactive-card :is(h2, h3, p, dd, dt) {
+  color: #263b33 !important;
+}
+.campaigns-page .interactive-card :is(h2, h3),
+.advocacy-page .interactive-card :is(h2, h3) {
+  color: #10251d !important;
+}
+.campaigns-page .interactive-card :is(.text-emerald-200, .text-emerald-300),
+.advocacy-page .interactive-card :is(.text-emerald-200, .text-emerald-300) {
+  color: #087b55 !important;
+}
+.campaigns-page .interactive-card .rounded-2xl,
+.advocacy-page .interactive-card .rounded-2xl,
+.advocacy-page .interactive-card .rounded-xl {
+  background: #f0f7f3 !important;
+  border-color: #dce9e2 !important;
+}
+.campaigns-page .interactive-card .rounded-2xl :is(p, span, dd, dt),
+.advocacy-page .interactive-card .rounded-2xl :is(p, span, dd, dt),
+.advocacy-page .interactive-card .rounded-xl :is(p, span) {
+  color: #33483f !important;
+}
+.campaigns-page .empty-state {
+  background: #ffffff !important;
+  border-color: #b7d9c8 !important;
+}
+.campaigns-page .empty-state :is(h3, p) {
+  color: #263b33 !important;
+}
