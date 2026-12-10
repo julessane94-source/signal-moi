@@ -30,13 +30,13 @@ export default function DataTable({
   return (
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="w-full min-w-max">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                  className={`px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider ${col.key === "actions" ? "sticky right-0 z-20 min-w-[230px] bg-gray-50 shadow-[-8px_0_12px_-10px_rgba(15,23,42,0.45)]" : ""}`}
                 >
                   {col.label}
                 </th>
@@ -56,7 +56,7 @@ export default function DataTable({
                 }`}
               >
                 {columns.map((col) => (
-                  <td key={col.key} className="px-6 py-4 whitespace-nowrap">
+                  <td key={col.key} className={`px-4 py-4 whitespace-nowrap ${col.key === "actions" ? "sticky right-0 z-10 min-w-[230px] bg-white shadow-[-8px_0_12px_-10px_rgba(15,23,42,0.35)]" : ""}`}>
                     <div className="text-sm">
                       {col.render ? col.render(row[col.key], row) : row[col.key]}
                     </div>
