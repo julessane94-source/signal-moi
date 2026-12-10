@@ -2006,3 +2006,49 @@ main table, .table-modern {
     animation: none !important;
   }
 }
+
+
+/* Santé communautaire : fond vert lumineux et contraste garanti sur mobile. */
+.public-page-shell:has(#annuaire-sante) .health-hero {
+  color: #ffffff !important;
+  background:
+    radial-gradient(ellipse at 82% 12%, rgba(204, 251, 241, .22), transparent 34rem),
+    linear-gradient(125deg, #0f766e 0%, #059669 54%, #0d9488 100%) !important;
+  border-color: rgba(204, 251, 241, .72) !important;
+  box-shadow: 0 18px 46px rgba(15, 118, 110, .18) !important;
+}
+.public-page-shell:has(#annuaire-sante) .health-hero h1 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  text-shadow: 0 2px 16px rgba(6, 78, 59, .18);
+  line-height: 1.12 !important;
+}
+.public-page-shell:has(#annuaire-sante) .health-hero > p {
+  color: #f0fdfa !important;
+  -webkit-text-fill-color: #f0fdfa !important;
+}
+.public-page-shell:has(#annuaire-sante) .health-hero > p:first-child {
+  color: #ccfbf1 !important;
+  -webkit-text-fill-color: #ccfbf1 !important;
+}
+.public-page-shell:has(#annuaire-sante) .health-hero > div > div {
+  background-color: rgba(255, 255, 255, .16) !important;
+  border-color: rgba(255, 255, 255, .32) !important;
+}
+.public-page-shell:has(#annuaire-sante) .health-hero > div > div p {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+@media (max-width: 640px) {
+  .public-page-shell:has(#annuaire-sante) .health-hero {
+    border-radius: 1.5rem !important;
+    padding: 1.35rem !important;
+  }
+  .public-page-shell:has(#annuaire-sante) .health-hero h1 {
+    font-size: clamp(2rem, 8vw, 2.8rem) !important;
+    line-height: 1.13 !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: auto;
+  }
+}
