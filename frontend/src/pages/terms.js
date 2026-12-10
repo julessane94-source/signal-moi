@@ -15,8 +15,8 @@ const sections = [
   {
     title: '2. Acceptation des conditions',
     body: [
-      "En créant un compte, en cochant la case d'acceptation ou en utilisant la plateforme, l'utilisateur reconnaît avoir lu, compris et accepté les présentes conditions ainsi que la Politique de Confidentialité.",
-      "Cette acceptation constitue un accord entre l'utilisateur et l'éditeur de la plateforme, dans les limites prévues par la loi applicable. Si l'utilisateur refuse ces conditions, il doit cesser d'utiliser Signal-Moi."
+      "Avant la création de son compte, l'utilisateur doit pouvoir consulter les présentes Conditions générales et la Politique de confidentialité, puis manifester son accord par une case d'acceptation non précochée. Le serveur enregistre la version acceptée et la date de cette acceptation.",
+      "La simple navigation sur le site ou l'utilisation d'une fonction publique ne vaut pas, à elle seule, acceptation contractuelle des présentes conditions. Le refus de l'acceptation empêche la création d'un compte. L'accord est conclu avec l'éditeur juridiquement identifié dans les mentions légales, sous réserve des règles impératives applicables."
     ]
   },
   {
@@ -100,7 +100,7 @@ const sections = [
     title: '14. Modification des conditions',
     body: [
       "Signal-Moi peut modifier les présentes conditions afin de tenir compte de l'évolution du service, de la réglementation, de la sécurité ou des besoins opérationnels.",
-      "La version publiée sur la plateforme est celle applicable. L'utilisation continue de Signal-Moi après publication d'une nouvelle version vaut acceptation des conditions mises à jour."
+      "La version applicable est celle que l'utilisateur a expressément acceptée lors de la création de son compte. En cas de modification substantielle, Signal-Moi informe les utilisateurs et sollicite une nouvelle acceptation avant de leur permettre de poursuivre les usages concernés, lorsque la loi ou la nature du changement l'exige. Les versions antérieures et leurs dates d'acceptation sont conservées à des fins de preuve, dans le respect des durées légales de conservation."
     ]
   },
   {
@@ -166,7 +166,7 @@ export default function Terms() {
             ))}
 
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-950">16. Contact</h2>
+              <h2 className="text-xl font-black text-slate-950">17. Contact</h2>
               <div className="mt-4 rounded-xl bg-slate-50 p-4 text-slate-700">
                 <p><strong>Email :</strong> contact@signal-moi.sn</p>
                 <p className="mt-2"><strong>Téléphone :</strong> +221 77 885 16 91</p>
