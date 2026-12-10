@@ -2,7 +2,7 @@ jest.mock('../config/database', () => ({ query: jest.fn() }));
 jest.mock('../middleware/auth.middleware', () => ({ protect: (req, res, next) => next() }));
 
 const db = require('../config/database');
-const { router } = require('./health.routes');
+const router = require('./health.routes');
 
 const response = () => ({
   json: jest.fn(),
