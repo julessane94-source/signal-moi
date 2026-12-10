@@ -1054,41 +1054,45 @@ export default function AdminDashboard() {
                     key: 'actions',
                     label: 'Actions',
                     render: (_, user) => (
-                      <div className="flex gap-2">
-                        <motion.button
-                          whileHover={{ scale: 1.1 }}
+                      <div className="flex min-w-[230px] flex-wrap items-center gap-2">
+                        <button
+                          type="button"
                           onClick={() => openModal(user)}
-                          className="p-2 hover:bg-indigo-50 rounded-lg transition"
-                          title="Modifier"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-bold text-indigo-800 transition hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          title="Modifier cet utilisateur"
                         >
-                          <PencilSquare className="h-4 w-4 text-indigo-600" />
-                        </motion.button>
-                        <motion.button
-                          whileHover={{ scale: 1.1 }}
+                          <PencilSquare className="h-4 w-4 shrink-0" />
+                          <span>Modifier</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => resetPassword(user.id)}
-                          className="p-2 hover:bg-yellow-50 rounded-lg transition"
-                          title="Réinitialiser mot de passe"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                          title="Réinitialiser le mot de passe"
                         >
-                          <Key className="h-4 w-4 text-yellow-600" />
-                        </motion.button>
+                          <Key className="h-4 w-4 shrink-0" />
+                          <span>Mot de passe</span>
+                        </button>
                         {user.is_active === false ? (
-                          <motion.button
-                            whileHover={{ scale: 1.08 }}
+                          <button
+                            type="button"
                             onClick={() => reactivateUser(user)}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                             title="Réactiver ce compte"
                           >
-                            <Reactivate className="h-4 w-4" /> Réactiver
-                          </motion.button>
+                            <Reactivate className="h-4 w-4 shrink-0" />
+                            <span>Réactiver</span>
+                          </button>
                         ) : (
-                          <motion.button
-                            whileHover={{ scale: 1.1 }}
+                          <button
+                            type="button"
                             onClick={() => deleteUser(user.id)}
-                            className="p-2 hover:bg-red-50 rounded-lg transition"
-                            title="Désactiver"
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 text-xs font-bold text-red-800 transition hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-500"
+                            title="Désactiver ce compte"
                           >
-                            <Trash className="h-4 w-4 text-red-600" />
-                          </motion.button>
+                            <Trash className="h-4 w-4 shrink-0" />
+                            <span>Désactiver</span>
+                          </button>
                         )}
                       </div>
                     )
