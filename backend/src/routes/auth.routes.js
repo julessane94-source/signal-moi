@@ -281,6 +281,10 @@ router.get('/pages/users', async (req, res) => {
 // Inscription
 router.post('/register', async (req, res) => {
   try {
+    const CURRENT_TERMS_VERSION = '2026-12-10';
+    if (req.body?.acceptTerms !== true || req.body?.acceptedTermsVersion !== CURRENT_TERMS_VERSION) {
+      return res.status(400).json({ success: false, message: 'Vous devez consulter et accepter la version en vigueur des Conditions générales et de la Politique de confidentialité avant de créer votre compte.' });
+    }
     // Support des formats: camelCase, snake_case, et français
     const prenom = req.body.firstName || req.body.first_name || req.body.prenom;
     const nom = req.body.lastName || req.body.last_name || req.body.nom;
@@ -354,8 +358,8 @@ router.post('/register', async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 12);
     const insertResult = await db.query(
-      'INSERT INTO signal_moi.users (prenom, nom, email, password, telephone, ville, quartier, date_naissance, lieu_naissance, role, email_verified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false) RETURNING id',
-      [prenom, nom, email, hashedPassword, telephone, ville, quartier, dataNaissance, lieuNaissance, 'citoyen']
+      'INSERT INTO signal_moi.users (prenom, nom, email, password, telephone, ville, quartier, date_naissance, lieu_naissance, role, email_verified, terms_accepted_version, terms_accepted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, $11, NOW()) RETURNING id',
+      [prenom, nom, email, hashedPassword, telephone, ville, quartier, dataNaissance, lieuNaissance, 'citoyen', CURRENT_TERMS_VERSION]
     );
 
     const newUserId = insertResult.rows[0].id;
@@ -687,6 +691,10 @@ router.post('/google', async (req, res) => {
       await db.query('UPDATE signal_moi.users SET email_verified = true WHERE id = $1', [userId]);
       console.log('[AUTH POST /google] Utilisateur existant connecté via Google:', userEmail);
     } else {
+      const CURRENT_TERMS_VERSION = '2026-12-10';
+      if (req.body?.acceptTerms !== true || req.body?.acceptedTermsVersion !== CURRENT_TERMS_VERSION) {
+        return res.status(400).json({ success: false, code: 'TERMS_ACCEPTANCE_REQUIRED', message: 'Pour créer un compte avec Google, consultez et acceptez les Conditions générales et la Politique de confidentialité.' });
+      }
       const nameParts = displayName.trim().split(/\s+/);
       const prenom = nameParts[0] || 'Citoyen';
       const nom = nameParts.slice(1).join(' ') || 'Google';
@@ -694,10 +702,10 @@ router.post('/google', async (req, res) => {
       const hashedPassword = await bcrypt.hash(randomPassword, 12);
       const newUserRes = await db.query(
         `INSERT INTO signal_moi.users
-        (email, password, prenom, nom, telephone, role, is_active, email_verified, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, '', 'citoyen', true, true, NOW(), NOW())
+        (email, password, prenom, nom, telephone, role, is_active, email_verified, created_at, updated_at, terms_accepted_version, terms_accepted_at)
+        VALUES ($1, $2, $3, $4, '', 'citoyen', true, true, NOW(), NOW(), $5, NOW())
         RETURNING id`,
-        [userEmail, hashedPassword, prenom, nom]
+        [userEmail, hashedPassword, prenom, nom, CURRENT_TERMS_VERSION]
       );
       userId = newUserRes.rows[0].id;
       console.log('[AUTH POST /google] Nouvel utilisateur créé via Google:', userEmail);
