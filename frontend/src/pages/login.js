@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 import { useAuth } from '../context/AuthContext'
@@ -28,6 +28,8 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false)
   const [googleReady, setGoogleReady] = useState(false)
   const [googleMessage, setGoogleMessage] = useState('')
+  const [googleTermsAccepted, setGoogleTermsAccepted] = useState(false)
+  const googleTermsAcceptedRef = useRef(false)
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -90,7 +92,7 @@ export default function Login() {
               const res = await fetch(`${API_BASE}/api/auth/google`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ idToken })
+                body: JSON.stringify({ idToken, acceptTerms: googleTermsAcceptedRef.current, acceptedTermsVersion: googleTermsAcceptedRef.current ? '2026-12-10' : undefined })
               })
               const body = await res.json().catch(() => ({}))
               if (!res.ok) {
@@ -278,6 +280,10 @@ export default function Login() {
               transition={{ delay: 0.6 }}
               className="space-y-3"
             >
+              <label className="mx-auto flex max-w-sm items-start gap-2 text-left text-xs leading-5 text-gray-600">
+                <input type="checkbox" checked={googleTermsAccepted} onChange={(event) => { setGoogleTermsAccepted(event.target.checked); googleTermsAcceptedRef.current = event.target.checked }} className="mt-1 h-4 w-4 rounded border-gray-300 text-indigo-600" />
+                <span>Pour créer un nouveau compte avec Google, j’accepte les <Link href="/terms" className="font-semibold text-indigo-600 underline">Conditions générales</Link> et la <Link href="/privacy" className="font-semibold text-indigo-600 underline">Politique de confidentialité</Link>.</span>
+              </label>
               <div id="google-signin" className={googleReady ? 'flex justify-center' : 'hidden'}></div>
               {!googleReady && (
                 <button

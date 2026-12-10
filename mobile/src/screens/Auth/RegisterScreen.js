@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { COLORS } from '../../config/env'
 import PrimaryButton from '../../components/PrimaryButton'
 import ScreenHeader from '../../components/ScreenHeader'
@@ -25,7 +25,7 @@ export default function RegisterScreen({ navigation }) {
       return false
     }
     if (step === 3 && (!form.telephone.trim() || !form.ville.trim() || !form.quartier.trim() || !acceptedPrivacy)) {
-      Alert.alert('Informations requises', 'Téléphone, ville, quartier et acceptation de la politique de confidentialité sont requis.')
+      Alert.alert('Informations requises', 'Téléphone, ville, quartier et acceptation des Conditions générales et de la Politique de confidentialité sont requis.')
       return false
     }
     return true
@@ -36,7 +36,7 @@ export default function RegisterScreen({ navigation }) {
     setLoading(true)
     try {
       const { confirmPassword, ...payload } = form
-      await register({ ...payload, role: 'citoyen' })
+      await register({ ...payload, role: 'citoyen', acceptTerms: true, acceptedTermsVersion: '2026-12-10' })
       Alert.alert('Compte créé', 'Votre compte citoyen est prêt. Vous pouvez vous connecter.')
       navigation.navigate('Login')
     } catch (error) {
@@ -61,9 +61,9 @@ export default function RegisterScreen({ navigation }) {
         {step === 3 ? <>
           <Pressable onPress={() => setAcceptedPrivacy((current) => !current)} style={styles.privacyChoice} accessibilityRole="checkbox" accessibilityState={{ checked: acceptedPrivacy }}>
             <View style={[styles.checkbox, acceptedPrivacy && styles.checkboxActive]}>{acceptedPrivacy ? <Text style={styles.check}>✓</Text> : null}</View>
-            <Text style={styles.privacyText}>J’accepte les conditions d’utilisation et la politique de confidentialité.</Text>
+            <Text style={styles.privacyText}>J’accepte les Conditions générales d’utilisation et la Politique de confidentialité. Je reconnais mes obligations au titre du droit sénégalais.</Text>
           </Pressable>
-          <Text onPress={() => navigation.navigate('Privacy')} style={styles.privacyLink}>Lire la politique de confidentialité</Text>
+          <View style={styles.legalLinks}><Text onPress={() => Linking.openURL('https://signal-moi.sn/terms')} style={styles.privacyLink}>Lire les Conditions générales</Text><Text onPress={() => Linking.openURL('https://signal-moi.sn/privacy')} style={styles.privacyLink}>Lire la Politique de confidentialité</Text></View>
         </> : null}
       </View>
       <View style={styles.actions}>
@@ -76,5 +76,5 @@ export default function RegisterScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f7fbfa' }, content: { paddingBottom: 32, gap: 14 }, progress: { flexDirection: 'row', gap: 7, paddingHorizontal: 20 }, progressPart: { flex: 1, height: 5, borderRadius: 4, backgroundColor: '#d9e7e3' }, progressActive: { backgroundColor: COLORS.primary }, card: { marginHorizontal: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: COLORS.border, borderRadius: 20, padding: 17, gap: 11 }, title: { color: COLORS.ink, fontSize: 21, fontWeight: '900' }, help: { color: COLORS.muted, lineHeight: 20, marginBottom: 4 }, input: { minHeight: 52, borderRadius: 13, borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#f8fbfa', paddingHorizontal: 14, color: COLORS.ink }, privacyChoice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 4 }, checkbox: { width: 23, height: 23, borderWidth: 2, borderColor: COLORS.primary, borderRadius: 7, alignItems: 'center', justifyContent: 'center', marginTop: 1 }, checkboxActive: { backgroundColor: COLORS.primary }, check: { color: '#fff', fontWeight: '900' }, privacyText: { flex: 1, color: COLORS.ink, lineHeight: 20 }, privacyLink: { color: COLORS.primary, fontWeight: '900', textDecorationLine: 'underline' }, actions: { paddingHorizontal: 20, gap: 10 }, secondary: { backgroundColor: COLORS.primaryDark }, link: { color: COLORS.primary, textAlign: 'center', fontWeight: '900', marginTop: 5 }
+  container: { flex: 1, backgroundColor: '#f7fbfa' }, content: { paddingBottom: 32, gap: 14 }, progress: { flexDirection: 'row', gap: 7, paddingHorizontal: 20 }, progressPart: { flex: 1, height: 5, borderRadius: 4, backgroundColor: '#d9e7e3' }, progressActive: { backgroundColor: COLORS.primary }, card: { marginHorizontal: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: COLORS.border, borderRadius: 20, padding: 17, gap: 11 }, title: { color: COLORS.ink, fontSize: 21, fontWeight: '900' }, help: { color: COLORS.muted, lineHeight: 20, marginBottom: 4 }, input: { minHeight: 52, borderRadius: 13, borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#f8fbfa', paddingHorizontal: 14, color: COLORS.ink }, privacyChoice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 4 }, checkbox: { width: 23, height: 23, borderWidth: 2, borderColor: COLORS.primary, borderRadius: 7, alignItems: 'center', justifyContent: 'center', marginTop: 1 }, checkboxActive: { backgroundColor: COLORS.primary }, check: { color: '#fff', fontWeight: '900' }, privacyText: { flex: 1, color: COLORS.ink, lineHeight: 20 }, legalLinks: { gap: 8 }, privacyLink: { color: COLORS.primary, fontWeight: '900', textDecorationLine: 'underline' }, actions: { paddingHorizontal: 20, gap: 10 }, secondary: { backgroundColor: COLORS.primaryDark }, link: { color: COLORS.primary, textAlign: 'center', fontWeight: '900', marginTop: 5 }
 })

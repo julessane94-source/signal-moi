@@ -11,6 +11,10 @@ class AuthController {
   static async register(req, res) {
     try {
       const userData = req.body;
+      const CURRENT_TERMS_VERSION = '2026-12-10';
+      if (userData.acceptTerms !== true || userData.acceptedTermsVersion !== CURRENT_TERMS_VERSION) {
+        return res.status(400).json({ error: 'Vous devez lire et accepter la version en vigueur des conditions générales avant de créer votre compte.' });
+      }
       
       // Vérifier si l'email existe déjà
       const existingUser = await User.findOne({
@@ -27,6 +31,8 @@ class AuthController {
       // Créer l'utilisateur
       const user = await User.create({
         ...userData,
+        terms_accepted_version: CURRENT_TERMS_VERSION,
+        terms_accepted_at: new Date(),
         emailVerificationToken,
         role: userData.role || 'citoyen'
       });

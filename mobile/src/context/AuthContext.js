@@ -85,8 +85,8 @@ export function AuthProvider({ children }) {
     }
   }
 
-  async function signInWithGoogle(idToken) {
-    const result = await loginWithGoogle(idToken)
+  async function signInWithGoogle(idToken, acceptedTermsVersion) {
+    const result = await loginWithGoogle(idToken, acceptedTermsVersion)
     const nextToken = result.token || result.accessToken
     const nextUser = result.user || result.data?.user
 

@@ -83,7 +83,7 @@ export default function Register() {
 
     setLoading(true)
     const { confirmPassword, acceptTerms, ...submitData } = formData
-    const success = await register(submitData)
+    const success = await register({ ...submitData, acceptTerms: true, acceptedTermsVersion: '2026-12-10' })
     setLoading(false)
     if (success === 'verification-required') router.push(`/verify-email?sent=1&email=${encodeURIComponent(submitData.email)}`)
     else if (success) router.push('/citizen/dashboard')
@@ -325,7 +325,7 @@ export default function Register() {
                       className="mt-1 h-4 w-4 rounded border-gray-300 text-indigo-600"
                     />
                     <span>
-                      J'accepte les <Link href="/terms" className="font-bold text-indigo-600 hover:underline">Conditions Générales d'Utilisation</Link> et la <Link href="/privacy" className="font-bold text-indigo-600 hover:underline">Politique de Confidentialité</Link>. Je comprends que tout faux signalement ou usage abusif engage ma responsabilité.
+                      J'accepte les <Link href="/terms" className="font-bold text-indigo-600 hover:underline">Conditions Générales d'Utilisation</Link> et la <Link href="/privacy" className="font-bold text-indigo-600 hover:underline">Politique de Confidentialité</Link>. Je reconnais mes obligations légales, notamment au titre des lois sénégalaises sur les données personnelles, les transactions électroniques et la cybercriminalité. Les faux signalements et usages abusifs peuvent engager ma responsabilité.
                     </span>
                   </label>
                   {errors.acceptTerms && <p className="mt-2 text-sm text-red-600">{errors.acceptTerms}</p>}
