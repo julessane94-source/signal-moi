@@ -45,6 +45,7 @@ const accountRoutes = require('./routes/account');
 const environmentalRoutes = require('./routes/environmental.routes');
 const environmentalObservatoryRoutes = require('./routes/environmental.observatory.routes');
 const environmentalOperationsRoutes = require('./routes/environmental.operations.routes');
+const healthRoutes = require('./routes/health.routes');
 const { runClimateNotifications } = require('./services/environmental-climate.service');
 
 const app = express();
@@ -163,6 +164,7 @@ app.use('/api/posts', postsRoutes); // Blog posts
 app.use('/api/environmental', environmentalRoutes.router); // Registre Signal-Moi Vert, indépendant du circuit Police
 app.use('/api/environmental', environmentalObservatoryRoutes); // Cartographie, biodiversité, relevés et rapports
 app.use('/api/environmental', environmentalOperationsRoutes); // Missions synchronisées et alertes climatiques
+app.use('/api/health', healthRoutes); // Santé communautaire, annuaire, campagnes et observatoire
 
 // Debug routes (dev only)
 if (process.env.NODE_ENV === 'development') {
