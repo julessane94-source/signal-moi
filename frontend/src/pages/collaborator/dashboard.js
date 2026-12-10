@@ -32,6 +32,7 @@ export default function CollaboratorDashboard() {
   // Déclarer tous les states avant les retours conditionnels
   const [signalements, setSignalements] = useState([])
   const [loadingSignals, setLoadingSignals] = useState(true)
+  const [signalFilters, setSignalFilters] = useState({ type: 'all', status: 'all', zone: 'all', startDate: '', endDate: '', search: '', sort: 'recent' })
   const [followed, setFollowed] = useState([])
   const [followedList, setFollowedList] = useState([])
   const [stats, setStats] = useState({ totalSignalements: 0, totalCampaigns: 0, pendingNotifications: 0 })
@@ -226,6 +227,18 @@ export default function CollaboratorDashboard() {
       toast.error('Impossible de modifier le suivi')
     }
   }
+
+  const normalizedText = (value) => String(value || '').toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+  const availableTypes = [...new Set(signalements.map((s) => s.type).filter(Boolean))].sort()
+  const availableZones = [...new Set(signalements.map((s) => s.localisation).filter(Boolean))].sort()
+  const filteredSignalements = signalements.filter((s) => {
+    const date = s.createdAt ? new Date(s.createdAt) : null
+    const dateValue = date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : ''
+    const query = normalizedText(signalFilters.search)
+    const haystack = normalizedText([s.titre, s.description, s.type, s.localisation, s.author?.prenom, s.author?.nom].join(' '))
+    return (signalFilters.type === 'all' || s.type === signalFilters.type) && (signalFilters.status === 'all' || s.statut === signalFilters.status) && (signalFilters.zone === 'all' || s.localisation === signalFilters.zone) && (!signalFilters.startDate || (dateValue && dateValue >= signalFilters.startDate)) && (!signalFilters.endDate || (dateValue && dateValue <= signalFilters.endDate)) && (!query || haystack.includes(query))
+  }).sort((a, b) => signalFilters.sort === 'oldest' ? new Date(a.createdAt || 0) - new Date(b.createdAt || 0) : new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+  const resetSignalFilters = () => setSignalFilters({ type: 'all', status: 'all', zone: 'all', startDate: '', endDate: '', search: '', sort: 'recent' })
 
   const contact = (email) => {
     if (!email) { toast.error('Email non disponible') ; return }
@@ -703,9 +716,22 @@ export default function CollaboratorDashboard() {
                   <DocumentText className="h-7 w-7" /> Signalements assignés
                 </h2>
               </div>
-              <span className="text-sm font-semibold text-slate-500">{signalements.length} dossier{signalements.length > 1 ? 's' : ''}</span>
+              <span className="text-sm font-semibold text-slate-500">{filteredSignalements.length} dossier{filteredSignalements.length > 1 ? 's' : ''}</span>
             </div>
             
+            <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-black text-slate-900">Filtres avancés</h3><p className="text-xs text-slate-500">Classez les dossiers par type, statut, zone et période.</p></div><button type="button" onClick={resetSignalFilters} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Réinitialiser</button></div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label className="text-xs font-semibold text-slate-600">Type de signalement<select value={signalFilters.type} onChange={(e) => setSignalFilters(v => ({ ...v, type: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"><option value="all">Tous les types</option>{availableTypes.map(type => <option key={type} value={type}>{type.replace(/_/g, ' ')}</option>)}</select></label>
+                <label className="text-xs font-semibold text-slate-600">Statut<select value={signalFilters.status} onChange={(e) => setSignalFilters(v => ({ ...v, status: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"><option value="all">Tous les statuts</option>{[...new Set(signalements.map(s => s.statut).filter(Boolean))].sort().map(status => <option key={status} value={status}>{status.replace(/_/g, ' ')}</option>)}</select></label>
+                <label className="text-xs font-semibold text-slate-600">Zone / localisation<select value={signalFilters.zone} onChange={(e) => setSignalFilters(v => ({ ...v, zone: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"><option value="all">Toutes les zones</option>{availableZones.map(zone => <option key={zone} value={zone}>{zone}</option>)}</select></label>
+                <label className="text-xs font-semibold text-slate-600">Trier par date<select value={signalFilters.sort} onChange={(e) => setSignalFilters(v => ({ ...v, sort: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"><option value="recent">Plus récents</option><option value="oldest">Plus anciens</option></select></label>
+                <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Recherche<input type="search" value={signalFilters.search} onChange={(e) => setSignalFilters(v => ({ ...v, search: e.target.value }))} placeholder="Titre, description, déclarant…" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900" /></label>
+                <label className="text-xs font-semibold text-slate-600">Depuis le<input type="date" value={signalFilters.startDate} onChange={(e) => setSignalFilters(v => ({ ...v, startDate: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900" /></label>
+                <label className="text-xs font-semibold text-slate-600">Jusqu’au<input type="date" value={signalFilters.endDate} onChange={(e) => setSignalFilters(v => ({ ...v, endDate: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900" /></label>
+              </div>
+              <p className="mt-3 text-xs font-bold text-emerald-700">{filteredSignalements.length} dossier(s) affiché(s) sur {signalements.length}</p>
+            </div>
             {loadingSignals ? (
               <div className="text-center py-12">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
@@ -719,7 +745,7 @@ export default function CollaboratorDashboard() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {signalements.map((s, idx) => (
+                {filteredSignalements.map((s, idx) => (
                   <motion.div
                     key={s.id}
                     initial={{ opacity: 0, y: 20 }}
@@ -798,6 +824,7 @@ export default function CollaboratorDashboard() {
                 ))}
               </div>
             )}
+            {!loadingSignals && signalements.length > 0 && filteredSignalements.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center text-sm text-slate-500">Aucun signalement ne correspond à ces filtres. <button type="button" onClick={resetSignalFilters} className="ml-1 font-bold text-emerald-700 underline">Effacer les filtres</button></div>}
           </motion.div>
 
         </div>
