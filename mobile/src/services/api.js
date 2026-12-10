@@ -23,8 +23,8 @@ export async function login(email, password) {
   return data
 }
 
-export async function loginWithGoogle(idToken) {
-  const { data } = await api.post('/auth/google', { token: idToken, credential: idToken, idToken })
+export async function loginWithGoogle(idToken, acceptedTermsVersion) {
+  const { data } = await api.post('/auth/google', { token: idToken, credential: idToken, idToken, acceptTerms: Boolean(acceptedTermsVersion), acceptedTermsVersion })
   return data
 }
 
