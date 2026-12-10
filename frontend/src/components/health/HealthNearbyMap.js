@@ -25,8 +25,8 @@ function classify(tags = {}) {
   if (/administrative|district/.test(value) || tags.office === 'healthcare' || /district.*(sant|health)|health.*district/i.test(name)) return 'district'
   if (/pharmacy/.test(value)) return 'pharmacy'
   if (/hospital/.test(value)) return 'hospital'
-  if (/clinic|health_centre|health_center|centre|center|birthing_centre|medical_centre|medical_center/.test(value)) return 'clinic'
-  if (/health.?post|dispensary|community_health|health_post|community_centre|community_center/.test(value)) return 'centre'
+  if (/clinic|health_centre|health_center|birthing_centre|medical_centre|medical_center/.test(value)) return 'clinic'
+  if (/health.?post|dispensary|community_health|health_post|community_centre|community_center|centre|center/.test(value)) return 'centre'
   if (/doctor|doctors|midwife|nurse|medical_practice/.test(value)) return 'doctor'
   if (/health|sant|medical|m[eé]dical|pharm/i.test(name)) return 'centre'
   return null
