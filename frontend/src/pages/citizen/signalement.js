@@ -51,6 +51,8 @@ export default function NewSignalement() {
   const { socket } = useSocket()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [showSupportPrompt, setShowSupportPrompt] = useState(false)
+  const [submittedReportId, setSubmittedReportId] = useState(null)
   const [files, setFiles] = useState([])
   const [showVideoPrompt, setShowVideoPrompt] = useState(false)
   const [isTypePickerOpen, setIsTypePickerOpen] = useState(true)
@@ -885,6 +887,19 @@ export default function NewSignalement() {
     }
   }
 
+  const supportPlatform = () => {
+    setShowSupportPrompt(false)
+    router.push('/donate?amount=50')
+  }
+
+  const continueAfterSupportPrompt = () => {
+    setShowSupportPrompt(false)
+    const wantsComplaintInfo = window.confirm(
+      'Votre signalement a été transmis.\\n\\nPour un vol, une agression, une violence ou tout préjudice personnel, le signalement ne remplace pas une plainte officielle.\\n\\nVoulez-vous voir pourquoi et comment déposer plainte ?'
+    )
+    router.push(wantsComplaintInfo ? `/plainte?signalement=${encodeURIComponent(submittedReportId || '')}` : '/citizen/dashboard')
+  }
+
   const submitSignalement = async () => {
     setLoading(true)
 
@@ -958,10 +973,8 @@ export default function NewSignalement() {
       if (response.ok) {
         const created = await response.json().catch(() => ({}))
         toast.success('Signalement créé avec succès !')
-        const wantsComplaintInfo = window.confirm(
-          'Votre signalement a été transmis.\n\nPour un vol, une agression, une violence ou tout préjudice personnel, le signalement ne remplace pas une plainte officielle.\n\nVoulez-vous voir pourquoi et comment déposer plainte ?'
-        )
-        router.push(wantsComplaintInfo ? `/plainte?signalement=${encodeURIComponent(created.id || created.signalement?.id || '')}` : '/citizen/dashboard')
+        setSubmittedReportId(created.id || created.signalement?.id || null)
+        setShowSupportPrompt(true)
       } else {
         const rawError = await response.text()
         let error = {}
@@ -1356,6 +1369,25 @@ export default function NewSignalement() {
                 )}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+      {showSupportPrompt && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="support-platform-title">
+          <div className="w-full max-w-md rounded-3xl border border-emerald-100 bg-white p-6 shadow-2xl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-3xl" aria-hidden="true">💚</div>
+            <p className="mt-4 text-center text-xs font-black uppercase tracking-[0.18em] text-emerald-700">Merci pour votre signalement</p>
+            <h2 id="support-platform-title" className="mt-2 text-center text-2xl font-black text-slate-950">Aidez Signal-Moi à continuer</h2>
+            <p className="mt-3 text-center text-sm leading-6 text-slate-600">
+              Vous pouvez contribuer à hauteur de <strong className="text-slate-950">50 F CFA</strong> pour soutenir l’hébergement, la maintenance et l’amélioration de la plateforme.
+            </p>
+            <p className="mt-2 text-center text-xs text-slate-500">Votre soutien est entièrement facultatif. Votre signalement est déjà enregistré, même si vous ne contribuez pas.</p>
+            <button type="button" onClick={supportPlatform} className="mt-5 w-full rounded-2xl bg-emerald-600 px-5 py-4 font-black text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700">
+              Soutenir Signal-Moi · 50 F CFA
+            </button>
+            <button type="button" onClick={continueAfterSupportPrompt} className="mt-3 w-full rounded-2xl border border-slate-300 px-5 py-3 font-bold text-slate-700 transition hover:bg-slate-50">
+              Continuer sans contribuer
+            </button>
           </div>
         </div>
       )}
