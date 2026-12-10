@@ -55,10 +55,6 @@ export default function LoginScreen({ navigation }) {
   }, [response])
 
   function handleGoogleLogin() {
-    if (!googleTermsAcceptedRef.current) {
-      Alert.alert('Acceptation requise', 'Veuillez lire et accepter les Conditions générales et la Politique de confidentialité avant de continuer avec Google.')
-      return
-    }
     if (!googleConfigured) {
       Alert.alert(
         'Google a configurer',
