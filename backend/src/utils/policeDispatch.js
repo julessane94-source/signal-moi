@@ -2,6 +2,7 @@ const db = require('../config/database');
 
 // Chaque commissariat reçoit les alertes situées dans un rayon réel de 30 km.
 const COVERAGE_RADIUS_KM = 30;
+const STATION_ROLES = ['commissariat', 'compte commissariat'];
 const POLICE_ROLES = ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'];
 
 const findNearestStation = async ({ latitude, longitude, type }) => {
@@ -24,7 +25,7 @@ const findNearestStation = async ({ latitude, longitude, type }) => {
       ) stations
       WHERE distance_km <= $3
       ORDER BY distance_km ASC
-      LIMIT 1`, [lat, lng, COVERAGE_RADIUS_KM, POLICE_ROLES]);
+      LIMIT 1`, [lat, lng, COVERAGE_RADIUS_KM, STATION_ROLES]);
     return result.rows[0] || null;
   } catch (error) {
     // La plateforme continue à fonctionner tant que la migration de dispatch
@@ -39,7 +40,9 @@ const getStationRecipients = async (station) => {
   const result = await db.query(
     `SELECT id FROM signal_moi.users
      WHERE is_active = true
-       AND (id = $1 OR (LOWER(REPLACE(REPLACE(role, '_', ' '), '-', ' ')) = ANY($2::text[]) AND LOWER(COALESCE(quartier, '')) = LOWER(COALESCE($3, ''))))`,
+       AND (id = $1 OR (NULLIF(TRIM(COALESCE($3, '')), '') IS NOT NULL
+         AND LOWER(REPLACE(REPLACE(role, '_', ' '), '-', ' ')) = ANY($2::text[])
+         AND LOWER(COALESCE(quartier, '')) = LOWER($3)))`,
     [station.id, POLICE_ROLES, station.quartier || '']
   );
   return result.rows.map((row) => row.id);
