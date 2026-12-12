@@ -27,7 +27,10 @@ describe('Signal-Moi Santé privacy controls', () => {
     ['diagnostic', 'Diagnostic : maladie chronique'],
     ['email', 'Contact : personne@example.com'],
     ['telephone', 'Appelez le 77 123 45 67'],
-    ['patient', 'Patient : nom renseigné']
+    ['patient', 'Patient : nom renseigné'],
+    ['resultat accentué', 'Le patient attend son résultat d’examen.'],
+    ['resultat non accentué', "Le patient attend son resultat d'examen."],
+    ['dossier médical', 'Merci de consulter le dossier médical individuel.'],
   ])('rejects individual health or contact data (%s)', async (_kind, description) => {
     const res = response();
     await postReport()({ user: { id: 'citizen-1', role: 'citoyen' }, body: {
