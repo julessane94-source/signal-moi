@@ -2297,3 +2297,24 @@ body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
 }
+
+
+/* Couverture des espaces connectés et tableaux de bord, hors habillage des données. */
+body [class*="bg-emerald-"], body [class*="bg-green-"], body [class*="bg-teal-"] {
+  background-color: #f7f0fa !important;
+}
+body [class*="from-emerald-"], body [class*="from-green-"], body [class*="from-teal-"],
+body [class*="via-emerald-"], body [class*="via-green-"], body [class*="via-teal-"],
+body [class*="to-emerald-"], body [class*="to-green-"], body [class*="to-teal-"] {
+  --tw-gradient-from: #fff3e5 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(247 240 250 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), #eadcf0, #f7f0fa !important;
+  background-image: linear-gradient(135deg, #fff3e5, #eadcf0 58%, #f7f0fa) !important;
+}
+body [class*="text-emerald-"], body [class*="text-green-"], body [class*="text-teal-"] {
+  color: #8b6898 !important;
+  -webkit-text-fill-color: #8b6898 !important;
+}
+body [class*="border-emerald-"], body [class*="border-green-"], body [class*="border-teal-"] {
+  border-color: #eadcf0 !important;
+}
