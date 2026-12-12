@@ -2583,3 +2583,118 @@ body .public-page-shell {
   color: #5b3568 !important;
   -webkit-text-fill-color: #5b3568 !important;
 }
+
+
+/* Signal-Moi Vert — harmonisation mauve foncé et contraste mobile. */
+.vert-page {
+  background: #ffffff !important;
+  color: #292333 !important;
+}
+/* Remplace les surfaces vertes restantes, y compris les utilitaires Tailwind. */
+.vert-page [class*="bg-emerald"],
+.vert-page [class*="bg-green"],
+.vert-page [class*="bg-[#062b25"],
+.vert-page [class*="bg-emerald-950"] {
+  background-color: #45264f !important;
+  background-image: none !important;
+  border-color: #72507d !important;
+  color: #ffffff !important;
+}
+.vert-page [class*="bg-emerald"] :is(h1,h2,h3,h4,p,span,label,a),
+.vert-page [class*="bg-green"] :is(h1,h2,h3,h4,p,span,label,a),
+.vert-page [class*="bg-[#062b25"] :is(h1,h2,h3,h4,p,span,label,a),
+.vert-page [class*="bg-emerald-950"] :is(h1,h2,h3,h4,p,span,label,a) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+}
+/* Le formulaire devient un panneau mauve foncé, avec champs blancs lisibles. */
+.vert-page .vert-form-section {
+  background: #45264f !important;
+  border-color: #72507d !important;
+  color: #ffffff !important;
+}
+.vert-page .vert-form-section :is(h1,h2,h3,h4,p,label) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+}
+.vert-page .vert-form-section input,
+.vert-page .vert-form-section textarea,
+.vert-page .vert-form-section select {
+  background: #ffffff !important;
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  border-color: #d8c4df !important;
+}
+.vert-page .vert-form-section input::placeholder,
+.vert-page .vert-form-section textarea::placeholder {
+  color: #756b7b !important;
+  -webkit-text-fill-color: #756b7b !important;
+  opacity: 1 !important;
+}
+.vert-page .vert-form-section button {
+  background: #f28c28 !important;
+  border-color: #f28c28 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+/* Cartes d'étapes claires : texte foncé, jamais blanc sur mauve pâle. */
+.vert-page .vert-method-section article,
+.vert-page .vert-method-section article[class*="bg-emerald"],
+.vert-page .vert-method-section article[class*="bg-green"] {
+  background: #f5edf7 !important;
+  border: 1px solid #dfcde7 !important;
+  color: #292333 !important;
+}
+.vert-page .vert-method-section article :is(h3,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+}
+.vert-page .vert-method-section article > span:first-child {
+  color: #5b3568 !important;
+  -webkit-text-fill-color: #5b3568 !important;
+}
+/* Bloc terrain : panneau mauve foncé et texte blanc à fort contraste. */
+.vert-page .vert-domain-section > div:last-child {
+  background: #45264f !important;
+  border: 1px solid #72507d !important;
+  color: #ffffff !important;
+}
+.vert-page .vert-domain-section > div:last-child :is(h2,h3,p,span) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+}
+/* En-tête de coordination et boutons secondaires. */
+.vert-page .vert-coordination-section {
+  background: #45264f !important;
+  border-color: #72507d !important;
+  color: #ffffff !important;
+}
+.vert-page .vert-coordination-section :is(h2,h3,p,span) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.vert-page .vert-coordination-section a {
+  background: #f28c28 !important;
+  border-color: #f28c28 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.vert-page .vert-category-card,
+.vert-page .vert-stat-card {
+  background: #ffffff !important;
+  border-color: #dfcde7 !important;
+  color: #292333 !important;
+}
+.vert-page .vert-category-card :is(h3,p),
+.vert-page .vert-stat-card :is(p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+}
+.vert-page .vert-category-card > span:first-child {
+  background: #f5edf7 !important;
+  color: #5b3568 !important;
+}
