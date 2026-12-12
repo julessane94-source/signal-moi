@@ -1,3 +1,337 @@
+/* Signal-Moi — modern interface layer
+   Adds a calm, consistent visual system without changing page behavior. */
+:root {
+  --sm-ink: #10201c;
+  --sm-muted: #64756f;
+  --sm-line: rgba(20, 83, 58, .12);
+  --sm-surface: rgba(255, 255, 255, .88);
+  --sm-green: #087b55;
+  --sm-green-dark: #075c42;
+  --sm-glow: 0 24px 70px rgba(15, 59, 43, .09);
+  --sm-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+html {
+  scroll-padding-top: 6rem;
+  scrollbar-color: #9ccbb7 #eef5f1;
+}
+
+body {
+  color: var(--sm-ink);
+  background:
+    radial-gradient(ellipse at 7% 0%, rgba(16, 185, 129, .11), transparent 34rem),
+    radial-gradient(ellipse at 94% 8%, rgba(56, 189, 248, .09), transparent 32rem),
+    #f6f9f7;
+}
+
+::selection {
+  color: #064e3b;
+  background: rgba(110, 231, 183, .38);
+}
+
+:focus-visible {
+  outline: 3px solid rgba(16, 185, 129, .62);
+  outline-offset: 3px;
+  border-radius: .65rem;
+}
+
+nav.fixed.inset-x-0 {
+  border-color: rgba(20, 83, 58, .1) !important;
+  background: rgba(250, 253, 251, .82) !important;
+  box-shadow: 0 8px 32px rgba(15, 59, 43, .07) !important;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+
+.site-page-shell {
+  color: var(--sm-ink);
+}
+
+.site-page-shell main {
+  animation: sm-page-arrive .55s var(--sm-ease) both;
+}
+
+.site-page-shell :is(.section-card, .hero-card, .interactive-card, .signalement-card, .home-panel) {
+  border: 1px solid var(--sm-line);
+  box-shadow: var(--sm-glow);
+  transition: transform .28s var(--sm-ease), box-shadow .28s var(--sm-ease), border-color .28s ease;
+}
+
+.site-page-shell :is(.section-card, .hero-card, .interactive-card, .signalement-card, .home-panel):hover {
+  border-color: rgba(8, 123, 85, .25);
+  box-shadow: 0 28px 76px rgba(15, 59, 43, .13);
+}
+
+.site-page-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) {
+  border-color: #d8e4de;
+  border-radius: .9rem;
+  background-color: rgba(255, 255, 255, .92);
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+.site-page-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select):focus {
+  border-color: #10a875;
+  background-color: #fff;
+  box-shadow: 0 0 0 4px rgba(16, 168, 117, .12);
+  outline: none;
+}
+
+.site-page-shell :is(button, a[class*="bg-"]) {
+  transition: transform .2s var(--sm-ease), box-shadow .2s ease, filter .2s ease;
+}
+
+.site-page-shell button:hover:not(:disabled),
+.site-page-shell a[class*="bg-"]:hover {
+  filter: saturate(1.08);
+}
+
+.site-page-shell button:active:not(:disabled),
+.site-page-shell a[class*="bg-"]:active {
+  transform: scale(.98);
+}
+
+.site-page-shell button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+
+.site-page-shell :is(table) {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+.site-page-shell thead th {
+  color: #52675f;
+  background: #f2f7f4;
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+
+.site-page-shell tbody tr {
+  transition: background-color .18s ease;
+}
+
+.site-page-shell tbody tr:hover {
+  background-color: rgba(236, 253, 245, .68);
+}
+
+.site-page-shell :is(.badge-success, .badge-warning, .badge-danger, .badge-info) {
+  border: 1px solid currentColor;
+  border-opacity: .12;
+  border-radius: 9999px;
+  font-weight: 700;
+}
+
+.site-page-shell :is(.shadow-lg, .shadow-xl, .shadow-2xl) {
+  --tw-shadow-color: rgba(15, 59, 43, .12);
+}
+
+.site-page-shell a {
+  text-underline-offset: .2em;
+}
+
+.site-page-shell :is(img, video) {
+  max-width: 100%;
+}
+
+.site-page-shell img {
+  height: auto;
+}
+
+.site-page-shell .content-reveal {
+  transition-duration: .72s;
+  transition-timing-function: var(--sm-ease);
+}
+
+.site-page-shell :is(.animate-pulse, .animate-bounce, .animate-spin) {
+  animation-duration: 1.8s;
+}
+
+@keyframes sm-page-arrive {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* Formulaire citoyen : préserver le défilement vertical sur Android.
+   La carte Leaflet reste interactive, sans capturer le geste vertical de la page. */
+.citizen-report-page {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100svh;
+  overflow-x: clip;
+  overflow-y: visible;
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.citizen-report-page *,
+.citizen-report-page *::before,
+.citizen-report-page *::after {
+  min-width: 0;
+}
+.citizen-report-page img,
+.citizen-report-page video,
+.citizen-report-page canvas,
+.citizen-report-page iframe {
+  max-width: 100%;
+}
+.citizen-report-page .report-form {
+  min-width: 0;
+  touch-action: pan-y;
+  overscroll-behavior-y: auto;
+}
+.citizen-report-page .report-form > *,
+.citizen-report-page .report-form section {
+  min-width: 0;
+}
+.citizen-report-page .leaflet-container {
+  touch-action: pan-y pinch-zoom;
+}
+@media (max-width: 640px) {
+  .citizen-report-page {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+  .citizen-report-page .report-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .citizen-report-page .report-form > div,
+  .citizen-report-page .report-form aside {
+    min-width: 0;
+  }
+  .citizen-report-page .report-form aside {
+    position: static;
+  }
+}
+
+
+/* Identité visuelle raffinée : lisibilité, cartes nettes et hiérarchie cohérente. */
+:root {
+  --sm-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sm-ink: #14231e;
+  --sm-muted: #52645d;
+  --sm-green: #087b55;
+  --sm-green-dark: #075c42;
+}
+html, body {
+  font-family: var(--sm-font);
+  color: var(--sm-ink);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body :is(p, li, label, input, textarea, select, button) {
+  letter-spacing: -0.01em;
+}
+body :is(p, li) { color: #42554d; }
+body :is(h1, h2, h3, h4) {
+  color: #14231e;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.site-page-shell :is(.card, .section-card, .hero-card, .interactive-card, .signalement-card, .home-panel, article) {
+  border: 1px solid #e1ebe5;
+  border-radius: 1.35rem;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 10px 30px rgba(18, 55, 39, .065);
+}
+.site-page-shell :is(.card, .section-card, .interactive-card, .signalement-card, article):hover {
+  transform: translateY(-2px);
+  border-color: #b7d9c8;
+  box-shadow: 0 18px 42px rgba(18, 55, 39, .10);
+}
+.site-page-shell :is(.text-gray-400, .text-gray-500) { color: #64756e !important; }
+.site-page-shell :is(.text-gray-600, .text-slate-500, .text-slate-600) { color: #52645d !important; }
+.site-page-shell :is(.text-gray-900, .text-slate-900) { color: #14231e !important; }
+.auth-modern {
+  background:
+    radial-gradient(circle at 10% 10%, rgba(16,185,129,.13), transparent 32rem),
+    radial-gradient(circle at 90% 90%, rgba(14,165,233,.10), transparent 30rem),
+    #f5f8f6;
+  color: #14231e;
+}
+.auth-panel {
+  border-color: #e0eae4;
+  box-shadow: 0 24px 70px rgba(17, 58, 40, .10);
+}
+@media (max-width: 640px) {
+  html, body { font-size: 15.5px; }
+  .site-page-shell :is(.card, .section-card, .interactive-card, .signalement-card, article) { border-radius: 1.1rem; }
+}
+
+
+/* Accessibilité : éclaircir les zones de lecture des pages campagnes et plaidoyers.
+   Les bandeaux héro restent foncés avec leurs textes blancs ; le contenu courant
+   passe sur des surfaces claires avec une typographie sombre et contrastée. */
+.campaigns-page,
+.advocacy-page {
+  background: #f7faf8 !important;
+  color: #14231e !important;
+}
+.campaigns-page > #liste-campagnes,
+.campaigns-page > section:not(.page-hero-animated),
+.advocacy-page > section:not(.page-hero-animated) {
+  background: #f7faf8 !important;
+  color: #14231e !important;
+}
+.campaigns-page .filter-panel {
+  background: #ffffff !important;
+  border-color: #d8e7df !important;
+}
+.campaigns-page .interactive-card,
+.advocacy-page .interactive-card {
+  background: #ffffff !important;
+  border-color: #dce9e2 !important;
+  color: #14231e !important;
+  box-shadow: 0 12px 32px rgba(18, 55, 39, .08) !important;
+}
+.campaigns-page .interactive-card :is(h2, h3, p, dd, dt),
+.advocacy-page .interactive-card :is(h2, h3, p, dd, dt) {
+  color: #263b33 !important;
+}
+.campaigns-page .interactive-card :is(h2, h3),
+.advocacy-page .interactive-card :is(h2, h3) {
+  color: #10251d !important;
+}
+.campaigns-page .interactive-card :is(.text-emerald-200, .text-emerald-300),
+.advocacy-page .interactive-card :is(.text-emerald-200, .text-emerald-300) {
+  color: #087b55 !important;
+}
+.campaigns-page .interactive-card .rounded-2xl,
+.advocacy-page .interactive-card .rounded-2xl,
+.advocacy-page .interactive-card .rounded-xl {
+  background: #f0f7f3 !important;
+  border-color: #dce9e2 !important;
+}
+.campaigns-page .interactive-card .rounded-2xl :is(p, span, dd, dt),
+.advocacy-page .interactive-card .rounded-2xl :is(p, span, dd, dt),
+.advocacy-page .interactive-card .rounded-xl :is(p, span) {
+  color: #33483f !important;
+}
+.campaigns-page .empty-state {
+  background: #ffffff !important;
+  border-color: #b7d9c8 !important;
+}
+.campaigns-page .empty-state :is(h3, p) {
+  color: #263b33 !important;
+}
+
 /* -------------------------------------------------------------------------
    SIGNAL-MOI — système visuel unifié et lisibilité renforcée
    Palette : vert institutionnel, blanc et gris très clair.
