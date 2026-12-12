@@ -1,13 +1,15 @@
 const fs = require('fs');
 const path = require('path');
 
-// Les videos de direct peuvent etre longues et les telephones Android donnent
-// parfois un MIME generique. Les pieces jointes ordinaires restent limitees
-// par defaut, mais un enregistrement final de direct n'a pas de plafond.
+// Limites strictes pour protéger le stockage et éviter les uploads sans plafond.
 const configuredMaxProofSize = Number(process.env.MAX_PROOF_SIZE || process.env.MAX_FILE_SIZE);
 const MAX_PROOF_SIZE = Number.isFinite(configuredMaxProofSize) && configuredMaxProofSize > 0
   ? configuredMaxProofSize
-  : 500 * 1024 * 1024;
+  : 100 * 1024 * 1024;
+const configuredMaxLiveSize = Number(process.env.MAX_LIVE_RECORDING_SIZE);
+const MAX_LIVE_RECORDING_SIZE = Number.isFinite(configuredMaxLiveSize) && configuredMaxLiveSize > 0
+  ? configuredMaxLiveSize
+  : 150 * 1024 * 1024;
 const isLiveRecording = (req, file) => {
   const namedAsLiveVideo = /^preuve-video-\d+\.(webm|mp4)$/i.test(String(file?.originalname || ''));
   const declaredAsLiveVideo = String(req?.body?.is_live_recording || '').toLowerCase() === 'true'
@@ -73,7 +75,7 @@ const validateUploadedMedia = (req, res, next) => {
     const declaredMime = String(file.mimetype || '').toLowerCase();
     const genericMime = !declaredMime || declaredMime === 'application/octet-stream' || declaredMime === 'binary/octet-stream';
     const liveRecording = isLiveRecording(req, file);
-    const signatureIsValid = expectedMimes ? hasExpectedSignature(file, extension) : true;
+    const signatureIsValid = expectedMimes ? hasExpectedSignature(file, extension) : false;
     // Les formats connus exigent une signature valide. Pour les autres
     // documents, le stockage reste sûr : téléchargement forcé + nosniff.
     return !extension
@@ -90,7 +92,8 @@ const validateUploadedMedia = (req, res, next) => {
   if (invalid) {
     cleanup(files);
     const maxMb = Math.round(MAX_PROOF_SIZE / 1024 / 1024);
-    return res.status(400).json({ error: `Preuve refusée : fichier vide, endommagé ou, hors direct, supérieur à ${maxMb} Mo.` });
+    const liveMaxMb = Math.round(MAX_LIVE_RECORDING_SIZE / 1024 / 1024);
+    return res.status(400).json({ error: `Preuve refusée : format invalide, fichier vide ou taille supérieure à ${maxMb} Mo (direct vidéo : ${liveMaxMb} Mo).` });
   }
   next();
 };
