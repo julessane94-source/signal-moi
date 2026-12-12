@@ -2512,7 +2512,7 @@ body .public-page-shell {
   text-shadow: none !important;
   opacity: 1 !important;
 }
-.vert-page > section:first-of-type :is(.bg-white\\/\\[0\\.07\\],.bg-white\\/\\[0\\.08\\]) {
+.vert-page > section:first-of-type [class*="bg-white/"] {
   background: rgba(255,255,255,.78) !important;
   border-color: #dfcde7 !important;
 }
