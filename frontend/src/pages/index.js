@@ -78,6 +78,9 @@ export default function Home() {
 
   // Les publications de l'accueil proviennent du blog administrable.
   const [posts, setPosts] = useState([])
+  const [homepageCampaigns, setHomepageCampaigns] = useState([])
+  const [homepagePlaidoyers, setHomepagePlaidoyers] = useState([])
+  const [homepageContentLoading, setHomepageContentLoading] = useState(true)
 
   const [activeFilter, setActiveFilter] = useState('Tous')
 
@@ -105,6 +108,25 @@ export default function Home() {
         })))
       })
       .catch(() => { if (active) setPosts([]) })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    Promise.allSettled([
+      fetch(API_BASE + '/api/campagnes?limit=20').then(r => r.ok ? r.json() : Promise.reject(new Error('Campagnes indisponibles'))),
+      fetch(API_BASE + '/api/plaidoyers').then(r => r.ok ? r.json() : Promise.reject(new Error('Plaidoyers indisponibles')))
+    ]).then(results => {
+      if (!active) return
+      const campaigns = results[0]
+      const plaidoyers = results[1]
+      if (campaigns.status === 'fulfilled' && Array.isArray(campaigns.value)) {
+        const today = new Date(); today.setHours(0, 0, 0, 0)
+        setHomepageCampaigns(campaigns.value.filter(c => c && c.est_actif !== false && c.actif !== false && (!c.date_fin || new Date(c.date_fin) >= today)).sort((a, b) => new Date(a.date_debut || 0) - new Date(b.date_debut || 0)).slice(0, 3))
+      }
+      if (plaidoyers.status === 'fulfilled' && Array.isArray(plaidoyers.value)) setHomepagePlaidoyers(plaidoyers.value.slice(0, 3))
+      setHomepageContentLoading(false)
+    })
     return () => { active = false }
   }, [])
 
@@ -368,6 +390,19 @@ export default function Home() {
         </section>
 
 
+        <section className="home-section order-2 border-b border-emerald-100 bg-white py-10 sm:py-14">
+          <div className="home-container">
+            <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div><p className="home-eyebrow text-emerald-700">La vie de la communauté</p><h2 className="home-title mt-2 text-slate-950">Publications et actions à découvrir</h2><p className="home-copy mt-2 text-slate-600">Actualités, causes citoyennes et campagnes publiées sur Signal-Moi.</p></div>
+              <Link href="/blog" className="inline-flex min-h-10 items-center font-bold text-emerald-700">Toutes les publications ↗</Link>
+            </div>
+            <div className="grid gap-6 lg:grid-cols-3">
+              <section className="min-w-0 rounded-3xl border border-slate-200 bg-slate-50 p-5"><div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-extrabold text-slate-950">📰 Blog & actualités</h3><Link href="/blog" className="text-xs font-bold text-emerald-700">Voir tout →</Link></div><div className="space-y-3">{posts.slice(0,3).map(post => <Link key={post.href} href={post.href} className="block rounded-2xl border border-slate-200 bg-white p-3 hover:border-emerald-300"><p className="text-sm font-bold text-slate-900">{post.title}</p>{post.date && <p className="mt-1 text-xs text-slate-500">{post.date}</p>}<p className="mt-2 line-clamp-2 text-xs text-slate-600">{post.excerpt}</p></Link>)}{!posts.length && <p className="rounded-2xl bg-white p-4 text-sm text-slate-500">Aucun article publié pour le moment.</p>}</div></section>
+              <section className="min-w-0 rounded-3xl border border-emerald-100 bg-emerald-50/70 p-5"><div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-extrabold text-slate-950">📢 Plaidoyers</h3><Link href="/plaidoyers" className="text-xs font-bold text-emerald-800">Voir tout →</Link></div><div className="space-y-3">{homepagePlaidoyers.map(item => <Link key={item.id} href={"/plaidoyers/" + item.id} className="block rounded-2xl border border-emerald-100 bg-white p-3 hover:border-emerald-300"><p className="text-sm font-bold text-slate-900">{item.titre}</p><p className="mt-1 line-clamp-2 text-xs text-slate-600">{item.description}</p><p className="mt-2 text-xs font-semibold text-emerald-800">{item.nombre_signatures_total || 0} signature(s)</p></Link>)}{!homepagePlaidoyers.length && <p className="rounded-2xl bg-white p-4 text-sm text-slate-500">{homepageContentLoading ? "Chargement…" : "Aucun plaidoyer disponible."}</p>}</div></section>
+              <section className="min-w-0 rounded-3xl border border-sky-100 bg-sky-50/70 p-5"><div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-extrabold text-slate-950">🌱 Campagnes</h3><Link href="/campagnes" className="text-xs font-bold text-sky-800">Voir tout →</Link></div><div className="space-y-3">{homepageCampaigns.map(item => <Link key={item.id} href={"/campagnes/" + item.id} className="block rounded-2xl border border-sky-100 bg-white p-3 hover:border-sky-300"><p className="text-sm font-bold text-slate-900">{item.titre}</p><p className="mt-1 line-clamp-2 text-xs text-slate-600">{item.description}</p><p className="mt-2 text-xs font-semibold text-sky-800">{item.lieu || "Lieu à préciser"}</p></Link>)}{!homepageCampaigns.length && <p className="rounded-2xl bg-white p-4 text-sm text-slate-500">{homepageContentLoading ? "Chargement…" : "Aucune campagne active ou à venir."}</p>}</div></section>
+            </div>
+          </div>
+        </section>
         <section className="home-pillars-section home-section order-2 relative overflow-hidden bg-emerald-50 text-slate-900">
           <div className="pointer-events-none absolute -right-24 top-0 h-80 w-80 rounded-full bg-emerald-200/50 blur-3xl" />
           <div className="home-container relative">
@@ -593,31 +628,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        {/* Collaborator campaigns */}
-        {collaboratorCampaigns.length > 0 && (
-          <section className="home-section order-7 bg-white">
-            <div className="home-container">
-              <h2 className="home-title mb-8 text-center text-2xl">Campagnes des collaborateurs</h2>
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-                {collaboratorCampaigns.map(c => (
-                  <div key={c.id} className="home-panel interactive-card overflow-hidden bg-white">
-                    {c.image_url ? (
-                      <img src={getImageUrl(c.image_url)} onError={(event) => handleImageFallback(event, c.image_url)} alt={c.titre} loading="lazy" decoding="async" className="w-full h-44 object-cover" />
-                    ) : (
-                      <div className="w-full h-44 bg-gray-100 flex items-center justify-center text-gray-400">Pas d'image</div>
-                    )}
-                    <div className="p-4">
-                      <h3 className="text-lg font-semibold mb-2">{c.titre}</h3>
-                      <p className="text-sm text-gray-600 mb-3">{c.description?.slice(0, 140)}</p>
-                      <Link href="/campagnes" className="text-emerald-700 font-medium">Voir la campagne →</Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
 
         {/* Community CTA */}
         <section className="order-10 px-4 pb-6 pt-2 sm:px-6 sm:pb-10">
