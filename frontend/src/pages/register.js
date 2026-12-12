@@ -86,6 +86,7 @@ export default function Register() {
     const success = await register({ ...submitData, acceptTerms: true, acceptedTermsVersion: '2026-12-10' })
     setLoading(false)
     if (success === 'verification-required') router.push(`/verify-email?sent=1&email=${encodeURIComponent(submitData.email)}`)
+    else if (success === 'verification-email-retry') router.push(`/verify-email?sent=1&retry=1&email=${encodeURIComponent(submitData.email)}`)
     else if (success) router.push('/citizen/dashboard')
   }
 
