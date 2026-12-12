@@ -23,7 +23,7 @@ const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(
 const isCommissariatRole = (role) => ['commissariat', 'compte commissariat'].includes(normalizeRole(role));
 const isPoliceLikeRole = (role) => ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'].includes(normalizeRole(role));
 // Seuls les incidents relevant d'une intervention de sécurité/urgence sont visibles par la Police.
-const POLICE_SIGNALMENT_TYPES = ['violence', 'vol', 'accident'];
+const POLICE_SIGNALMENT_TYPES = ['violence', 'vol', 'accident', 'insecurite'];
 const isPoliceRelevantSignalement = (type) => POLICE_SIGNALMENT_TYPES.includes(String(type || '').trim().toLowerCase());
 const assertPoliceSignalementAccess = async (signalementId, user) => {
     const result = await db.query(
