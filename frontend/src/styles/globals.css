@@ -2473,3 +2473,113 @@ body .public-page-shell {
     filter: none !important;
   }
 }
+
+
+/* Correctifs ciblés après contrôle réel sur mobile : Vert et Plaidoyers. */
+.advocacy-page .md\\:col-span-2 > div[class*="bg-gradient-to-br"] {
+  background: linear-gradient(135deg, #fffaf4 0%, #f1e5f4 58%, #eadcf0 100%) !important;
+  color: #292333 !important;
+}
+.advocacy-page .md\\:col-span-2 > div[class*="bg-gradient-to-br"] :is(h1,h2,h3,h4,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.advocacy-page .md\\:col-span-2 > div[class*="bg-gradient-to-br"] > div:first-child {
+  background: #f7f0fa !important;
+  border-color: #d9c3e2 !important;
+  color: #5b3568 !important;
+}
+.advocacy-page .md\\:col-span-2 > div[class*="bg-gradient-to-br"] a {
+  background: #5b3568 !important;
+  border: 1px solid #5b3568 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  opacity: 1 !important;
+}
+.advocacy-page .md\\:col-span-2 > div[class*="bg-gradient-to-br"] a:last-child {
+  background: #f28c28 !important;
+  border-color: #f28c28 !important;
+}
+.vert-page > section:first-of-type {
+  background: linear-gradient(135deg, #fffaf4 0%, #f1e5f4 58%, #eadcf0 100%) !important;
+  color: #292333 !important;
+}
+.vert-page > section:first-of-type :is(h1,h2,h3,h4,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+.vert-page > section:first-of-type [class*="bg-white/"] {
+  background: rgba(255,255,255,.78) !important;
+  border-color: #dfcde7 !important;
+}
+.vert-page > section:first-of-type a[href="#signaler"] {
+  background: #f28c28 !important;
+  border-color: #f28c28 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.vert-page > section:first-of-type a[href="#suivi"] {
+  background: #5b3568 !important;
+  border-color: #5b3568 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.vert-page .vert-domain-section > div:last-child {
+  background: #f5edf7 !important;
+  border-color: #d9c3e2 !important;
+  color: #292333 !important;
+}
+.vert-page .vert-domain-section > div:last-child :is(h2,h3,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+}
+.vert-page .vert-method-section {
+  background: #fff !important;
+  border-color: #dfcde7 !important;
+  color: #292333 !important;
+}
+.vert-page .vert-method-section > div:first-child :is(p,h2) {
+  color: #5b3568 !important;
+  -webkit-text-fill-color: #5b3568 !important;
+}
+.vert-page .vert-method-section > div:first-child p:last-child {
+  color: #514958 !important;
+  -webkit-text-fill-color: #514958 !important;
+}
+.vert-page .vert-method-section article {
+  background: #f5edf7 !important;
+  border: 1px solid #dfcde7 !important;
+  color: #292333 !important;
+}
+.vert-page .vert-method-section article :is(span,h3,p) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+}
+.vert-page .vert-method-section article > span:first-child {
+  color: #5b3568 !important;
+  -webkit-text-fill-color: #5b3568 !important;
+  font-weight: 900 !important;
+}
+.vert-page .vert-coordination-section {
+  background: #f5edf7 !important;
+  border-color: #dfcde7 !important;
+  color: #292333 !important;
+}
+.vert-page .vert-coordination-section :is(h2,h3,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+}
+.vert-page .vert-coordination-section a {
+  background: #5b3568 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.vert-page .vert-stat-card p:last-child {
+  color: #5b3568 !important;
+  -webkit-text-fill-color: #5b3568 !important;
+}
