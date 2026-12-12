@@ -82,7 +82,6 @@ const assertPoliceSignalementActionAccess = async (signalementId, user) => {
 };
 const canViewLiveSessions = (role) => isPoliceLikeRole(role);
 const canAccessLiveSession = (user, session) => {
-    const role = normalizeRole(user?.role);
     if (isCommissariatRole(user?.role)) return true;
     const recipientIds = Array.isArray(session?.assignedRecipientIds) ? session.assignedRecipientIds.map(String) : [];
     // Sans affectation géographique, le direct reste réservé au compte
