@@ -331,3 +331,229 @@ body :is(h1, h2, h3, h4) {
 .campaigns-page .empty-state :is(h3, p) {
   color: #263b33 !important;
 }
+
+/* -------------------------------------------------------------------------
+   SIGNAL-MOI — système visuel unifié et lisibilité renforcée
+   Palette : vert institutionnel, blanc et gris très clair.
+   Les couleurs sémantiques (urgence, succès, avertissement, information)
+   restent distinctes afin de conserver leur sens fonctionnel.
+   ------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --sm-brand: #087b55;
+  --sm-brand-hover: #066447;
+  --sm-brand-soft: #e8f5ee;
+  --sm-page: #f5f8f6;
+  --sm-surface: #ffffff;
+  --sm-surface-muted: #eef4f0;
+  --sm-text: #14231e;
+  --sm-text-muted: #52645d;
+  --sm-border: #d8e5dd;
+  --sm-focus: #0b9567;
+}
+
+html,
+body {
+  background-color: var(--sm-page);
+  color: var(--sm-text);
+}
+
+.site-page-shell {
+  background-color: transparent;
+  color: var(--sm-text);
+}
+
+/* Les grands panneaux sombres ne doivent plus servir de fond au contenu. */
+.site-page-shell :is(section, article, aside, main, .panel, .dashboard-panel, .content-panel, .home-pillars-section):is(
+  .bg-black, .bg-slate-950, .bg-slate-900, .bg-slate-800,
+  .bg-gray-950, .bg-gray-900, .bg-gray-800,
+  .bg-zinc-950, .bg-zinc-900, .bg-zinc-800,
+  .bg-neutral-950, .bg-neutral-900, .bg-neutral-800
+),
+.site-page-shell :is(section, article, aside, main, .panel, .dashboard-panel, .content-panel)[class*="from-slate-900"],
+.site-page-shell :is(section, article, aside, main, .panel, .dashboard-panel, .content-panel)[class*="from-gray-900"],
+.site-page-shell :is(section, article, aside, main, .panel, .dashboard-panel, .content-panel)[class*="from-zinc-900"] {
+  background-color: var(--sm-page) !important;
+  background-image: none !important;
+  color: var(--sm-text) !important;
+  border-color: var(--sm-border) !important;
+}
+
+/* Correction explicite de l'ancienne section d'accueil presque noire. */
+.site-page-shell .home-pillars-section {
+  background: var(--sm-page) !important;
+  color: var(--sm-text) !important;
+}
+.site-page-shell .home-pillars-section .home-pillar-card,
+.site-page-shell .home-pillars-section .home-pillar-card-featured {
+  background: var(--sm-surface) !important;
+  color: var(--sm-text) !important;
+  border: 1px solid var(--sm-border) !important;
+  box-shadow: 0 10px 28px rgba(18, 55, 39, .07) !important;
+}
+.site-page-shell .home-pillars-section .home-pillar-card :is(h1, h2, h3, h4, p, span) {
+  color: var(--sm-text) !important;
+  -webkit-text-fill-color: currentColor;
+}
+.site-page-shell .home-pillars-section .home-pillar-card p {
+  color: var(--sm-text-muted) !important;
+}
+.site-page-shell .home-pillars-section .home-pillar-card > span:last-child {
+  color: var(--sm-brand) !important;
+}
+
+/* Texte clair hérité d'anciens panneaux sombres : rétablir un contraste lisible.
+   Les boutons et badges colorés conservent leurs couleurs et leur texte blanc. */
+.site-page-shell :is(section, article, aside, main, .panel, .dashboard-panel, .content-panel):is(
+  .bg-black, .bg-slate-950, .bg-slate-900, .bg-slate-800,
+  .bg-gray-950, .bg-gray-900, .bg-gray-800,
+  .bg-zinc-950, .bg-zinc-900, .bg-zinc-800,
+  .bg-neutral-950, .bg-neutral-900, .bg-neutral-800
+) :is(h1, h2, h3, h4, p, label, li, dt, dd, small, .text-white, .text-slate-50, .text-slate-100, .text-gray-100) {
+  color: var(--sm-text) !important;
+}
+.site-page-shell :is(section, article, aside, main, .panel, .dashboard-panel, .content-panel):is(
+  .bg-black, .bg-slate-950, .bg-slate-900, .bg-slate-800,
+  .bg-gray-950, .bg-gray-900, .bg-gray-800,
+  .bg-zinc-950, .bg-zinc-900, .bg-zinc-800,
+  .bg-neutral-950, .bg-neutral-900, .bg-neutral-800
+) :is(p, li, label, small) {
+  color: var(--sm-text-muted) !important;
+}
+.site-page-shell :is(section, article, aside, main, .panel, .dashboard-panel, .content-panel) :is(button, a)[class*="bg-"] {
+  color: inherit;
+}
+
+/* Surfaces standardisées dans tous les espaces et tableaux de bord. */
+.site-page-shell :is(.card, .section-card, .hero-card, .interactive-card, .signalement-card, .home-panel, article, .filter-panel, .modal, [role="dialog"]) {
+  border-color: var(--sm-border);
+}
+.site-page-shell :is(.card, .section-card, .interactive-card, .signalement-card, .home-panel, .filter-panel) {
+  background-color: var(--sm-surface);
+  color: var(--sm-text);
+}
+.site-page-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) {
+  background: #fff !important;
+  color: var(--sm-text) !important;
+  border-color: var(--sm-border) !important;
+  -webkit-text-fill-color: var(--sm-text);
+}
+.site-page-shell :is(input, textarea, select)::placeholder {
+  color: #718078 !important;
+  opacity: 1;
+  -webkit-text-fill-color: #718078;
+}
+.site-page-shell select option {
+  background: #fff;
+  color: var(--sm-text);
+}
+.site-page-shell :is(table, thead, tbody) {
+  color: var(--sm-text);
+}
+.site-page-shell thead th {
+  background: var(--sm-surface-muted);
+  color: #40564b;
+}
+.site-page-shell tbody tr:nth-child(even) {
+  background-color: #f8fbf9;
+}
+
+/* Le vert devient la couleur primaire commune. Les couleurs d'état ne changent pas. */
+.site-page-shell :is(.bg-indigo-500, .bg-indigo-600, .bg-indigo-700, .bg-violet-600) {
+  background-color: var(--sm-brand) !important;
+}
+.site-page-shell :is([class*="hover:bg-indigo-700"], [class*="hover:bg-indigo-800"]):hover {
+  background-color: var(--sm-brand-hover) !important;
+}
+.site-page-shell :is(.text-indigo-500, .text-indigo-600, .text-indigo-700, .text-violet-600) {
+  color: var(--sm-brand) !important;
+}
+.site-page-shell :is(.border-indigo-500, .border-indigo-600, .border-violet-500) {
+  border-color: var(--sm-brand) !important;
+}
+.site-page-shell :is(button, a)[class*="bg-indigo-"],
+.site-page-shell :is(button, a)[class*="bg-violet-"] {
+  color: #fff !important;
+}
+.site-page-shell :focus-visible {
+  outline-color: var(--sm-focus);
+}
+
+/* Ne pas altérer les cartes cartographiques, médias, ni les bandeaux héro
+   explicitement conçus avec une image ou une couleur de marque. */
+.site-page-shell .leaflet-container,
+.site-page-shell .leaflet-container *,
+.site-page-shell .hero-slideshow,
+.site-page-shell .page-hero-animated,
+.site-page-shell .police-command-center {
+  background-image: revert;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-page-shell *,
+  .site-page-shell *::before,
+  .site-page-shell *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+
+/* Couvrir aussi les panneaux Tailwind portés par des div (dashboards inclus). */
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-black"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-slate-950"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-slate-900"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-slate-800"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-gray-950"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-gray-900"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-gray-800"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-zinc-950"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-zinc-900"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-zinc-800"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-neutral-950"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-neutral-900"],
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-neutral-800"] {
+  background-color: var(--sm-page) !important;
+  background-image: none !important;
+  color: var(--sm-text) !important;
+  border-color: var(--sm-border) !important;
+}
+
+.site-page-shell :is(div, section, article, aside, main)[class*="from-slate-900"],
+.site-page-shell :is(div, section, article, aside, main)[class*="from-gray-900"],
+.site-page-shell :is(div, section, article, aside, main)[class*="from-zinc-900"],
+.site-page-shell :is(div, section, article, aside, main)[class*="from-neutral-900"] {
+  background-color: var(--sm-page) !important;
+  background-image: none !important;
+  color: var(--sm-text) !important;
+  border-color: var(--sm-border) !important;
+}
+
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-black"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-slate-950"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-slate-900"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-slate-800"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-gray-950"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-gray-900"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-gray-800"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-zinc-950"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-zinc-900"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-zinc-800"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-neutral-950"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-neutral-900"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class~="bg-neutral-800"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small) {
+  color: var(--sm-text) !important;
+}
+
+.site-page-shell :is(div, section, article, aside, main)[class*="from-slate-900"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class*="from-gray-900"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class*="from-zinc-900"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small),
+.site-page-shell :is(div, section, article, aside, main)[class*="from-neutral-900"] :is(h1,h2,h3,h4,p,label,li,dt,dd,small) {
+  color: var(--sm-text) !important;
+}
+
+/* Harmoniser les nuances de liens et de boutons primaires encore en indigo. */
+.site-page-shell :is(.hover\\:text-indigo-700, .hover\\:text-indigo-800):hover {
+  color: var(--sm-brand-hover) !important;
+}
