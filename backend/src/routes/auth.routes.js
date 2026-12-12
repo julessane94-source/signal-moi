@@ -315,7 +315,7 @@ router.post('/register', async (req, res) => {
     }
 
     const existingResult = await db.query(
-      `SELECT id, email, telephone, email_verified
+      `SELECT id, email, telephone, password, email_verified
        FROM signal_moi.users
        WHERE LOWER(email) = LOWER($1)
           OR REPLACE(COALESCE(telephone, ''), ' ', '') = $2
@@ -330,6 +330,14 @@ router.post('/register', async (req, res) => {
           success: false,
           code: 'PHONE_ALREADY_USED',
           message: 'Ce numéro de téléphone est déjà associé à un compte. Connectez-vous ou contactez le support si ce compte ne vous appartient pas.'
+        });
+      }
+      const existingPasswordValid = await bcrypt.compare(password, existingUser.password || '');
+      if (!existingPasswordValid) {
+        return res.status(401).json({
+          success: false,
+          code: 'EXISTING_ACCOUNT_AUTHENTICATION_REQUIRED',
+          message: 'Un compte existe déjà avec cette adresse. Vérifiez votre mot de passe ou utilisez « Mot de passe oublié ».'
         });
       }
       if (existingUser.email_verified === true) {
