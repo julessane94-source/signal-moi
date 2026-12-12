@@ -80,12 +80,10 @@ const fileFilter = (req, file, cb) => {
 };
 
 const uploadLimits = {
-  files: parseInt(process.env.MAX_FILE_COUNT) || 5 // Maximum files
+  files: parseInt(process.env.MAX_FILE_COUNT) || 5, // Maximum files
+  // Plafond transport commun, avant même la validation métier : évite les uploads illimités.
+  fileSize: Number(process.env.MAX_UPLOAD_SIZE) > 0 ? Number(process.env.MAX_UPLOAD_SIZE) : 150 * 1024 * 1024
 };
-
-// Ne pas definir limits.fileSize ici : Multer ne peut pas distinguer une
-// preuve ordinaire de la video finale du direct. La validation suivante garde
-// la limite configurable pour les preuves ordinaires, sans bloquer le direct.
 
 // Configuration multer
 const upload = multer({
@@ -97,7 +95,7 @@ const upload = multer({
 // Middleware pour gérer les erreurs d'upload
 const handleUploadError = (err, req, res, next) => {
   if (err instanceof multer.MulterError) {
-    if (err.code === 'FILE_TOO_LARGE') {
+    if (err.code === 'LIMIT_FILE_SIZE' || err.code === 'FILE_TOO_LARGE') {
       return res.status(400).json({ error: 'Fichier trop volumineux.' });
     }
     if (err.code === 'LIMIT_FILE_COUNT') {
