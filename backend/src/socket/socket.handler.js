@@ -13,6 +13,7 @@ const setupSocket = (io) => {
   const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
   const isCommissariatRole = (role) => ['commissariat', 'compte commissariat'].includes(normalizeRole(role));
   const isPoliceRole = (role) => [...['police', 'policier', 'gendarmerie', 'force ordre'], 'commissariat', 'compte commissariat'].includes(normalizeRole(role));
+  const isPoliceRelevantSignalement = (type) => ['violence', 'vol', 'accident'].includes(String(type || '').trim().toLowerCase());
   const isCitizenRole = (role) => normalizeRole(role) === 'citoyen';
   const isCollaborateurRole = (role) => ['collaborateur', 'collaborator'].includes(normalizeRole(role));
   const isAdminRole = (role) => ['admin', 'administrateur'].includes(normalizeRole(role));
@@ -49,9 +50,9 @@ const setupSocket = (io) => {
     
     // Rejoindre les rooms par rôle
       if (isPoliceRole(socket.user.role)) {
-        // Tous les comptes police écoutent les alertes live non affectées.
-        // Le GPS peut être absent au démarrage d'une urgence.
-        socket.join('commissariat_room');
+        // Seuls les comptes commissariat écoutent la room générale.
+        // Les agents reçoivent les directs affectés via leur room personnelle.
+        if (isCommissariatRole(socket.user.role)) socket.join('commissariat_room');
         activeLiveSessions.forEach((payload) => {
           const recipientIds = Array.isArray(payload.assignedRecipientIds) ? payload.assignedRecipientIds.map(String) : [];
           const isAssignedAgent = recipientIds.includes(String(socket.user.id));
@@ -77,17 +78,20 @@ const setupSocket = (io) => {
     }
     
     // Nouveau signalement
-    socket.on('new_signalement', async (data) => {
+    socket.on('new_signalement', async (data = {}) => {
       try {
-        // Émettre aux autorités
-        io.to('commissariat_room').emit('signalement_received', {
-          id: data.id,
-          title: data.titre,
-          type: data.type,
-          timestamp: new Date()
-        });
-        
-        // Notifier l'admin
+        // Seul un citoyen peut annoncer un signalement. La police ne reçoit
+        // que les catégories explicitement prévues pour son intervention.
+        if (!isCitizenRole(socket.user.role)) return;
+        if (isPoliceRelevantSignalement(data.type)) {
+          io.to('commissariat_room').emit('signalement_received', {
+            id: data.id,
+            title: data.titre,
+            type: data.type,
+            timestamp: new Date()
+          });
+        }
+        // L'administration conserve la visibilité sur tous les signalements.
         io.to('admin_room').emit('new_signalement_notification', data);
       } catch (error) {
         logger.error('Erreur new_signalement:', error);
