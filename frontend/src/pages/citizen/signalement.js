@@ -259,15 +259,23 @@ export default function NewSignalement() {
       if (!ctx) return
 
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
-      const frame = canvas.toDataURL('image/jpeg', 0.84)
+      // Réduire le poids des images envoyées sans supprimer le canal de secours.
+      const frame = canvas.toDataURL('image/jpeg', 0.6)
       const activeSocket = socketRef.current
-      if (activeSocket) {
+      if (activeSocket?.connected) {
         activeSocket.emit('live_recording_frame', {
           sessionId: liveSessionIdRef.current,
           frame
         })
+      } else {
+        // Si Socket.IO est momentanément indisponible, le POST REST maintient
+        // le direct au lieu de laisser la police sans nouvelles images.
+        sendLiveSessionFallback({
+          action: 'frame',
+          frame
+        })
       }
-    }, 800)
+    }, 1200)
   }
 
   const stopLiveFrameBroadcast = () => {
