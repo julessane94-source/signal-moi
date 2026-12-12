@@ -56,7 +56,7 @@ const setupSocket = (io) => {
         activeLiveSessions.forEach((payload) => {
           const recipientIds = Array.isArray(payload.assignedRecipientIds) ? payload.assignedRecipientIds.map(String) : [];
           const isAssignedAgent = recipientIds.includes(String(socket.user.id));
-          if (!isCommissariatRole(socket.user.role) && !isAssignedAgent && (payload.assignedCommissariatId || recipientIds.length > 0)) return;
+          if (!isCommissariatRole(socket.user.role) && !isAssignedAgent) return;
           const sessionPayload = withoutVideoChunks(payload);
           socket.emit('live_recording_started', sessionPayload);
           const hasGps = payload.latitude !== null && payload.latitude !== undefined
