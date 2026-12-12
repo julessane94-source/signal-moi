@@ -12,7 +12,7 @@ const path = require('path');
 const { dispatchLiveToStation, assignNearestCommissariat } = require('../utils/policeDispatch');
 const { activeLiveSessions } = require('../utils/liveSessions');
 const mediaCacheHeader = 'private, no-store';
-const publicListCacheHeader = 'public, max-age=30, stale-while-revalidate=120';
+const publicListCacheHeader = 'public, max-age=0, must-revalidate';
 const parseLimit = (value, fallback = 100, max = 500) => {
     const parsed = Number.parseInt(value, 10);
     if (!Number.isFinite(parsed) || parsed < 1) return fallback;
@@ -545,6 +545,59 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     }
 });
 
+// Validation de terrain par le collaborateur chargé de la catégorie.
+router.post('/:id/verification', authMiddleware, async (req, res) => {
+    const decision = String(req.body?.decision || '').trim().toLowerCase();
+    const comment = String(req.body?.comment || '').trim().slice(0, 2000);
+    const role = normalizeRole(req.user.role);
+    if (!['confirme', 'infirme'].includes(decision)) {
+        return res.status(400).json({ error: 'Choisissez confirmer ou infirmer le signalement.' });
+    }
+    if (!['collaborateur', 'admin', 'administrateur'].includes(role)) {
+        return res.status(403).json({ error: 'La vérification est réservée aux collaborateurs de suivi.' });
+    }
+    try {
+        const result = await db.withTransaction(async ({ query }) => {
+            const found = await query(
+                'SELECT id, type, verification_status FROM signal_moi.signalements WHERE id = $1 FOR UPDATE',
+                [req.params.id]
+            );
+            const report = found.rows[0];
+            if (!report) return { missing: true };
+            if (role === 'collaborateur') {
+                const assigned = await query(
+                    'SELECT 1 FROM signal_moi.collaborator_signalement_types WHERE collaborator_id = $1 AND type_code = $2 LIMIT 1',
+                    [req.user.id, report.type]
+                );
+                if (!assigned.rows.length) return { forbidden: true };
+            }
+            const updated = await query(
+                `UPDATE signal_moi.signalements
+                 SET verification_status = $1, verification_note = $2,
+                     verified_by = $3, verified_at = NOW(), updated_at = NOW()
+                 WHERE id = $4
+                 RETURNING id, verification_status, verification_note, verified_at`,
+                [decision, comment || null, req.user.id, report.id]
+            );
+            await query(
+                `INSERT INTO signal_moi.signalement_verifications(signalement_id, actor_id, decision, comment)
+                 VALUES ($1, $2, $3, $4)`,
+                [report.id, req.user.id, decision, comment || null]
+            );
+            return { report: updated.rows[0] };
+        });
+        if (result.missing) return res.status(404).json({ error: 'Signalement introuvable.' });
+        if (result.forbidden) return res.status(403).json({ error: 'Ce signalement ne relève pas de vos catégories attribuées.' });
+        if (global.io) {
+            global.io.emit('public_map_updated', { signalementId: req.params.id, verificationStatus: decision });
+        }
+        return res.json({ success: true, report: result.report });
+    } catch (err) {
+        console.error('[POST /:id/verification] Erreur:', err);
+        return res.status(500).json({ error: 'Impossible d’enregistrer la vérification.' });
+    }
+});
+
     // GET public: liste publique des signalements (ANONYMISÉE - pas de user_id)
         router.get('/public', async (req, res) => {
             try {
@@ -560,7 +613,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
                                                  FROM signal_moi.signalement_confirmations
                                                  GROUP BY signalement_id
                                                ) c ON c.signalement_id = s.id
-                                               WHERE COALESCE(s.statut, 'nouveau') <> 'fausse_alerte'
+                                               WHERE COALESCE(s.statut, 'nouveau') <> 'fausse_alerte' AND COALESCE(s.verification_status, 'confirme') = 'confirme'
                                                ORDER BY s.created_at DESC LIMIT $1`, [limit]);
                 const rows = result.rows.map(r => ({
                     id: r.id,
