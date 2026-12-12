@@ -40,6 +40,25 @@ export default function CollaboratorDashboard() {
   const [recentCampaigns, setRecentCampaigns] = useState([])
   const [recentPlaidoyers, setRecentPlaidoyers] = useState([])
   const socketRef = useRef(null)
+  const verifySignalement = async (id, decision) => {
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${API_BASE}/api/signalements/${id}/verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ decision })
+      })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || 'Vérification impossible')
+      setSignalements(current => current.map(item => item.id === id
+        ? { ...item, verificationStatus: decision, verificationNote: null, verifiedAt: payload.report?.verified_at || new Date().toISOString() }
+        : item))
+      toast.success(decision === 'confirme' ? 'Signalement confirmé. Il sera visible sur la carte.' : 'Signalement infirmé. Il est retiré de la carte publique.')
+    } catch (error) {
+      toast.error(error.message || 'Impossible d’enregistrer votre décision.')
+    }
+  }
+
 
   useEffect(() => {
     if (loading || user?.role !== 'collaborateur') return undefined
@@ -774,6 +793,18 @@ export default function CollaboratorDashboard() {
                         </span>
                       </div>
                       <p className="text-sm text-gray-600 flex-1 line-clamp-3 mb-4">{s.description}</p>
+                      <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Vérification terrain</p>
+                        <p className={`mt-1 text-sm font-bold ${s.verificationStatus === 'confirme' ? 'text-emerald-700' : s.verificationStatus === 'infirme' ? 'text-red-700' : 'text-amber-700'}`}>
+                          {s.verificationStatus === 'confirme' ? 'Confirmé · visible sur la carte' : s.verificationStatus === 'infirme' ? 'Infirmé · masqué de la carte' : 'En attente de vérification'}
+                        </p>
+                        {s.verificationStatus !== 'confirme' && s.verificationStatus !== 'infirme' && (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <button type="button" onClick={() => verifySignalement(s.id, 'confirme')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800">Confirmer</button>
+                            <button type="button" onClick={() => verifySignalement(s.id, 'infirme')} className="rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">Infirmer</button>
+                          </div>
+                        )}
+                      </div>
                       
                       <div className="grid gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700 mb-4">
                         <span>📍 Zone: {s.localisation || 'Non renseignée'}</span>
