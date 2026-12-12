@@ -2220,3 +2220,80 @@ body {
   .page-hero-animated::before,
   .page-hero-animated::after { animation: none !important; }
 }
+
+
+/* Identité Signal-Moi : suppression des anciens verts décoratifs et de marque. */
+:root {
+  --signal-orange: #f28c28;
+  --signal-orange-dark: #c96512;
+  --signal-mauve: #eadcf0;
+  --signal-mauve-soft: #f7f0fa;
+  --signal-mauve-deep: #8b6898;
+}
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) {
+  --tw-ring-color: #c6a4d3;
+}
+/* Fonds et dégradés verts hérités des anciennes classes Tailwind. */
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="bg-emerald-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="bg-green-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="bg-teal-"] {
+  background-color: #f7f0fa !important;
+}
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="from-emerald-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="from-green-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="from-teal-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="via-emerald-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="via-green-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="via-teal-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="to-emerald-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="to-green-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="to-teal-"] {
+  --tw-gradient-from: #fff3e5 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(247 240 250 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), #eadcf0, #f7f0fa !important;
+  background-image: linear-gradient(135deg, #fff3e5, #eadcf0 58%, #f7f0fa) !important;
+}
+/* Textes, bordures et effets décoratifs verts deviennent orange/mauve. */
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="text-emerald-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="text-green-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="text-teal-"] {
+  color: #8b6898 !important;
+  -webkit-text-fill-color: #8b6898 !important;
+}
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="border-emerald-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="border-green-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="border-teal-"] {
+  border-color: #eadcf0 !important;
+}
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="shadow-emerald-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="shadow-green-"],
+body :is(.home-page,.campaigns-page,.advocacy-page,.signalements-page,.site-page-shell,.public-page-shell) [class*="shadow-teal-"] {
+  --tw-shadow-color: rgb(139 104 152 / .16) !important;
+}
+/* Corrige aussi les anciens fonds verts écrits directement dans les feuilles CSS. */
+.home-page .page-hero-animated,
+.home-page .home-pillars-section,
+.public-page-shell:has(#annuaire-sante) .health-hero,
+.campaigns-page .page-hero-animated article,
+.campaigns-page .campaign-card,
+.advocacy-page article.interactive-card {
+  background: linear-gradient(135deg, #fffaf4 0%, #eadcf0 100%) !important;
+  color: #292333 !important;
+  border-color: #eadcf0 !important;
+}
+.home-page .page-hero-animated :is(h1,h2,h3,p,span),
+.public-page-shell:has(#annuaire-sante) .health-hero :is(h1,h2,h3,p,span),
+.campaigns-page .page-hero-animated article *,
+.campaigns-page .campaign-card *,
+.advocacy-page article.interactive-card * {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+}
+.home-page .page-hero-animated a[class*="bg-"],
+.public-page-shell:has(#annuaire-sante) .health-hero a[class*="bg-"],
+.campaigns-page article a[class*="bg-"],
+.advocacy-page article a[class*="bg-"] {
+  background: #f28c28 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
