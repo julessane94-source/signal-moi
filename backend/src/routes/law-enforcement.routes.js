@@ -45,7 +45,7 @@ const authMiddleware = async (req, res, next) => {
 
 // Fonction utilitaire pour calculer le niveau d'urgence
 const getUrgencyLevel = (type, description) => {
-    const highRiskKeywords = ['violence', 'urgence', 'danger', 'alarm', 'appel'];
+    const highRiskKeywords = ['violence', 'insecurite', 'urgence', 'danger', 'alarm', 'appel'];
     const isHighRisk = highRiskKeywords.some(keyword => 
         type.toLowerCase().includes(keyword) || description.toLowerCase().includes(keyword)
     );
