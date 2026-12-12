@@ -152,6 +152,10 @@ export const AuthProvider = ({ children }) => {
       setTimeout(() => router.push(routes[role] || '/'), 100)
       return true
     } catch (error) {
+      if (error.response?.data?.verificationRequired) {
+        toast.info(error.response.data.message || 'Votre compte existe. Vous pouvez demander un nouveau lien de vérification.')
+        return 'verification-email-retry'
+      }
       const apiMessage = error.response?.data?.error || error.response?.data?.message
       toast.error(
         apiMessage ||
