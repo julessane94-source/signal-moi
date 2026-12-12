@@ -2076,3 +2076,147 @@ main table, .table-modern {
 .signalements-page .signalements-hero p,
 .signalements-page .signalements-intro p { color:#e2e8f0 !important; -webkit-text-fill-color:#e2e8f0 !important; }
 @media(max-width:767px){.campaigns-page .page-hero-animated article,.campaigns-page .page-hero-animated .grid>article{min-height:0!important;padding:1.25rem!important;}}
+
+
+/* Identité visuelle officielle Signal-Moi — blanc, orange et mauve clair. */
+:root {
+  --signal-orange: #f28c28;
+  --signal-orange-dark: #c96512;
+  --signal-orange-soft: #fff3e5;
+  --signal-mauve: #eadcf0;
+  --signal-mauve-soft: #f7f0fa;
+  --signal-mauve-deep: #8b6898;
+  --signal-white: #ffffff;
+  --signal-ink: #292333;
+  --signal-primary: var(--signal-orange);
+  --signal-primary-dark: var(--signal-orange-dark);
+  --signal-primary-soft: var(--signal-orange-soft);
+}
+html, body {
+  background-color: var(--signal-white);
+}
+html {
+  background-image:
+    radial-gradient(circle at 4% 4%, rgba(234,220,240,.46), transparent 27rem),
+    radial-gradient(circle at 96% 12%, rgba(242,140,40,.10), transparent 25rem);
+}
+body {
+  color: var(--signal-ink);
+  background:
+    radial-gradient(circle at 5% 5%, rgba(234,220,240,.32), transparent 25rem),
+    #ffffff;
+}
+.site-page-shell {
+  --signal-primary: #f28c28;
+  --signal-primary-dark: #c96512;
+  --signal-primary-soft: #fff3e5;
+  --signal-mauve: #eadcf0;
+  --signal-ink: #292333;
+}
+.home-page,
+.signalements-page,
+.campaigns-page,
+.advocacy-page {
+  --signal-primary: #f28c28;
+  --signal-primary-dark: #c96512;
+  --signal-primary-soft: #fff3e5;
+  --signal-ink: #292333;
+  --signal-muted: #6b6472;
+  background-color: #ffffff;
+}
+.home-page {
+  background:
+    radial-gradient(circle at 92% 18%, rgba(234,220,240,.48), transparent 25rem),
+    radial-gradient(circle at 6% 55%, rgba(242,140,40,.08), transparent 20rem),
+    #ffffff;
+}
+.home-pillars-section {
+  background: linear-gradient(135deg, #fffaf4 0%, #f7f0fa 100%) !important;
+  color: #292333 !important;
+}
+.home-pillars-section .home-pillar-card,
+.home-pillars-section .home-pillar-card-featured {
+  color: #292333 !important;
+  background: #ffffff !important;
+  border: 1px solid #e8d9ee !important;
+  box-shadow: 0 12px 32px rgba(81, 55, 91, .08);
+  -webkit-text-fill-color: #292333 !important;
+}
+.home-pillars-section .home-pillar-card :is(h3,p,span),
+.home-pillars-section .home-pillar-card-featured :is(h3,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+}
+.home-pillars-section .home-pillar-card > span:last-child,
+.home-pillars-section .home-pillar-card-featured > span:last-child {
+  color: #c96512 !important;
+  -webkit-text-fill-color: #c96512 !important;
+}
+.home-pillars-section .home-pillar-card:focus-visible {
+  outline-color: #f28c28;
+}
+.page-hero-animated::before {
+  background: radial-gradient(circle, rgba(242,140,40,.20), transparent 68%);
+}
+.page-hero-animated::after {
+  background: radial-gradient(circle, rgba(198,164,211,.42), transparent 68%);
+}
+.hero-slideshow {
+  background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(234,220,240,.55));
+}
+.hero-slideshow::after {
+  background: rgba(234,220,240,.58);
+}
+.slideshow-arrow:hover {
+  border-color: rgba(242,140,40,.7);
+  background-color: rgba(201,101,18,.92);
+}
+.home-page .home-panel,
+.campaigns-page .interactive-card,
+.signalements-page .signalement-card,
+.advocacy-page .interactive-card {
+  border-color: rgba(139,104,152,.25);
+}
+.home-page .home-panel:hover,
+.campaigns-page .interactive-card:hover,
+.signalements-page .signalement-card:hover,
+.advocacy-page .interactive-card:hover {
+  border-color: rgba(242,140,40,.55);
+}
+.signalement-card::before {
+  background: linear-gradient(135deg, rgba(234,220,240,.42), transparent 45%, rgba(242,140,40,.10));
+}
+.signalement-filter:focus-visible,
+.site-page-shell :is(button,a,input,select,textarea):focus-visible {
+  outline: 3px solid rgba(242,140,40,.65);
+  outline-offset: 3px;
+}
+/* Les anciens boutons primaires verts deviennent orange ; les états de succès restent verts. */
+.site-page-shell :is(button,a)[class*="bg-emerald-600"],
+.site-page-shell :is(button,a)[class*="bg-emerald-700"],
+.site-page-shell :is(button,a)[class*="bg-green-600"],
+.site-page-shell :is(button,a)[class*="bg-green-700"] {
+  background-color: #f28c28 !important;
+  border-color: #f28c28 !important;
+  color: #ffffff !important;
+}
+.site-page-shell :is(button,a)[class*="bg-emerald-600"]:hover,
+.site-page-shell :is(button,a)[class*="bg-emerald-700"]:hover,
+.site-page-shell :is(button,a)[class*="bg-green-600"]:hover,
+.site-page-shell :is(button,a)[class*="bg-green-700"]:hover {
+  background-color: #c96512 !important;
+  border-color: #c96512 !important;
+}
+.site-page-shell :is(.text-emerald-600,.text-emerald-700,.text-green-600,.text-green-700) {
+  color: #a65b17 !important;
+}
+.site-page-shell :is(.border-emerald-200,.border-emerald-300,.border-green-200,.border-green-300) {
+  border-color: #eadcf0 !important;
+}
+.site-page-shell :is(.bg-emerald-50,.bg-green-50) {
+  background-color: #f7f0fa !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-hero-animated::before,
+  .page-hero-animated::after { animation: none !important; }
+}
