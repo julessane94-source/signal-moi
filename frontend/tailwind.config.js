@@ -57,16 +57,16 @@ module.exports = {
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        soft: '0 24px 80px rgba(15, 59, 43, 0.08)',
-        glow: '0 20px 60px rgba(16, 185, 129, 0.14)',
-        'card-hover': '0 32px 120px rgba(16, 185, 129, 0.18)',
-        'xl-glow': '0 40px 200px rgba(16, 185, 129, 0.20)',
+        soft: '0 24px 80px rgba(81, 55, 91, 0.08)',
+        glow: '0 20px 60px rgba(139, 104, 152, 0.14)',
+        'card-hover': '0 32px 120px rgba(139, 104, 152, 0.16)',
+        'xl-glow': '0 40px 200px rgba(139, 104, 152, 0.18)',
       },
       backgroundImage: {
-        'hero-light': 'radial-gradient(circle at top left, rgba(16, 185, 129, 0.18), transparent 30%), radial-gradient(circle at bottom right, rgba(20, 184, 166, 0.14), transparent 28%)',
+        'hero-light': 'radial-gradient(circle at top left, rgba(234, 220, 240, 0.32), transparent 30%), radial-gradient(circle at bottom right, rgba(242, 140, 40, 0.10), transparent 28%)',
         'glass': 'rgba(255, 255, 255, 0.7)',
-        'gradient-1': 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(20, 184, 166, 0.1) 100%)',
-        'gradient-2': 'linear-gradient(135deg, rgba(249, 115, 22, 0.05) 0%, rgba(16, 185, 129, 0.05) 100%)',
+        'gradient-1': 'linear-gradient(135deg, rgba(234, 220, 240, 0.1) 0%, rgba(242, 140, 40, 0.1) 100%)',
+        'gradient-2': 'linear-gradient(135deg, rgba(249, 115, 22, 0.05) 0%, rgba(234, 220, 240, 0.05) 100%)',
       },
       animation: {
         'bounce-slow': 'bounce 2s infinite',
