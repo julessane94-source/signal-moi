@@ -18,10 +18,16 @@ let storage;
 if (USE_S3 && s3 && multerS3) {
   const accessKeyId = process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID;
   const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY;
+  if (!process.env.S3_BUCKET || !accessKeyId || !secretAccessKey) {
+    throw new Error('USE_S3=true nécessite S3_BUCKET, S3_ACCESS_KEY_ID et S3_SECRET_ACCESS_KEY.');
+  }
   const s3client = new s3({
     accessKeyId,
     secretAccessKey,
-    region: process.env.S3_REGION || process.env.AWS_REGION
+    endpoint: process.env.S3_ENDPOINT || undefined,
+    region: process.env.S3_REGION || process.env.AWS_REGION || 'auto',
+    signatureVersion: 'v4',
+    s3ForcePathStyle: Boolean(process.env.S3_ENDPOINT)
   });
 
   storage = multerS3({
