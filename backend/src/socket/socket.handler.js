@@ -13,7 +13,7 @@ const setupSocket = (io) => {
   const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
   const isCommissariatRole = (role) => ['commissariat', 'compte commissariat'].includes(normalizeRole(role));
   const isPoliceRole = (role) => [...['police', 'policier', 'gendarmerie', 'force ordre'], 'commissariat', 'compte commissariat'].includes(normalizeRole(role));
-  const isPoliceRelevantSignalement = (type) => ['violence', 'vol', 'accident'].includes(String(type || '').trim().toLowerCase());
+  const isPoliceRelevantSignalement = (type) => ['violence', 'vol', 'accident', 'insecurite'].includes(String(type || '').trim().toLowerCase());
   const isCitizenRole = (role) => normalizeRole(role) === 'citoyen';
   const isCollaborateurRole = (role) => ['collaborateur', 'collaborator'].includes(normalizeRole(role));
   const isAdminRole = (role) => ['admin', 'administrateur'].includes(normalizeRole(role));
