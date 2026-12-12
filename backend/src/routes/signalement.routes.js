@@ -22,11 +22,15 @@ const parseLimit = (value, fallback = 100, max = 500) => {
 const normalizeRole = (role) => String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
 const isCommissariatRole = (role) => ['commissariat', 'compte commissariat'].includes(normalizeRole(role));
 const isPoliceLikeRole = (role) => ['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'].includes(normalizeRole(role));
+// Seuls les incidents relevant d'une intervention de sécurité/urgence sont visibles par la Police.
+const POLICE_SIGNALMENT_TYPES = ['violence', 'vol', 'accident'];
+const isPoliceRelevantSignalement = (type) => POLICE_SIGNALMENT_TYPES.includes(String(type || '').trim().toLowerCase());
 const assertPoliceSignalementAccess = async (signalementId, user) => {
     const result = await db.query(
         `SELECT 1
          FROM signal_moi.signalements s
          WHERE s.id = $1
+           AND LOWER(TRIM(COALESCE(s.type, ''))) = ANY($4::text[])
            AND (
              (s.assigned_to IS NULL AND EXISTS (
                SELECT 1 FROM signal_moi.users active_user
@@ -52,7 +56,7 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
            )
 
          LIMIT 1`,
-        [signalementId, user.id, String(user.quartier || '').trim()]
+        [signalementId, user.id, String(user.quartier || '').trim(), POLICE_SIGNALMENT_TYPES]
     );
     return result.rows.length > 0;
 };
@@ -64,6 +68,7 @@ const assertPoliceSignalementActionAccess = async (signalementId, user) => {
         `SELECT 1
          FROM signal_moi.signalements s
          WHERE s.id = $1
+           AND LOWER(TRIM(COALESCE(s.type, ''))) = ANY($4::text[])
            AND (
              (s.assigned_to IS NULL AND EXISTS (
                SELECT 1 FROM signal_moi.users active_user
@@ -80,7 +85,7 @@ const assertPoliceSignalementActionAccess = async (signalementId, user) => {
              )
            )
          LIMIT 1`,
-        [signalementId, user.id, String(user.quartier || '').trim()]
+        [signalementId, user.id, String(user.quartier || '').trim(), POLICE_SIGNALMENT_TYPES]
     );
     return result.rows.length > 0;
 };
@@ -320,8 +325,10 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
         // est connue. Sinon, le dossier reste dans la file partagée de triage.
         let assignedStation = null;
         try {
-            assignedStation = await assignNearestCommissariat(signalement);
-            if (assignedStation?.id) signalement.assigned_to = assignedStation.id;
+            if (isPoliceRelevantSignalement(signalement.type)) {
+                assignedStation = await assignNearestCommissariat(signalement);
+                if (assignedStation?.id) signalement.assigned_to = assignedStation.id;
+            }
         } catch (dispatchError) {
             console.warn('[POST /signalements] Affectation automatique différée:', dispatchError.message);
         }
@@ -354,7 +361,9 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
             } catch (notificationError) {
                 if (notificationError.code !== '42P01') console.warn('[POST /signalements] Notification collaborateurs:', notificationError.message);
             }
-            global.io.to('commissariat_room').emit('signalement_received', policeNotification);
+            if (isPoliceRelevantSignalement(signalement.type)) {
+                global.io.to('commissariat_room').emit('signalement_received', policeNotification);
+            }
             global.io.to('admin_room').emit('new_signalement_notification', policeNotification);
         }
 
@@ -790,16 +799,18 @@ router.get('/policiers', authMiddleware, async (req, res) => {
                     try {
                         result = await db.query(`${baseSelect}
                                                    WHERE ${recipientFilter}
+                                                     AND LOWER(TRIM(COALESCE(s.type, ''))) = ANY($3::text[])
                                                      AND ${statusFilter}
-                                                   ORDER BY s.created_at DESC LIMIT $2`, [req.user.id, limit]);
+                                                   ORDER BY s.created_at DESC LIMIT $2`, [req.user.id, limit, POLICE_SIGNALMENT_TYPES]);
                     } catch (routingError) {
                         // La migration 015 peut ne pas être encore exécutée en production.
                         // Dans ce cas, afficher la file existante plutôt que retourner une page vide.
                         if (routingError.code !== '42P01') throw routingError;
                         result = await db.query(`${baseSelect}
                                                    WHERE ${recipientFilter}
+                                                     AND LOWER(TRIM(COALESCE(s.type, ''))) = ANY($3::text[])
                                                      AND ${statusFilter}
-                                                   ORDER BY s.created_at DESC LIMIT $2`, [req.user.id, limit]);
+                                                   ORDER BY s.created_at DESC LIMIT $2`, [req.user.id, limit, POLICE_SIGNALMENT_TYPES]);
                     }
                     const signalementIds = result.rows.map(r => r.id);
                     const filesBySignalement = {};
