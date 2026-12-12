@@ -388,7 +388,7 @@ export default function NewSignalement() {
         completed = true
         let message = 'Impossible de récupérer votre position. Vérifiez que la localisation du téléphone est activée, puis réessayez.'
         if (err.code === 1) {
-          message = 'Autorisation refusée. Autorisez la localisation pour Signal-Moi dans les paramètres du navigateur ou choisissez le point sur la carte.'
+          message = 'Autorisation refusée. Sur Android, ouvrez les paramètres du site signal-moi.sn dans Chrome (icône à gauche de l’adresse), puis autorisez « Localisation ». Revenez ici et appuyez de nouveau sur « Localiser par GPS ». Vous pouvez aussi choisir le point sur la carte.'
         } else if (err.code === 2) {
           message = 'Position GPS indisponible pour le moment. Vous pouvez choisir le lieu sur la carte ou saisir une adresse.'
         } else if (err.code === 3) {
