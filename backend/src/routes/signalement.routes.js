@@ -85,10 +85,9 @@ const canAccessLiveSession = (user, session) => {
     const role = normalizeRole(user?.role);
     if (isCommissariatRole(user?.role)) return true;
     const recipientIds = Array.isArray(session?.assignedRecipientIds) ? session.assignedRecipientIds.map(String) : [];
-    // Si le GPS ne permet pas encore d'identifier un commissariat, le direct
-    // reste visible aux comptes police afin qu'une absence de position ne
-    // masque jamais une urgence.
-    if (isPoliceLikeRole(role) && !session?.assignedCommissariatId && recipientIds.length === 0) return true;
+    // Sans affectation géographique, le direct reste réservé au compte
+    // commissariat ; les agents ne voient que les sessions qui leur sont affectées.
+    if (!session?.assignedCommissariatId && recipientIds.length === 0) return false;
     return recipientIds.includes(String(user?.id));
 };
 const liveSessionPayload = (session) => {
