@@ -22,6 +22,14 @@ const staff=(req,res)=>{if(!STAFF.has(role(req))){res.status(403).json({success:
 
 // Annuaire public : seules les structures validées et publiées sont exposées.
 router.get('/facilities',async(req,res)=>{try{const vals=[],w=['is_published=TRUE'];const c=clean(req.query.commune,120);if(c){vals.push(c);w.push('LOWER(commune)=LOWER($'+vals.length+')');}vals.push(Math.min(Math.max(Number(req.query.limit)||100,1),200));const q=await db.query('SELECT id,name,facility_type,region,commune,locality,address,phone,services,latitude,longitude FROM signal_moi.health_facilities WHERE '+w.join(' AND ')+' ORDER BY region,commune,name LIMIT $'+vals.length,vals);res.json({success:true,facilities:q.rows});}catch(e){console.error('[HEALTH FACILITIES]',e.message);res.status(500).json({success:false,error:'Annuaire sanitaire indisponible.'});}});
+router.get('/facilities/pending',protect,async(req,res)=>{
+ if(!admin(req))return res.status(403).json({success:false,error:'Accès administrateur requis.'});
+ try{
+  const q=await db.query(`SELECT id,name,facility_type,region,commune,locality,address,phone,latitude,longitude,position_status,created_at
+   FROM signal_moi.health_facilities WHERE is_published=FALSE ORDER BY created_at ASC LIMIT 300`);
+  res.json({success:true,facilities:q.rows});
+ }catch(e){console.error('[HEALTH FACILITIES PENDING]',e.message);res.status(500).json({success:false,error:'Structures en attente indisponibles.'});}
+});
 router.post('/facilities',protect,async(req,res)=>{if(!admin(req))return res.status(403).json({success:false,error:'Seul l’administrateur peut enregistrer et valider les positions des structures.'});const b=req.body||{},c=clean(b.commune,120),p=coords(b),type=clean(b.facilityType,40);if(!clean(b.name)||!c||!['poste_sante','centre_sante','hopital','case_sante','pharmacie','autre'].includes(type)||p.error)return res.status(400).json({success:false,error:p.error||'Nom, type et commune obligatoires.'});if(!inScope(req,c))return res.status(403).json({success:false,error:'Commune hors périmètre.'});try{const q=await db.query(`INSERT INTO signal_moi.health_facilities(name,facility_type,region,commune,locality,address,phone,services,latitude,longitude,is_published,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE,$11) RETURNING id,name,facility_type,region,commune,locality,address,phone,services,latitude,longitude,is_published`,[clean(b.name),type,clean(b.region,120)||null,c,clean(b.locality)||null,clean(b.address,500)||null,clean(b.phone,40)||null,Array.isArray(b.services)?b.services.map(x=>clean(x,80)).filter(Boolean).slice(0,20):[],p.lat,p.lon,req.user.id]);res.status(201).json({success:true,facility:{...q.rows[0],position_status:'a_verifier'}});}catch(e){console.error('[HEALTH FACILITY CREATE]',e.message);res.status(500).json({success:false,error:'Création de la structure impossible.'});}});
 
 // Seul l’administrateur confirme les coordonnées GPS et publie la structure.
