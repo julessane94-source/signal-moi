@@ -473,7 +473,10 @@ router.get('/fichiers/:id', authMiddleware, async (req, res) => {
             const s3 = new S3({
                 accessKeyId: process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID,
                 secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY,
-                region: process.env.S3_REGION || process.env.AWS_REGION
+                endpoint: process.env.S3_ENDPOINT || undefined,
+                region: process.env.S3_REGION || process.env.AWS_REGION || 'auto',
+                signatureVersion: 'v4',
+                s3ForcePathStyle: Boolean(process.env.S3_ENDPOINT)
             });
             const mimeType = file.mime_type || 'application/octet-stream';
             const isPreviewableMedia = mimeType.startsWith('image/') || mimeType.startsWith('audio/') || mimeType.startsWith('video/');
