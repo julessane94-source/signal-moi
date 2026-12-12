@@ -60,7 +60,7 @@ const assignedCaseCondition = (signalementAlias = 's') => `(
   (${signalementAlias}.assigned_to IS NULL AND EXISTS (
     SELECT 1 FROM signal_moi.users active_user
     WHERE active_user.id = $1
-      AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
+      AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
   ))
   OR ${signalementAlias}.assigned_to = $1
   OR ($2 <> '' AND EXISTS (
