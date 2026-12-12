@@ -63,6 +63,9 @@ export default function Privacy() {
                 <li><strong>Informations techniques :</strong> adresse IP, type de navigateur, système d'exploitation, pages visitées, temps d'accès</li>
                 <li><strong>Données de communication :</strong> messages, notifications, supports de contact</li>
               </ul>
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+                <strong>Signalement avec identité masquée au public :</strong> cette option masque votre identité dans la publication publique. Elle ne rend pas votre compte anonyme pour Signal-Moi ni pour les agents habilités qui ont besoin de traiter le dossier.
+              </div>
             </section>
 
             {/* Section 3 */}
@@ -172,12 +175,12 @@ export default function Privacy() {
                 Nous conservons vos données personnelles :
               </p>
               <ul className="list-disc list-inside text-gray-700 space-y-2 mb-4">
-                <li>Tant que nécessaire pour fournir nos services</li>
-                <li>Conformément aux obligations légales</li>
-                <li>Jusqu'à la suppression de votre compte</li>
+                <li>Pendant la durée nécessaire à la fourniture du service et au suivi du dossier</li>
+                <li>Selon les obligations légales, les besoins de sécurité et les règles d'archivage applicables</li>
+                <li>Lorsqu'un compte est supprimé, certains signalements en cours ou résolus peuvent être conservés après dissociation des identifiants directs, lorsque cela est nécessaire et autorisé</li>
               </ul>
               <p className="text-gray-700 leading-relaxed">
-                Les signalements peuvent être conservés plus longtemps à titre d'archivage public.
+                Les signalements conservés à titre d'archivage public doivent être dissociés des identifiants directs de leur auteur. Les demandes relatives à vos données peuvent être adressées via la page Contact.
               </p>
             </section>
 

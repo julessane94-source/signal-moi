@@ -39,7 +39,7 @@ const SocialIcons = {
 
 export default function Footer() {
   const [contactInfo, setContactInfo] = useState({
-    contactEmail: 'contact@signal-moi.com',
+    contactEmail: 'julessane94@gmail.com',
     contactPhone: '+221 77 88516 91',
     address: 'Sédhiou, Sénégal',
     country: 'SN',
@@ -77,7 +77,7 @@ export default function Footer() {
       // Configurer les infos selon le pays détecté
       const countryConfigs = {
         SN: {
-          contactEmail: 'contact@signal-moi.com',
+          contactEmail: 'julessane94@gmail.com',
           contactPhone: '+221 77 88516 91',
           address: 'Sédhiou, Sénégal',
           country: 'SN'

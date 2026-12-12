@@ -1269,8 +1269,8 @@ export default function NewSignalement() {
               <label className="flex cursor-pointer items-start gap-3 rounded-[1.5rem] border border-slate-200 bg-white p-4 shadow-sm">
                 <input type="checkbox" name="estAnonyme" id="anonyme" checked={formData.estAnonyme} onChange={handleChange} className="mt-1 h-4 w-4" />
                 <span>
-                  <span className="block text-sm font-black text-slate-900">Signaler anonymement</span>
-                  <span className="mt-1 block text-xs leading-5 text-slate-500">Votre identité n’apparaît pas dans le signalement public.</span>
+                  <span className="block text-sm font-black text-slate-900">Masquer mon identité au public</span>
+                  <span className="mt-1 block text-xs leading-5 text-slate-500">Votre nom n’apparaît pas dans la publication publique. Votre compte reste identifiable par la plateforme et les agents autorisés au traitement du dossier.</span>
                 </span>
               </label>
 

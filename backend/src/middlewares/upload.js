@@ -18,10 +18,16 @@ let storage;
 if (USE_S3 && s3 && multerS3) {
   const accessKeyId = process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID;
   const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY;
+  if (!process.env.S3_BUCKET || !accessKeyId || !secretAccessKey) {
+    throw new Error('USE_S3=true nécessite S3_BUCKET, S3_ACCESS_KEY_ID et S3_SECRET_ACCESS_KEY.');
+  }
   const s3client = new s3({
     accessKeyId,
     secretAccessKey,
-    region: process.env.S3_REGION || process.env.AWS_REGION
+    endpoint: process.env.S3_ENDPOINT || undefined,
+    region: process.env.S3_REGION || process.env.AWS_REGION || 'auto',
+    signatureVersion: 'v4',
+    s3ForcePathStyle: Boolean(process.env.S3_ENDPOINT)
   });
 
   storage = multerS3({
@@ -71,10 +77,8 @@ const fileFilter = (req, file, cb) => {
   const acceptedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tif', '.tiff', '.heic', '.heif', '.avif', '.mp3', '.wav', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.flac', '.amr', '.wma', '.mp4', '.webm', '.mov', '.m4v', '.mkv', '.avi', '.3gp', '.3g2', '.mpeg', '.mpg', '.ts', '.mts', '.m2ts', '.flv', '.wmv', '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.odt', '.ods', '.odp', '.rtf', '.txt', '.csv'];
   const isSupportedMime = /^(image|audio|video)\//.test(file.mimetype || '') || /^(application\/(pdf|msword|vnd\.|rtf|octet-stream)|text\/(plain|csv|rtf))/.test(file.mimetype || '');
 
-  // Les preuves peuvent provenir de nombreux telephones et applications.
-  // Tout fichier nomme est accepte puis servi comme telechargement securise
-  // (nosniff), tandis que validateUploadedMedia controle taille et signature.
-  if (allowedTypes.includes(file.mimetype) || (isSupportedMime && acceptedExtensions.includes(ext)) || Boolean(ext)) {
+  // Refuser les extensions inconnues : le nom de fichier seul ne constitue pas un type autorisé.
+  if (allowedTypes.includes(file.mimetype) || (isSupportedMime && acceptedExtensions.includes(ext))) {
     cb(null, true);
   } else {
     cb(new Error('Type de fichier non supporté'), false);
@@ -82,12 +86,10 @@ const fileFilter = (req, file, cb) => {
 };
 
 const uploadLimits = {
-  files: parseInt(process.env.MAX_FILE_COUNT) || 5 // Maximum files
+  files: parseInt(process.env.MAX_FILE_COUNT) || 5, // Maximum files
+  // Plafond transport commun, avant même la validation métier : évite les uploads illimités.
+  fileSize: Number(process.env.MAX_UPLOAD_SIZE) > 0 ? Number(process.env.MAX_UPLOAD_SIZE) : 150 * 1024 * 1024
 };
-
-// Ne pas definir limits.fileSize ici : Multer ne peut pas distinguer une
-// preuve ordinaire de la video finale du direct. La validation suivante garde
-// la limite configurable pour les preuves ordinaires, sans bloquer le direct.
 
 // Configuration multer
 const upload = multer({
@@ -99,7 +101,7 @@ const upload = multer({
 // Middleware pour gérer les erreurs d'upload
 const handleUploadError = (err, req, res, next) => {
   if (err instanceof multer.MulterError) {
-    if (err.code === 'FILE_TOO_LARGE') {
+    if (err.code === 'LIMIT_FILE_SIZE' || err.code === 'FILE_TOO_LARGE') {
       return res.status(400).json({ error: 'Fichier trop volumineux.' });
     }
     if (err.code === 'LIMIT_FILE_COUNT') {

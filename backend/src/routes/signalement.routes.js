@@ -242,87 +242,48 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
     }
 
     try {
-        await db.query('BEGIN');
-        const result = await db.query(
-            `INSERT INTO signal_moi.signalements (user_id, titre, description, type, localisation, latitude, longitude, est_anonyme)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-             RETURNING *`,
-            [user_id, titre, description, type, localisation, latitude || null, longitude || null, estAnonyme]
-        );
-        
-        console.log('[POST /signalements] Résultat complet de db.query:', JSON.stringify(result, null, 2));
-        console.log('[POST /signalements] result.rows:', result.rows);
-        console.log('[POST /signalements] result.rows[0]:', result.rows[0]);
-        
-        const signalement = Array.isArray(result.rows) ? result.rows[0] : result[0];
+        const signalement = await db.withTransaction(async ({ query: txQuery }) => {
+            const result = await txQuery(
+                `INSERT INTO signal_moi.signalements (user_id, titre, description, type, localisation, latitude, longitude, est_anonyme)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                 RETURNING *`,
+                [user_id, titre, description, type, localisation, latitude || null, longitude || null, estAnonyme]
+            );
+            const created = result.rows[0];
+            if (!created?.id) throw new Error('Aucun signalement créé avec un identifiant valide');
 
-        if (!signalement) {
-            console.error('[POST /signalements] Aucun signalement retourné');
-            throw new Error('Aucun signalement créé');
-        }
-
-        console.log('[POST /signalements] Signalement obtenu:', signalement);
-        console.log('[POST /signalements] Propriétés du signalement:', Object.keys(signalement || {}));
-
-        if (signalement.id === undefined || signalement.id === null) {
-            console.error('[POST /signalements] Erreur: signalement.id est undefined/null');
-            console.error('[POST /signalements] Contenu du signalement:', signalement);
-            throw new Error('Signalement créé sans identifiant valide');
-        }
-
-        const signalementId = signalement.id;
-        // Un nouveau dossier reste volontairement non affecte. Tous les
-        // commissariats peuvent le voir ; le premier qui le prend en charge
-        // devient ensuite responsable de son suivi.
-
-        // Les notifications sont envoyées après validation de la transaction.
-        if (req.files && req.files.length > 0) {
-            for (const f of req.files) {
-                const fileType = f.mimetype.startsWith('image') ? 'image' : f.mimetype.startsWith('video') ? 'video' : f.mimetype.startsWith('audio') ? 'audio' : 'document';
+            for (const f of (req.files || [])) {
+                const mime = String(f.mimetype || '').toLowerCase();
+                const fileType = mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio' : 'document';
                 const fileId = uuidv4();
-                let chemin = f.key
+                const isS3Object = Boolean(f.key);
+                let chemin = isS3Object
                     ? `s3://${process.env.S3_BUCKET}/${f.key}`
                     : (f.path || `uploads/signalements/${f.filename}`);
-                chemin = chemin.replace(/\\/g, '/');
+                chemin = String(chemin).replaceAll(String.fromCharCode(92), '/');
                 if (chemin.startsWith('/') && !chemin.startsWith('s3://')) chemin = chemin.substring(1);
                 if (!chemin.startsWith('uploads/') && !chemin.startsWith('s3://')) chemin = `uploads/signalements/${f.filename}`;
 
+                // Les objets S3 restent dans le stockage objet : ne pas les relire
+                // puis les dupliquer dans PostgreSQL. Le chemin privé est conservé.
                 let fileData = null;
-                try {
-                    if (f.buffer) {
-                        fileData = f.buffer;
-                    } else if (f.path) {
-                        fileData = await fs.promises.readFile(f.path);
-                    } else if (f.key && process.env.S3_BUCKET) {
-                        const S3 = require('aws-sdk/clients/s3');
-                        const s3 = new S3({
-                            accessKeyId: process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID,
-                            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY,
-                            region: process.env.S3_REGION || process.env.AWS_REGION
-                        });
-                        fileData = (await s3.getObject({ Bucket: process.env.S3_BUCKET, Key: f.key }).promise()).Body;
-                    } else {
-                        throw new Error('Le stockage de la preuve ne permet pas de lire son contenu.');
-                    }
-                } catch (readErr) {
-                    console.error('[POST /signalements] Impossible de lire la preuve uploadée:', readErr);
-                    throw readErr;
+                if (!isS3Object) {
+                    if (f.buffer) fileData = f.buffer;
+                    else if (f.path) fileData = await fs.promises.readFile(f.path);
+                    else throw new Error('Stockage de la preuve indisponible.');
                 }
 
-                await db.query(
+                await txQuery(
                     `INSERT INTO signal_moi.fichiers (id, signalement_id, nom_fichier, chemin, type, taille, mime_type, description, is_verified, uploaded_by, file_data, created_at, updated_at)
                      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW(), NOW())`,
-                    [fileId, signalementId, f.originalname, chemin, fileType, f.size || 0, f.mimetype, null, false, user_id, fileData]
+                    [fileId, created.id, f.originalname, chemin, fileType, f.size || 0, mime, null, false, user_id, fileData]
                 );
-
-                await fs.promises.unlink(f.path).catch(() => {});
+                if (f.path) await fs.promises.unlink(f.path).catch(() => {});
             }
-        }
+            return created;
+        });
 
-        await db.query('COMMIT');
-
-        // Affectation automatique au commissariat le plus proche si sa position
-        // est connue. Sinon, le dossier reste dans la file partagée de triage.
+        // Affectation et notifications uniquement après validation de la transaction.
         let assignedStation = null;
         try {
             if (isPoliceRelevantSignalement(signalement.type)) {
@@ -333,7 +294,6 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
             console.warn('[POST /signalements] Affectation automatique différée:', dispatchError.message);
         }
 
-        // Aucune alerte ne part avant la validation du dossier et de toutes ses preuves.
         if (global.io) {
             const policeNotification = {
                 id: signalement.id,
@@ -370,7 +330,6 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
         console.log('Signalement créé avec ses preuves:', signalement.id, (req.files || []).length);
         res.status(201).json(signalement);
     } catch (err) {
-        await db.query('ROLLBACK').catch(() => {});
         if (req.files && req.files.length > 0) {
             for (const file of req.files) {
                 if (file.path) {
@@ -378,8 +337,8 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
                 }
             }
         }
-        console.error('Erreur SQL :', err);
-        res.status(500).json({ error: 'Erreur serveur', details: err.message });
+        console.error('[POST /signalements] Erreur de création:', err);
+        res.status(500).json({ error: 'Erreur serveur lors de la création du signalement.' });
     }
 });
 
@@ -411,36 +370,36 @@ router.post('/:id/fichiers', authMiddleware, uploadLimiter, ...uploadMultiple('f
             return res.status(403).json({ error: 'Vous ne pouvez ajouter des preuves qu’à vos propres signalements.' });
         }
 
-        await db.query('BEGIN');
-        const savedFiles = [];
-        for (const file of files) {
-            if (!file.path) {
-                throw new Error('Le stockage de ce fichier n’a pas fourni de chemin local exploitable.');
+        const savedFiles = await db.withTransaction(async ({ query: txQuery }) => {
+            const records = [];
+            for (const file of files) {
+                const isS3Object = Boolean(file.key);
+                if (!isS3Object && !file.path && !file.buffer) {
+                    throw new Error('Stockage de ce fichier indisponible.');
+                }
+                const fileData = isS3Object ? null : (file.buffer || await fs.promises.readFile(file.path));
+                const mime = String(file.mimetype || '').toLowerCase();
+                const fileType = mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio' : 'document';
+                const fileId = uuidv4();
+                let chemin = isS3Object
+                    ? `s3://${process.env.S3_BUCKET}/${file.key}`
+                    : String(file.path || `uploads/signalements/${file.filename}`).replaceAll(String.fromCharCode(92), '/');
+                if (!chemin.startsWith('s3://')) {
+                    if (chemin.startsWith('/')) chemin = chemin.substring(1);
+                    if (!chemin.startsWith('uploads/')) chemin = `uploads/signalements/${file.filename}`;
+                }
+                const inserted = await txQuery(
+                    `INSERT INTO signal_moi.fichiers
+                        (id, signalement_id, nom_fichier, chemin, type, taille, mime_type, description, is_verified, uploaded_by, file_data, created_at, updated_at)
+                     VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, false, $8, $9, NOW(), NOW())
+                     RETURNING id, signalement_id, nom_fichier, chemin, type, taille, mime_type, description, created_at`,
+                    [fileId, id, file.originalname, chemin, fileType, file.size || 0, mime, req.user.id, fileData]
+                );
+                records.push(mapFileRecord(inserted.rows[0]));
             }
-            const fileData = await fs.promises.readFile(file.path);
-            const fileType = String(file.mimetype || '').startsWith('image/')
-                ? 'image'
-                : String(file.mimetype || '').startsWith('video/')
-                    ? 'video'
-                    : String(file.mimetype || '').startsWith('audio/')
-                        ? 'audio'
-                        : 'document';
-            const fileId = uuidv4();
-            let chemin = String(file.path || `uploads/signalements/${file.filename}`).replace(/\\/g, '/');
-            if (chemin.startsWith('/')) chemin = chemin.substring(1);
-            if (!chemin.startsWith('uploads/')) chemin = `uploads/signalements/${file.filename}`;
+            return records;
+        });
 
-            const inserted = await db.query(
-                `INSERT INTO signal_moi.fichiers
-                    (id, signalement_id, nom_fichier, chemin, type, taille, mime_type, description, is_verified, uploaded_by, file_data, created_at, updated_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, false, $8, $9, NOW(), NOW())
-                 RETURNING id, signalement_id, nom_fichier, chemin, type, taille, mime_type, description, created_at`,
-                [fileId, id, file.originalname, chemin, fileType, file.size || 0, file.mimetype, req.user.id, fileData]
-            );
-            savedFiles.push(mapFileRecord(inserted.rows[0]));
-        }
-
-        await db.query('COMMIT');
         if (global.io) {
             global.io.to(`user_${req.user.id}`).emit('signalement_evidence_added', { signalementId: id, files: savedFiles });
             global.io.to('admin_room').emit('signalement_evidence_added', { signalementId: id, files: savedFiles });
@@ -449,7 +408,6 @@ router.post('/:id/fichiers', authMiddleware, uploadLimiter, ...uploadMultiple('f
         for (const file of files) if (file.path) await fs.promises.unlink(file.path).catch(() => {});
         return res.status(201).json({ success: true, fichiers: savedFiles });
     } catch (err) {
-        await db.query('ROLLBACK').catch(() => {});
         for (const file of files) if (file.path) await fs.promises.unlink(file.path).catch(() => {});
         console.error('[POST /:id/fichiers] Erreur ajout de preuve:', err);
         return res.status(500).json({ error: 'Impossible d’ajouter les preuves à ce dossier.' });
@@ -495,7 +453,7 @@ router.get('/fichiers/:id', authMiddleware, async (req, res) => {
 
         if (file.file_data) {
             const mimeType = file.mime_type || 'application/octet-stream';
-            const isPreviewableMedia = /^(image|audio|video)\//.test(mimeType);
+            const isPreviewableMedia = mimeType.startsWith('image/') || mimeType.startsWith('audio/') || mimeType.startsWith('video/');
             res.setHeader('Content-Type', mimeType);
             res.setHeader('Content-Length', file.taille || 0);
             // Les documents sont téléchargés au lieu d'être exécutés dans le navigateur.
@@ -507,13 +465,43 @@ router.get('/fichiers/:id', authMiddleware, async (req, res) => {
             return res.send(file.file_data);
         }
 
+        if (file.chemin && String(file.chemin).startsWith('s3://')) {
+            const match = String(file.chemin).match(/^s3:\/\/([^/]+)\/(.+)$/);
+            if (!match) return res.status(404).json({ error: 'Référence de fichier invalide' });
+            const [, bucket, key] = match;
+            const S3 = require('aws-sdk/clients/s3');
+            const s3 = new S3({
+                accessKeyId: process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID,
+                secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY,
+                endpoint: process.env.S3_ENDPOINT || undefined,
+                region: process.env.S3_REGION || process.env.AWS_REGION || 'auto',
+                signatureVersion: 'v4',
+                s3ForcePathStyle: Boolean(process.env.S3_ENDPOINT)
+            });
+            const mimeType = file.mime_type || 'application/octet-stream';
+            const isPreviewableMedia = mimeType.startsWith('image/') || mimeType.startsWith('audio/') || mimeType.startsWith('video/');
+            const safeFilename = String(file.nom_fichier || 'preuve').replace(/[\\r\\n"]/g, '_');
+            res.setHeader('Content-Type', mimeType);
+            res.setHeader('Content-Disposition', `${isPreviewableMedia ? 'inline' : 'attachment'}; filename="${safeFilename}"`);
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            if (!isPreviewableMedia) res.setHeader('Content-Security-Policy', 'sandbox');
+            res.setHeader('Cache-Control', mediaCacheHeader);
+            const stream = s3.getObject({ Bucket: bucket, Key: key }).createReadStream();
+            stream.on('error', error => {
+                console.error('[GET /fichiers/:id] Erreur lecture S3:', error.message);
+                if (!res.headersSent) res.status(404).json({ error: 'Fichier introuvable dans le stockage sécurisé' });
+                else res.destroy(error);
+            });
+            return stream.pipe(res);
+        }
+
         if (file.chemin) {
             const localPath = path.resolve(__dirname, '..', '..', file.chemin);
             res.setHeader('Cache-Control', mediaCacheHeader);
             return res.sendFile(localPath, err => {
                 if (err) {
                     console.error('[GET /fichiers/:id] Erreur envoi fichier local:', err);
-                    res.status(404).json({ error: 'Fichier introuvable sur le serveur' });
+                    if (!res.headersSent) res.status(404).json({ error: 'Fichier introuvable sur le serveur' });
                 }
             });
         }

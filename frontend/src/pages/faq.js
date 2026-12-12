@@ -110,6 +110,10 @@ export default function FAQ() {
       category: 'Confidentialité & Sécurité',
       questions: [
         {
+          q: 'Un signalement anonyme est-il anonyme pour Signal-Moi ?',
+          a: 'Non. Cette option masque votre identité dans la publication publique. Votre compte reste identifiable par Signal-Moi et par les agents autorisés qui doivent traiter le dossier.'
+        },
+        {
           q: 'Qu\'advient-il de mes données si je supprime mon compte ?',
           a: 'Vos données personnelles sont supprimées, mais les signalements peuvent être conservés de manière anonyme à titre d\'archivage public.'
         },
