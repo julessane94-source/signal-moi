@@ -216,7 +216,7 @@ router.get('/signalements', authMiddleware, async (req, res) => {
     const result = await db.query(`
       SELECT 
         s.id, s.titre, s.description, s.type, s.statut, s.est_anonyme,
-        s.localisation, s.latitude, s.longitude,
+        s.localisation, s.latitude, s.longitude, s.verification_status, s.verification_note, s.verified_at,
         s.created_at, u.prenom, u.nom, u.email, u.telephone
       FROM signal_moi.signalements s
       LEFT JOIN signal_moi.users u ON u.id = s.user_id
@@ -254,6 +254,9 @@ router.get('/signalements', authMiddleware, async (req, res) => {
       description: s.description,
       type: s.type,
       statut: s.statut,
+      verificationStatus: s.verification_status || 'en_attente',
+      verificationNote: s.verification_note || null,
+      verifiedAt: s.verified_at || null,
       localisation: s.localisation,
       coordinates: { lat: s.latitude, lng: s.longitude },
       createdAt: s.created_at,
