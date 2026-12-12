@@ -224,7 +224,7 @@ export default function About() {
               <div className="interactive-card section-card p-8 text-center">
                 <div className="text-5xl mb-4">🔒</div>
                 <h3 className="text-xl font-semibold mb-2">Confidentialite</h3>
-                <p className="text-slate-600">Vos donnees sont protegees. Signalez anonymement si vous le souhaitez.</p>
+                <p className="text-slate-600">Vous pouvez masquer votre identité dans la publication publique. Les agents autorisés conservent l’accès nécessaire au traitement du dossier.</p>
               </div>
               <div className="interactive-card section-card p-8 text-center">
                 <div className="text-5xl mb-4">⚡</div>
