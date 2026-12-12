@@ -2583,3 +2583,130 @@ body .public-page-shell {
   color: #5b3568 !important;
   -webkit-text-fill-color: #5b3568 !important;
 }
+
+
+/* Signal-Moi Vert — finition mauve foncé et contraste mobile réel. */
+.vert-interface {
+  background: #fff !important;
+  color: #292333 !important;
+}
+.vert-interface > section:first-of-type {
+  background: linear-gradient(135deg, #fffaf4 0%, #f5edf7 55%, #eadcf0 100%) !important;
+  color: #292333 !important;
+}
+.vert-interface > section:first-of-type :is(h1,h2,h3,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.vert-interface > section:first-of-type > div:first-child {
+  opacity: .22;
+}
+.vert-interface > section:first-of-type a[href="#signaler"] {
+  background: #f28c28 !important;
+  border-color: #f28c28 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.vert-interface > section:first-of-type a[href="#suivi"] {
+  background: #5b3568 !important;
+  border-color: #5b3568 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.vert-interface .vert-form-section,
+.vert-interface .vert-method-section,
+.vert-interface .vert-domain-section > div:last-child,
+.vert-interface .vert-coordination-section {
+  background: #f5edf7 !important;
+  border-color: #d9c3e2 !important;
+  color: #292333 !important;
+}
+.vert-interface .vert-form-section :is(h1,h2,h3,h4,p,label,span),
+.vert-interface .vert-method-section :is(h1,h2,h3,h4,p,label,span),
+.vert-interface .vert-domain-section > div:last-child :is(h1,h2,h3,h4,p,label,span),
+.vert-interface .vert-coordination-section :is(h1,h2,h3,h4,p,label,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+}
+.vert-interface .vert-form-section input,
+.vert-interface .vert-form-section select,
+.vert-interface .vert-form-section textarea {
+  background: #fff !important;
+  color: #292333 !important;
+  border-color: #cdb5d6 !important;
+}
+.vert-interface .vert-form-section input::placeholder,
+.vert-interface .vert-form-section textarea::placeholder {
+  color: #716779 !important;
+  opacity: 1 !important;
+}
+.vert-interface .vert-form-section a,
+.vert-interface .vert-coordination-section a,
+.vert-interface .vert-method-section a {
+  background: #5b3568 !important;
+  border-color: #5b3568 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.vert-interface .vert-form-section button[type="submit"],
+.vert-interface .vert-form-section button[type="button"] {
+  background: #f28c28 !important;
+  border-color: #f28c28 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.vert-interface .vert-form-section [role="alert"] {
+  background: #fff1f0 !important;
+  color: #8a2630 !important;
+}
+.vert-interface .vert-form-section [role="status"] {
+  color: #45264f !important;
+}
+.vert-interface .vert-method-section article,
+.vert-interface .vert-category-card,
+.vert-interface .vert-stat-card {
+  background: #fff !important;
+  border-color: #d9c3e2 !important;
+  color: #292333 !important;
+}
+.vert-interface .vert-method-section article :is(h3,p,span),
+.vert-interface .vert-category-card :is(h3,p,span),
+.vert-interface .vert-stat-card :is(h2,h3,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+}
+.vert-interface .vert-domain-section > div:last-child h3 {
+  color: #5b3568 !important;
+  -webkit-text-fill-color: #5b3568 !important;
+}
+.vert-interface .vert-coordination-section {
+  background: #45264f !important;
+  color: #fff !important;
+}
+.vert-interface .vert-coordination-section :is(h2,h3,p,span) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.vert-interface .vert-coordination-section a {
+  background: #f28c28 !important;
+  border-color: #f28c28 !important;
+}
+.vert-interface .vert-domain-section .text-emerald-700,
+.vert-interface .vert-method-section .text-emerald-700 {
+  color: #5b3568 !important;
+}
+@media (max-width: 767px) {
+  .vert-interface > section:first-of-type {
+    padding-top: 2.5rem !important;
+    padding-bottom: 2.5rem !important;
+  }
+  .vert-interface .vert-form-section,
+  .vert-interface .vert-method-section,
+  .vert-interface .vert-coordination-section {
+    border-radius: 1.35rem !important;
+  }
+}
