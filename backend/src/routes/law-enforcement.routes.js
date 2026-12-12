@@ -54,7 +54,10 @@ const getUrgencyLevel = (type, description) => {
 
 // Tous les commissariats voient les nouveaux dossiers. Une fois pris en
 // charge, un dossier devient visible uniquement au commissariat responsable.
+const POLICE_SIGNALMENT_TYPES = ['violence', 'vol', 'accident'];
 const assignedCaseCondition = (signalementAlias = 's') => `(
+  LOWER(TRIM(COALESCE(${signalementAlias}.type, ''))) = ANY(ARRAY['violence', 'vol', 'accident']::text[])
+  AND (
   (${signalementAlias}.assigned_to IS NULL AND EXISTS (
     SELECT 1 FROM signal_moi.users active_user
     WHERE active_user.id = $1
@@ -68,6 +71,7 @@ const assignedCaseCondition = (signalementAlias = 's') => `(
       AND LOWER(REPLACE(REPLACE(station.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
       AND LOWER(COALESCE(station.quartier, '')) = LOWER($2)
   ))
+  )
 )
 `;
 
