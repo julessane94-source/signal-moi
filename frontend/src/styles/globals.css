@@ -2710,3 +2710,122 @@ body .public-page-shell {
     border-radius: 1.35rem !important;
   }
 }
+
+
+/* Signal-Moi Vert — surcouche finale : aucun panneau vert, lisibilité garantie. */
+.vert-interface {
+  --vert-mauve-deep: #45264f;
+  --vert-mauve: #5b3568;
+  --vert-mauve-light: #f5edf7;
+}
+.vert-interface > section:first-of-type {
+  background: linear-gradient(135deg,#fffaf4 0%,#f5edf7 58%,#eadcf0 100%) !important;
+  color: #292333 !important;
+}
+.vert-interface > section:first-of-type :is(h1,h2,h3,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+}
+/* Le formulaire est un panneau mauve foncé, pas vert. */
+.vert-interface #signaler,
+.vert-interface .vert-form-section {
+  background: #45264f !important;
+  background-image: none !important;
+  border-color: #72507d !important;
+  color: #fff !important;
+}
+.vert-interface #signaler :is(h1,h2,h3,h4,p,label),
+.vert-interface .vert-form-section :is(h1,h2,h3,h4,p,label) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  opacity: 1 !important;
+}
+.vert-interface #signaler input,
+.vert-interface #signaler textarea,
+.vert-interface #signaler select,
+.vert-interface .vert-form-section input,
+.vert-interface .vert-form-section textarea,
+.vert-interface .vert-form-section select {
+  background: #fff !important;
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  border: 1px solid #d9c3e2 !important;
+}
+.vert-interface #signaler input::placeholder,
+.vert-interface #signaler textarea::placeholder,
+.vert-interface .vert-form-section input::placeholder,
+.vert-interface .vert-form-section textarea::placeholder {
+  color: #756b7b !important;
+  -webkit-text-fill-color: #756b7b !important;
+  opacity: 1 !important;
+}
+.vert-interface #signaler button,
+.vert-interface .vert-form-section button {
+  background: #f28c28 !important;
+  border-color: #f28c28 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+/* Tous les autres blocs informatifs utilisent mauve foncé ou mauve clair. */
+.vert-interface .vert-domain-section > div:last-child,
+.vert-interface .vert-coordination-section {
+  background: #45264f !important;
+  background-image: none !important;
+  border-color: #72507d !important;
+  color: #fff !important;
+}
+.vert-interface .vert-domain-section > div:last-child :is(h2,h3,p,span),
+.vert-interface .vert-coordination-section :is(h2,h3,p,span) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  opacity: 1 !important;
+}
+.vert-interface .vert-coordination-section a {
+  background: #f28c28 !important;
+  border-color: #f28c28 !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.vert-interface .vert-method-section {
+  background: #fff !important;
+  color: #292333 !important;
+  border-color: #d9c3e2 !important;
+}
+.vert-interface .vert-method-section > div:first-child :is(p,h2) {
+  color: #5b3568 !important;
+  -webkit-text-fill-color: #5b3568 !important;
+}
+.vert-interface .vert-method-section article {
+  background: #f5edf7 !important;
+  border: 1px solid #d9c3e2 !important;
+  color: #292333 !important;
+}
+.vert-interface .vert-method-section article :is(h3,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+}
+.vert-interface .vert-category-card,
+.vert-interface .vert-stat-card {
+  background: #fff !important;
+  border-color: #d9c3e2 !important;
+  color: #292333 !important;
+}
+.vert-interface .vert-category-card :is(h3,p),
+.vert-interface .vert-stat-card :is(p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+}
+.vert-interface .vert-category-card > span:first-child {
+  background: #f5edf7 !important;
+  color: #5b3568 !important;
+}
+/* Neutralise les anciens utilitaires verts dans les éléments décoratifs restants. */
+.vert-interface :is(.text-emerald-50,.text-emerald-100,.text-emerald-200,.text-emerald-300,.text-emerald-700,.text-emerald-800,.text-emerald-900,.text-emerald-950) {
+  color: #5b3568 !important;
+  -webkit-text-fill-color: #5b3568 !important;
+}
+.vert-interface :is(.border-emerald-100,.border-emerald-200,.border-emerald-300) {
+  border-color: #d9c3e2 !important;
+}
