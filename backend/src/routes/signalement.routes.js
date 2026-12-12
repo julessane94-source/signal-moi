@@ -260,7 +260,7 @@ router.post('/', authMiddleware, signalementLimiter, uploadLimiter, ...uploadMul
                 let chemin = isS3Object
                     ? `s3://${process.env.S3_BUCKET}/${f.key}`
                     : (f.path || `uploads/signalements/${f.filename}`);
-                chemin = String(chemin).replace(/\\\\/g, '/');
+                chemin = String(chemin).replaceAll(String.fromCharCode(92), '/');
                 if (chemin.startsWith('/') && !chemin.startsWith('s3://')) chemin = chemin.substring(1);
                 if (!chemin.startsWith('uploads/') && !chemin.startsWith('s3://')) chemin = `uploads/signalements/${f.filename}`;
 
@@ -383,7 +383,7 @@ router.post('/:id/fichiers', authMiddleware, uploadLimiter, ...uploadMultiple('f
                 const fileId = uuidv4();
                 let chemin = isS3Object
                     ? `s3://${process.env.S3_BUCKET}/${file.key}`
-                    : String(file.path || `uploads/signalements/${file.filename}`).replace(/\\\\/g, '/');
+                    : String(file.path || `uploads/signalements/${file.filename}`).replaceAll(String.fromCharCode(92), '/');
                 if (!chemin.startsWith('s3://')) {
                     if (chemin.startsWith('/')) chemin = chemin.substring(1);
                     if (!chemin.startsWith('uploads/')) chemin = `uploads/signalements/${file.filename}`;
@@ -453,7 +453,7 @@ router.get('/fichiers/:id', authMiddleware, async (req, res) => {
 
         if (file.file_data) {
             const mimeType = file.mime_type || 'application/octet-stream';
-            const isPreviewableMedia = /^(image|audio|video)\//.test(mimeType);
+            const isPreviewableMedia = mimeType.startsWith('image/') || mimeType.startsWith('audio/') || mimeType.startsWith('video/');
             res.setHeader('Content-Type', mimeType);
             res.setHeader('Content-Length', file.taille || 0);
             // Les documents sont téléchargés au lieu d'être exécutés dans le navigateur.
@@ -476,7 +476,7 @@ router.get('/fichiers/:id', authMiddleware, async (req, res) => {
                 region: process.env.S3_REGION || process.env.AWS_REGION
             });
             const mimeType = file.mime_type || 'application/octet-stream';
-            const isPreviewableMedia = /^(image|audio|video)\\//.test(mimeType);
+            const isPreviewableMedia = mimeType.startsWith('image/') || mimeType.startsWith('audio/') || mimeType.startsWith('video/');
             const safeFilename = String(file.nom_fichier || 'preuve').replace(/[\\r\\n"]/g, '_');
             res.setHeader('Content-Type', mimeType);
             res.setHeader('Content-Disposition', `${isPreviewableMedia ? 'inline' : 'attachment'}; filename="${safeFilename}"`);
