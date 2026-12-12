@@ -36,7 +36,7 @@ router.post('/facilities',protect,async(req,res)=>{if(!admin(req))return res.sta
 router.patch('/facilities/:id/position',protect,async(req,res)=>{
  if(!admin(req))return res.status(403).json({success:false,error:'Validation réservée à l’administrateur.'});
  const p=coords(req.body||{}),decision=clean(req.body?.decision,20);
- if(p.error||!['valider','corriger'].includes(decision))return res.status(400).json({success:false,error:p.error||'Décision de position invalide.'});
+ if(p.error||p.lat===null||p.lon===null||!['valider','corriger'].includes(decision))return res.status(400).json({success:false,error:p.error||'Une latitude et une longitude GPS valides sont obligatoires.'});
  try{
   const q=await db.query(`UPDATE signal_moi.health_facilities
    SET latitude=$1,longitude=$2,position_status='validee',position_verified_by=$3,
