@@ -34,7 +34,7 @@ const assertPoliceSignalementAccess = async (signalementId, user) => {
            AND (
              (s.assigned_to IS NULL AND EXISTS (
                SELECT 1 FROM signal_moi.users active_user
-               WHERE active_user.id = $2 AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
+               WHERE active_user.id = $2 AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
              ))
              OR s.assigned_to = $2
              OR EXISTS (
@@ -64,7 +64,7 @@ const assertPoliceSignalementActionAccess = async (signalementId, user) => {
              (s.assigned_to IS NULL AND EXISTS (
                SELECT 1 FROM signal_moi.users active_user
                WHERE active_user.id = $2
-                 AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
+                 AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) IN ('commissariat', 'compte commissariat')
              ))
              OR s.assigned_to = $2
              OR EXISTS (
