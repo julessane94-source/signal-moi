@@ -27,7 +27,7 @@ export default function PoliceDashboardScreen() {
   const [transferring, setTransferring] = useState(false)
   const [archivingId, setArchivingId] = useState(null)
   const [stationLocationLoading, setStationLocationLoading] = useState(false)
-  const urgentCount = cases.filter((item) => ['violence', 'danger', 'accident', 'vol'].includes(String(item.type || '').toLowerCase())).length
+  const urgentCount = cases.filter((item) => ['violence', 'danger', 'accident', 'vol', 'insecurite'].includes(String(item.type || '').toLowerCase())).length
 
   useEffect(() => {
     Animated.timing(entrance, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start()
