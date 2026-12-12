@@ -61,7 +61,13 @@ export default function CitizenDashboard() {
       toast.success('Position GPS enregistrée sur cet appareil. Elle pourra être réutilisée dans votre prochain signalement.')
     }, (error) => {
       setLocationStatus(error.code === 1 ? 'denied' : 'failed')
-      toast.info('Autorisez la localisation dans les paramètres du navigateur, puis réessayez.')
+      if (error.code === 1) {
+        toast.error('Accès GPS refusé. Autorisez la localisation pour signal-moi.sn dans les paramètres du navigateur, puis réessayez.')
+      } else if (error.code === 2) {
+        toast.info('Position indisponible. Activez la localisation de votre téléphone et réessayez.')
+      } else {
+        toast.info('La demande GPS a expiré. Vérifiez le signal GPS puis réessayez.')
+      }
     }, {
       enableHighAccuracy: false,
       timeout: 45000,
@@ -305,10 +311,11 @@ export default function CitizenDashboard() {
                 <button
                   type="button"
                   onClick={() => requestCitizenLocation()}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20 lg:w-auto"
+                  disabled={locationStatus === 'requesting'}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:cursor-wait disabled:opacity-60 lg:w-auto"
                 >
                   <MapPin className="h-5 w-5" />
-                  {locationStatus === 'granted' ? 'GPS actif' : locationStatus === 'requesting' ? 'Localisation…' : 'Activer le GPS'}
+                  {locationStatus === 'granted' ? 'GPS actif' : locationStatus === 'requesting' ? 'Demande en cours…' : locationStatus === 'denied' ? 'Réessayer le GPS' : 'Autoriser la localisation'}
                 </button>
               </div>
             </div>
