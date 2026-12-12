@@ -235,8 +235,8 @@ export default function CreateSignalementScreen({ navigation, route }) {
       >
         <Ionicons name={isAnonymous ? 'checkmark-circle' : 'shield-outline'} size={23} color={isAnonymous ? '#fff' : COLORS.primary} />
         <View style={{ flex: 1 }}>
-          <Text style={[styles.anonymousTitle, isAnonymous && styles.anonymousTextActive]}>Signaler anonymement</Text>
-          <Text style={[styles.anonymousText, isAnonymous && styles.anonymousTextActive]}>Votre identité ne sera pas visible dans le dossier partagé.</Text>
+          <Text style={[styles.anonymousTitle, isAnonymous && styles.anonymousTextActive]}>Masquer mon identité au public</Text>
+          <Text style={[styles.anonymousText, isAnonymous && styles.anonymousTextActive]}>Votre nom n’apparaît pas dans la publication publique. Votre compte reste identifiable par la plateforme et les agents autorisés au traitement du dossier.</Text>
         </View>
       </Pressable>
 
