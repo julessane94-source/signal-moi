@@ -27,20 +27,10 @@ describe('Signal-Moi Santé privacy controls', () => {
     ['diagnostic', 'Diagnostic : maladie chronique'],
     ['email', 'Contact : personne@example.com'],
     ['telephone', 'Appelez le 77 123 45 67'],
-    ['patient', 'Patient : nom renseigné']
-  test.each([
-    'Le patient attend son résultat d’examen.',
-    "Le patient attend son resultat d'examen.",
-    'Merci de consulter le dossier médical individuel.',
-  ])('rejects accented and unaccented medical phrases: %s', async description => {
-    const res = response();
-    await postReport()({ user: { id: 'citizen-1', role: 'citoyen' }, body: {
-      title: 'Problème collectif', description, category: 'acces_soins', commune: 'Bona', privacyConfirmed: true
-    } }, res);
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(db.query).not.toHaveBeenCalled();
-  });
-
+    ['patient', 'Patient : nom renseigné'],
+    ['resultat accentué', 'Le patient attend son résultat d’examen.'],
+    ['resultat non accentué', "Le patient attend son resultat d'examen."],
+    ['dossier médical', 'Merci de consulter le dossier médical individuel.'],
   ])('rejects individual health or contact data (%s)', async (_kind, description) => {
     const res = response();
     await postReport()({ user: { id: 'citizen-1', role: 'citoyen' }, body: {
