@@ -168,7 +168,7 @@ export default function Terms() {
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="text-xl font-black text-slate-950">17. Contact</h2>
               <div className="mt-4 rounded-xl bg-slate-50 p-4 text-slate-700">
-                <p><strong>Email :</strong> contact@signal-moi.sn</p>
+                <p><strong>Email :</strong> julessane94@gmail.com</p>
                 <p className="mt-2"><strong>Téléphone :</strong> +221 77 885 16 91</p>
                 <p className="mt-2"><strong>Formulaire :</strong> <Link href="/contact" className="font-bold text-emerald-700 hover:underline">contacter Signal-Moi</Link></p>
               </div>
