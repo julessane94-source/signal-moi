@@ -19,6 +19,9 @@ const SIMPLE_DESCRIPTIONS = Object.fromEntries(REPORT_TYPES.map(({ value, descri
 
 const VIDEO_PROMPT_TYPES = ['violence', 'accident', 'vol']
 
+// Lien marchand Wave : lien universel qui ouvre l'application lorsqu'elle est installée.
+const WAVE_MERCHANT_URL = 'https://pay.wave.com/m/M_sn_WALm6CkqL2VK/c/sn/'
+
 const isApproximateLocation = (value) => String(value || '').trim().startsWith('Position approximative IP')
 
 const shouldReplaceAutoLocation = (value) => {
@@ -889,7 +892,9 @@ export default function NewSignalement() {
 
   const supportPlatform = () => {
     setShowSupportPrompt(false)
-    router.push('/donate?amount=50')
+    // Ouvre directement le lien marchand Wave depuis le clic de l'utilisateur.
+    // Sur mobile, le lien universel redirige vers l'application Wave si elle est installée.
+    window.location.assign(WAVE_MERCHANT_URL)
   }
 
   const continueAfterSupportPrompt = () => {
@@ -1379,7 +1384,7 @@ export default function NewSignalement() {
             <p className="mt-4 text-center text-xs font-black uppercase tracking-[0.18em] text-emerald-700">Merci pour votre signalement</p>
             <h2 id="support-platform-title" className="mt-2 text-center text-2xl font-black text-slate-950">Aidez Signal-Moi à continuer</h2>
             <p className="mt-3 text-center text-sm leading-6 text-slate-600">
-              Vous pouvez contribuer à hauteur de <strong className="text-slate-950">50 F CFA</strong> pour soutenir l’hébergement, la maintenance et l’amélioration de la plateforme.
+              Si vous le souhaitez, vous pouvez apporter une contribution de <strong className="text-slate-950">50 F CFA</strong> pour encourager les actions citoyennes portées par Signal-Moi. Chaque geste contribue à faire vivre cette initiative au service de la communauté.
             </p>
             <p className="mt-2 text-center text-xs text-slate-500">Votre soutien est entièrement facultatif. Votre signalement est déjà enregistré, même si vous ne contribuez pas.</p>
             <button type="button" onClick={supportPlatform} className="mt-5 w-full rounded-2xl bg-emerald-600 px-5 py-4 font-black text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700">
