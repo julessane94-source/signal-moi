@@ -898,10 +898,16 @@ export default function NewSignalement() {
     }
   }
 
-  const supportPlatform = () => {
+  const supportPlatform = async () => {
     setShowSupportPrompt(false)
-    // Ouvre directement le lien marchand Wave depuis le clic de l'utilisateur.
-    // Sur mobile, le lien universel redirige vers l'application Wave si elle est installée.
+    // Le lien marchand Wave ne préremplit pas le montant : copier la référence
+    // pour rappeler la contribution facultative de 50 F CFA.
+    try {
+      await navigator.clipboard?.writeText('Soutien Signal-Moi - 50 F CFA')
+    } catch (error) {
+      console.warn('[Soutien Signal-Moi] Copie de la référence indisponible.')
+    }
+    // Sur mobile, le lien universel ouvre Wave si l'application est installée.
     window.location.assign(WAVE_MERCHANT_URL)
   }
 
