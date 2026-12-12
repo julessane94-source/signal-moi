@@ -2318,3 +2318,158 @@ body [class*="text-emerald-"], body [class*="text-green-"], body [class*="text-t
 body [class*="border-emerald-"], body [class*="border-green-"], body [class*="border-teal-"] {
   border-color: #eadcf0 !important;
 }
+
+
+/* Correctif ciblé de lisibilité mobile — mauve foncé, blanc et orange. */
+:root {
+  --signal-mauve-strong: #5b3568;
+  --signal-mauve-deep: #45264f;
+  --signal-mauve-mid: #72507d;
+  --signal-mauve-pale: #f5edf7;
+}
+body .site-page-shell,
+body .public-page-shell {
+  color: #292333;
+}
+.site-page-shell nav a span.bg-gradient-to-r,
+.site-page-shell nav a .bg-gradient-to-r {
+  background-image: none !important;
+  color: var(--signal-mauve-strong) !important;
+  -webkit-text-fill-color: var(--signal-mauve-strong) !important;
+}
+.site-page-shell nav a,
+.site-page-shell nav button {
+  text-decoration-color: var(--signal-mauve-mid);
+}
+.site-page-shell nav a[class*="text-transparent"] {
+  background-image: none !important;
+  color: var(--signal-mauve-strong) !important;
+  -webkit-text-fill-color: var(--signal-mauve-strong) !important;
+}
+.site-page-shell nav a[class*="bg-emerald-"],
+.site-page-shell nav a[class*="from-emerald-"],
+.site-page-shell nav button[class*="bg-emerald-"] {
+  background: var(--signal-mauve-strong) !important;
+  border-color: var(--signal-mauve-strong) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+/* Les héros publics ne doivent plus associer texte blanc et fond pastel. */
+.signalements-page > section:first-of-type,
+.vert-page > section:first-of-type,
+.campaigns-page .page-hero-animated,
+.advocacy-page .page-hero-animated,
+.advocacy-page > section:first-of-type,
+.campaigns-page > section:first-of-type,
+.public-page-shell:has(#annuaire-sante) .health-hero {
+  background: linear-gradient(135deg, #fffaf4 0%, #f1e5f4 58%, #eadcf0 100%) !important;
+  color: #292333 !important;
+  border-color: #e2cfe9 !important;
+}
+.signalements-page > section:first-of-type :is(h1,h2,h3,p,span),
+.vert-page > section:first-of-type :is(h1,h2,h3,p,span),
+.campaigns-page .page-hero-animated :is(h1,h2,h3,p,span),
+.advocacy-page .page-hero-animated :is(h1,h2,h3,p,span),
+.advocacy-page > section:first-of-type :is(h1,h2,h3,p,span),
+.campaigns-page > section:first-of-type :is(h1,h2,h3,p,span),
+.public-page-shell:has(#annuaire-sante) .health-hero :is(h1,h2,h3,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+.signalements-page > section:first-of-type a,
+.vert-page > section:first-of-type a,
+.campaigns-page .page-hero-animated a,
+.advocacy-page .page-hero-animated a,
+.advocacy-page > section:first-of-type a,
+.campaigns-page > section:first-of-type a,
+.public-page-shell:has(#annuaire-sante) .health-hero a {
+  background: var(--signal-mauve-strong) !important;
+  border-color: var(--signal-mauve-strong) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  opacity: 1 !important;
+  box-shadow: 0 8px 22px rgba(69,38,79,.18) !important;
+}
+.signalements-page > section:first-of-type a:hover,
+.vert-page > section:first-of-type a:hover,
+.campaigns-page .page-hero-animated a:hover,
+.advocacy-page .page-hero-animated a:hover,
+.public-page-shell:has(#annuaire-sante) .health-hero a:hover {
+  background: #45264f !important;
+}
+/* Signal-Moi Vert : suppression du grand panneau vert et de ses textes pâles. */
+.vert-page {
+  background: #fff !important;
+  color: #292333 !important;
+}
+.vert-page > section:first-of-type {
+  position: relative;
+}
+.vert-page > section:first-of-type :is(.border-emerald-300\/10,.border-emerald-200\/20) {
+  border-color: rgba(91,53,104,.18) !important;
+}
+.vert-page > section:first-of-type .rounded-2xl,
+.vert-page > section:first-of-type .rounded-\[2rem\] {
+  background-color: rgba(255,255,255,.82) !important;
+  border-color: #e2cfe9 !important;
+}
+.vert-page .vert-stat-card,
+.vert-page .vert-category-card {
+  background: #fff !important;
+  border-color: #e2cfe9 !important;
+  color: #292333 !important;
+}
+.vert-page .vert-stat-card :is(h2,h3,p,span),
+.vert-page .vert-category-card :is(h2,h3,p,span) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+}
+.vert-page .vert-domain-section > div > p,
+.vert-page .vert-domain-section > div > h2 {
+  color: var(--signal-mauve-strong) !important;
+  -webkit-text-fill-color: var(--signal-mauve-strong) !important;
+}
+.vert-page :is(button[type="submit"],.vert-submit-button) {
+  background: #f28c28 !important;
+  color: #fff !important;
+}
+/* Les titres et descriptions mauves gardent un contraste fort sur les cartes claires. */
+.campaigns-page article,
+.advocacy-page article,
+.signalements-page article,
+.public-page-shell:has(#annuaire-sante) article {
+  color: #292333;
+}
+.campaigns-page article :is(h1,h2,h3,p,span),
+.advocacy-page article :is(h1,h2,h3,p,span),
+.signalements-page article :is(h1,h2,h3,p,span),
+.public-page-shell:has(#annuaire-sante) article :is(h1,h2,h3,p,span) {
+  opacity: 1 !important;
+}
+.campaigns-page article :is(h2,h3),
+.advocacy-page article :is(h2,h3),
+.signalements-page article :is(h2,h3),
+.public-page-shell:has(#annuaire-sante) article :is(h2,h3) {
+  color: var(--signal-mauve-strong) !important;
+  -webkit-text-fill-color: var(--signal-mauve-strong) !important;
+}
+@media (max-width: 767px) {
+  .signalements-page > section:first-of-type,
+  .vert-page > section:first-of-type,
+  .campaigns-page .page-hero-animated,
+  .advocacy-page .page-hero-animated,
+  .public-page-shell:has(#annuaire-sante) .health-hero {
+    padding-top: 2rem !important;
+    padding-bottom: 2rem !important;
+  }
+  .vert-page > section:first-of-type .grid {
+    grid-template-columns: 1fr !important;
+  }
+  .site-page-shell nav img {
+    opacity: 1 !important;
+    filter: none !important;
+  }
+}
