@@ -557,3 +557,35 @@ body {
 .site-page-shell :is(.hover\\:text-indigo-700, .hover\\:text-indigo-800):hover {
   color: var(--sm-brand-hover) !important;
 }
+
+
+/* Fix mobile contrast on public and About hero sections (light mauve backgrounds). */
+body :is(.public-page-shell,.site-page-shell) :is(.page-hero-animated,.about-hero,.public-hero,.page-hero) {
+  color: #292333 !important;
+}
+body :is(.public-page-shell,.site-page-shell) :is(.page-hero-animated,.about-hero,.public-hero,.page-hero) :is(h1,h2,h3,h4,p,span,small,li) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+body :is(.public-page-shell,.site-page-shell) :is(.page-hero-animated,.about-hero,.public-hero,.page-hero) :is(.eyebrow,.badge,.hero-badge) {
+  color: #5b3568 !important;
+  -webkit-text-fill-color: #5b3568 !important;
+  background: #f5edf7 !important;
+  border-color: #e5d9e9 !important;
+}
+body :is(.public-page-shell,.site-page-shell) :is(.page-hero-animated,.about-hero,.public-hero,.page-hero) :is(button,a[class*="bg-"]) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+@media (max-width: 640px) {
+  body :is(.public-page-shell,.site-page-shell) :is(.page-hero-animated,.about-hero,.public-hero,.page-hero) h1 {
+    font-size: clamp(2rem, 9vw, 3rem) !important;
+    line-height: 1.12 !important;
+  }
+  body :is(.public-page-shell,.site-page-shell) :is(.page-hero-animated,.about-hero,.public-hero,.page-hero) p {
+    font-size: 1rem !important;
+    line-height: 1.65 !important;
+  }
+}
