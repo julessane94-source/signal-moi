@@ -47,7 +47,7 @@ jobs:
       - run: npm run build
 
   postgres-migration:
-    name: PostgreSQL migrations 021–029 smoke test
+    name: PostgreSQL migrations 021–031 smoke test
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -69,7 +69,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - name: Apply base schema and migrations 021–029 twice
+      - name: Apply base schema and migrations 021–031 twice
         env:
           PGPASSWORD: postgres
         run: |
@@ -78,7 +78,7 @@ jobs:
             psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f "database/migrations/$migration"
             psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f "database/migrations/$migration"
           done
-          for migration in 025_add_signalement_confirmations.sql; do
+          for migration in 025_add_signalement_confirmations.sql 030_add_gps_and_report_validation.sql 031_create_womens_participation.sql; do
             psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f "database/migrations/$migration"
             psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f "database/migrations/$migration"
           done
@@ -92,3 +92,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT to_regclass('signal_moi.signalement_confirmations') AS citizen_confirmations;"
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'signal_moi' AND table_name = 'users' AND column_name = 'terms_accepted_version') OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'signal_moi' AND table_name = 'users' AND column_name = 'terms_accepted_at') THEN RAISE EXCEPTION 'User terms acceptance columns missing'; END IF; END \$\$;"
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT indexname FROM pg_indexes WHERE schemaname = 'signal_moi' AND indexname IN ('idx_signalement_confirmations_case', 'idx_signalement_confirmations_updated') ORDER BY indexname;"
+
+      - name: Verify women participation tables, constraints and indexes
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "DO \$\$ BEGIN IF to_regclass('signal_moi.women_consultations') IS NULL OR to_regclass('signal_moi.women_contributions') IS NULL OR to_regclass('signal_moi.women_followups') IS NULL THEN RAISE EXCEPTION 'Women participation migration 031 incompletely applied'; END IF; END \$\$;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "DO \$\$ BEGIN IF (SELECT COUNT(*) FROM pg_indexes WHERE schemaname='signal_moi' AND indexname IN ('idx_women_consultations_status','idx_women_consultations_commune','idx_women_contributions_consultation','idx_women_followups_consultation')) <> 4 THEN RAISE EXCEPTION 'Women participation indexes missing'; END IF; IF (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema='signal_moi' AND table_name IN ('women_consultations','women_contributions','women_followups') AND constraint_type IN ('FOREIGN KEY','CHECK')) < 8 THEN RAISE EXCEPTION 'Women participation constraints missing'; END IF; END \$\$;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT table_name FROM information_schema.tables WHERE table_schema='signal_moi' AND table_name LIKE 'women_%' ORDER BY table_name;"

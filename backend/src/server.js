@@ -46,6 +46,7 @@ const environmentalRoutes = require('./routes/environmental.routes');
 const environmentalObservatoryRoutes = require('./routes/environmental.observatory.routes');
 const environmentalOperationsRoutes = require('./routes/environmental.operations.routes');
 const healthRoutes = require('./routes/health.routes');
+const womenRoutes = require('./routes/women.routes');
 const { runClimateNotifications } = require('./services/environmental-climate.service');
 
 const app = express();
@@ -165,6 +166,7 @@ app.use('/api/environmental', environmentalRoutes.router); // Registre Signal-Mo
 app.use('/api/environmental', environmentalObservatoryRoutes); // Cartographie, biodiversité, relevés et rapports
 app.use('/api/environmental', environmentalOperationsRoutes); // Missions synchronisées et alertes climatiques
 app.use('/api/health', healthRoutes); // Santé communautaire, annuaire, campagnes et observatoire
+app.use('/api/women', womenRoutes); // Participation des femmes : consultations, contributions et suivi
 
 // Debug routes (dev only)
 if (process.env.NODE_ENV === 'development') {
