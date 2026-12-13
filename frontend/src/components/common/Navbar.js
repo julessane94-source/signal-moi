@@ -132,11 +132,11 @@ export default function Navbar() {
     { name: 'Voix des femmes', href: '/voix-des-femmes', icon: UserGroup },
     { name: 'Contact', href: '/contact', icon: Envelope },
   ]
-  const mainNavigation = navigation.slice(0, 5)
+  const mainNavigation = navigation.slice(0, 4)
   const exploreNavigation = navigation.slice(4)
 
   return (
-    <nav className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-2xl shadow-[0_8px_30px_rgba(15,23,42,0.06)]">
+    <nav className="fixed inset-x-0 top-0 z-50 border-b border-[#eadfeb] bg-white/90 shadow-[0_12px_36px_rgba(49,24,57,0.10)] backdrop-blur-2xl">
       <div className="mx-auto flex max-w-[90rem] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <motion.div whileHover={{ scale: 1.05 }}>
           <Link href="/" className="flex items-center gap-2.5 transition hover:opacity-80">
@@ -157,7 +157,7 @@ export default function Navbar() {
                 <Link key={item.name} href={item.href}>
                   <motion.a
                     whileHover={{ y: -1 }}
-                    className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition ${isActive ? 'bg-slate-950 text-white shadow-lg shadow-slate-900/15' : 'text-slate-600 hover:bg-white hover:text-emerald-900'}`}
+                    className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2.5 text-[13px] font-bold transition-all duration-200 ${isActive ? 'bg-[#45264f] text-white shadow-md shadow-[#45264f]/20' : 'text-slate-600 hover:bg-[#f5eef7] hover:text-[#45264f]'}`}
                     aria-current={isActive ? 'page' : undefined}
                   >
                     <Icon className="h-4 w-4" />
@@ -169,17 +169,17 @@ export default function Navbar() {
             <div className="relative">
               <button
                 onClick={() => setExploreDropdownOpen((open) => !open)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition ${exploreNavigation.some((item) => router.pathname.startsWith(item.href)) ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-white hover:text-emerald-900'}`}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2.5 text-[13px] font-bold transition-all duration-200 ${exploreNavigation.some((item) => router.pathname.startsWith(item.href)) ? 'bg-[#45264f] text-white shadow-md shadow-[#45264f]/20' : 'text-slate-600 hover:bg-[#f5eef7] hover:text-[#45264f]'}`}
                 aria-expanded={exploreDropdownOpen}
               >
                 Explorer <ChevronDown className={`h-4 w-4 transition ${exploreDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
               <AnimatePresence>
                 {exploreDropdownOpen && (
-                  <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} className="absolute right-0 top-[calc(100%+0.65rem)] w-52 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-900/15">
+                  <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} className="absolute right-0 top-[calc(100%+0.75rem)] w-64 overflow-hidden rounded-2xl border border-[#eadfeb] bg-white p-2.5 shadow-2xl shadow-[#311839]/15">
                     {exploreNavigation.map((item) => {
                       const Icon = item.icon
-                      return <Link key={item.name} href={item.href} onClick={() => setExploreDropdownOpen(false)}><motion.a whileHover={{ x: 3 }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-900"><Icon className="h-4 w-4" />{item.name}</motion.a></Link>
+                      return <Link key={item.name} href={item.href} onClick={() => setExploreDropdownOpen(false)}><motion.a whileHover={{ x: 3 }} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${router.pathname.startsWith(item.href) ? 'bg-[#f5eef7] text-[#45264f]' : 'text-slate-700 hover:bg-[#faf6fb] hover:text-[#45264f]'}`}><Icon className="h-4 w-4" />{item.name}</motion.a></Link>
                     })}
                   </motion.div>
                 )}
@@ -189,18 +189,18 @@ export default function Navbar() {
         )}
 
         <div className="hidden lg:block">
-          <Link href="/vert" className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition ${router.pathname.startsWith('/vert') ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>
+          <Link href="/vert" className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-bold transition-all ${router.pathname.startsWith('/vert') ? 'border-[#45264f] bg-[#45264f] text-white shadow-md' : 'border-[#e5d7e9] bg-[#f8f2fa] text-[#45264f] hover:border-[#c9afd1] hover:bg-[#f1e7f4]'}`}>
             <span aria-hidden="true">🌿</span> Signal-Moi Vert
           </Link>
         </div>
         <div className="block">
-          <Link href="/download" aria-label="Télécharger l’application" className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2 text-sm font-extrabold text-white shadow-md shadow-emerald-700/20 transition hover:-translate-y-0.5 hover:bg-emerald-700 sm:px-4">
+          <Link href="/download" aria-label="Télécharger l’application" className="inline-flex items-center gap-2 rounded-full bg-[#45264f] px-3.5 py-2.5 text-sm font-extrabold text-white shadow-md shadow-[#45264f]/20 transition-all hover:-translate-y-0.5 hover:bg-[#351d3d] sm:px-4">
             <span aria-hidden="true">📲</span><span className="hidden sm:inline">Télécharger l’application</span>
           </Link>
         </div>
         <div className="hidden md:flex items-center gap-3">
           <Link href="/donate">
-            <motion.a whileHover={{ scale: 1.03 }} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2 font-semibold text-white shadow-lg shadow-emerald-700/20 transition hover:from-emerald-700 hover:to-teal-700">
+            <motion.a whileHover={{ scale: 1.03 }} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#45264f] to-[#68406f] px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-[#45264f]/20 transition hover:-translate-y-0.5 hover:from-[#351d3d] hover:to-[#56325e]">
               <Heart className="h-5 w-5" />
               Soutenir
             </motion.a>
@@ -310,7 +310,7 @@ export default function Navbar() {
 
         <motion.button
           whileHover={{ scale: 1.1 }}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-lg shadow-slate-900/20 lg:hidden"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#eadfeb] bg-[#45264f] text-white shadow-lg shadow-[#45264f]/20 transition hover:bg-[#351d3d] lg:hidden"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           aria-label="Toggle menu"
         >
@@ -325,9 +325,9 @@ export default function Navbar() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-slate-200 bg-white/95 px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-sm lg:hidden"
+            className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-[#eadfeb] bg-white/95 px-4 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl shadow-[#311839]/10 backdrop-blur-xl lg:hidden"
           >
-            <Link href="/download" onClick={() => setMobileMenuOpen(false)} className="mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 font-extrabold text-white shadow-md transition hover:bg-emerald-700">
+            <Link href="/download" onClick={() => setMobileMenuOpen(false)} className="mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#45264f] to-[#68406f] px-4 py-3 font-extrabold text-white shadow-lg shadow-[#45264f]/20 transition hover:brightness-110">
               <span aria-hidden="true">📲</span> Télécharger l’application
             </Link>
             <div className="flex items-center justify-between border-b border-slate-200 pb-4 mb-4">
@@ -335,7 +335,7 @@ export default function Navbar() {
               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{user ? `Bonjour, ${user.prenom}` : 'Visiteur'}</span>
             </div>
             {showPublicNavigation && (
-              <div className="grid grid-cols-2 gap-2 py-4">
+              <div className="grid grid-cols-2 gap-3 py-4">
                 {navigation.map((item) => {
                   const Icon = item.icon
                   const isActive = item.href === '/' ? router.pathname === item.href : router.pathname.startsWith(item.href)
@@ -343,9 +343,9 @@ export default function Navbar() {
                     <Link key={item.name} href={item.href} onClick={() => setMobileMenuOpen(false)}>
                       <motion.a
                         whileHover={{ x: 4 }}
-                        className={`flex min-h-[72px] flex-col justify-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold transition ${isActive ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-slate-100 bg-slate-50 text-slate-700 hover:bg-white hover:shadow-sm'}`}
+                        className={`flex min-h-[82px] flex-col justify-center gap-2.5 rounded-2xl border px-3.5 py-3.5 text-sm font-bold transition-all duration-200 ${isActive ? 'border-[#d9c5df] bg-[#f5eef7] text-[#45264f] shadow-sm' : 'border-slate-100 bg-white text-slate-700 shadow-[0_2px_8px_rgba(49,24,57,0.04)] hover:border-[#e5d7e9] hover:bg-[#faf6fb]'}`}
                       >
-                        <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${isActive ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600 shadow-sm'}`}><Icon className="h-4 w-4" /></span>
+                        <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${isActive ? 'bg-[#45264f] text-white' : 'bg-[#f7f2f8] text-[#68406f]'}`}><Icon className="h-4 w-4" /></span>
                         {item.name}
                       </motion.a>
                     </Link>
