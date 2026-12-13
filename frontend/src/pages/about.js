@@ -122,7 +122,7 @@ export default function About() {
         <meta name="description" content="Découvrez notre mission, nos valeurs et l’équipe qui porte Signal-Moi." />
       </Head>
 
-      <main className="min-h-screen bg-gray-50 pt-16">
+      <main className="about-page min-h-screen bg-gray-50 pt-16">
         {/* Hero Section */}
         <section className="page-hero-animated overflow-hidden bg-gradient-to-r from-indigo-700 via-violet-700 to-purple-700 text-white py-20 shadow-xl">
           <div className="hero-copy-enter max-w-5xl mx-auto px-4 text-center">
