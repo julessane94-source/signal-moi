@@ -3087,3 +3087,36 @@ body {
   }
   .vert-page > .relative.isolate { border-radius: 0 0 1.5rem 1.5rem; }
 }
+
+
+/* Navigation commune : logo, menu mobile et états actifs dans la même identité. */
+nav.fixed {
+  border-bottom-color: var(--sm-border) !important;
+  background-color: rgba(255,255,255,.96) !important;
+  box-shadow: 0 8px 28px rgba(53,32,61,.08) !important;
+}
+nav.fixed a span.bg-clip-text,
+nav.fixed a [class*="bg-clip-text"] {
+  --tw-gradient-from: #35203d var(--tw-gradient-from-position) !important;
+  --tw-gradient-via: #5b3568 var(--tw-gradient-via-position) !important;
+  --tw-gradient-to: #8b6898 var(--tw-gradient-to-position) !important;
+}
+nav.fixed button[aria-label="Toggle menu"] {
+  background: var(--sm-mauve-900) !important;
+  color: #ffffff !important;
+}
+nav.fixed a[class*="bg-emerald-"],
+nav.fixed a[class*="from-emerald-"] {
+  background-color: var(--sm-orange-500) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+nav.fixed a[class*="hover:text-emerald-"]:hover,
+nav.fixed a[class*="hover:text-teal-"]:hover {
+  color: var(--sm-mauve-800) !important;
+}
+nav.fixed a[aria-current="page"],
+nav.fixed button[aria-expanded="true"] {
+  background-color: var(--sm-mauve-900) !important;
+  color: #ffffff !important;
+}
