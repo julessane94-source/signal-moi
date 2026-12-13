@@ -2824,3 +2824,299 @@ body .public-page-shell {
   background: #f5edf7 !important;
   color: #5b3568 !important;
 }
+
+
+/* ==========================================================================
+   IDENTITÉ VISUELLE GLOBALE SIGNAL-MOI — mauve foncé / blanc / orange
+   Couleurs de marque unifiées sur les pages publiques et les espaces connectés.
+   Les couleurs d'état (succès, avertissement, erreur) restent sémantiques.
+   ========================================================================== */
+:root {
+  --sm-mauve-950: #35203d;
+  --sm-mauve-900: #45264f;
+  --sm-mauve-800: #5b3568;
+  --sm-mauve-700: #72507d;
+  --sm-mauve-600: #8b6898;
+  --sm-mauve-200: #eadcf0;
+  --sm-mauve-100: #f5edf7;
+  --sm-orange-600: #e47716;
+  --sm-orange-500: #f28c28;
+  --sm-ink: #292333;
+  --sm-muted: #625b68;
+  --sm-surface: #ffffff;
+  --sm-border: #e4d9e8;
+  color-scheme: light;
+}
+
+html {
+  background: #ffffff !important;
+  background-image:
+    radial-gradient(circle at 4% 0%, rgba(234, 220, 240, .26), transparent 26rem),
+    radial-gradient(circle at 96% 12%, rgba(242, 140, 40, .07), transparent 22rem) !important;
+}
+body {
+  color: var(--sm-ink);
+  background: #ffffff !important;
+  background-image:
+    radial-gradient(circle at 4% 0%, rgba(234, 220, 240, .22), transparent 28rem),
+    radial-gradient(circle at 96% 12%, rgba(242, 140, 40, .055), transparent 24rem) !important;
+}
+::selection { background: rgba(139, 104, 152, .25); color: var(--sm-mauve-950); }
+
+/* Les classes emerald/teal étaient encore utilisées comme couleurs de marque.
+   Elles sont harmonisées en mauve sans toucher aux classes green de statut. */
+.site-page-shell [class*="bg-emerald-950"],
+.site-page-shell [class*="bg-emerald-900"],
+.site-page-shell [class*="bg-emerald-800"],
+.site-page-shell [class*="bg-teal-950"],
+.site-page-shell [class*="bg-teal-900"],
+.site-page-shell [class*="bg-teal-800"],
+.site-page-shell [class*="bg-[#062b25"] {
+  background-color: var(--sm-mauve-900) !important;
+  background-image: none !important;
+  border-color: var(--sm-mauve-700) !important;
+}
+.site-page-shell [class*="bg-emerald-700"],
+.site-page-shell [class*="bg-emerald-600"],
+.site-page-shell [class*="bg-teal-700"],
+.site-page-shell [class*="bg-teal-600"] {
+  background-color: var(--sm-mauve-800) !important;
+  background-image: none !important;
+}
+.site-page-shell [class*="bg-emerald-100"],
+.site-page-shell [class*="bg-emerald-50"],
+.site-page-shell [class*="bg-teal-100"],
+.site-page-shell [class*="bg-teal-50"] {
+  background-color: var(--sm-mauve-100) !important;
+  border-color: var(--sm-border) !important;
+}
+.site-page-shell [class*="text-emerald-"],
+.site-page-shell [class*="text-teal-"] {
+  color: var(--sm-mauve-800) !important;
+  -webkit-text-fill-color: var(--sm-mauve-800);
+}
+.site-page-shell [class*="border-emerald-"],
+.site-page-shell [class*="border-teal-"] {
+  border-color: var(--sm-border) !important;
+}
+.site-page-shell [class*="ring-emerald-"],
+.site-page-shell [class*="ring-teal-"] {
+  --tw-ring-color: rgba(139, 104, 152, .45) !important;
+}
+.site-page-shell [class*="from-emerald-"],
+.site-page-shell [class*="from-teal-"] {
+  --tw-gradient-from: var(--sm-mauve-900) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgba(69, 38, 79, 0) var(--tw-gradient-to-position) !important;
+}
+.site-page-shell [class*="via-emerald-"],
+.site-page-shell [class*="via-teal-"] {
+  --tw-gradient-stops: var(--tw-gradient-from), var(--sm-mauve-800) var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+}
+.site-page-shell [class*="to-emerald-"],
+.site-page-shell [class*="to-teal-"] {
+  --tw-gradient-to: var(--sm-mauve-700) var(--tw-gradient-to-position) !important;
+}
+
+/* Texte lisible sur toutes les surfaces sombres de marque. */
+.site-page-shell :is(
+  [class*="bg-emerald-950"], [class*="bg-emerald-900"], [class*="bg-emerald-800"],
+  [class*="bg-emerald-700"], [class*="bg-emerald-600"],
+  [class*="bg-teal-950"], [class*="bg-teal-900"], [class*="bg-teal-800"],
+  [class*="bg-teal-700"], [class*="bg-teal-600"], [class*="bg-[#062b25"]
+) :is(h1,h2,h3,h4,h5,p,span,label,a,strong,small) {
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  opacity: 1;
+}
+/* Les surfaces claires conservent une typographie sombre, jamais blanc sur mauve pâle. */
+.site-page-shell :is(
+  [class*="bg-emerald-50"], [class*="bg-emerald-100"],
+  [class*="bg-teal-50"], [class*="bg-teal-100"]
+) :is(h1,h2,h3,h4,p,span,label,a,strong,small) {
+  color: var(--sm-ink);
+  -webkit-text-fill-color: var(--sm-ink);
+  opacity: 1;
+}
+
+/* Contrôles d'action : orange constant, états et focus visibles. */
+.site-page-shell .btn-primary,
+.site-page-shell .btn-modern-primary,
+.site-page-shell :is(button,a)[class*="bg-emerald-400"],
+.site-page-shell :is(button,a)[class*="bg-orange-"],
+.site-page-shell :is(button,a)[class*="bg-primary-"] {
+  background-color: var(--sm-orange-500) !important;
+  border-color: var(--sm-orange-500) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.site-page-shell :is(button,a)[class*="bg-emerald-400"]:hover,
+.site-page-shell .btn-primary:hover,
+.site-page-shell .btn-modern-primary:hover {
+  background-color: var(--sm-orange-600) !important;
+  border-color: var(--sm-orange-600) !important;
+}
+.site-page-shell :is(button,a):focus-visible,
+.site-page-shell input:focus-visible,
+.site-page-shell select:focus-visible,
+.site-page-shell textarea:focus-visible {
+  outline: 3px solid rgba(139, 104, 152, .55);
+  outline-offset: 2px;
+  --tw-ring-color: rgba(139, 104, 152, .45) !important;
+}
+
+/* Composants réutilisables : mêmes rayons, bordures, ombres et champs partout. */
+.site-page-shell :is(.section-card,.hero-card,.surface-card,.card,.interactive-card,.home-panel) {
+  border-color: var(--sm-border);
+  box-shadow: 0 12px 34px rgba(53, 32, 61, .07);
+}
+.site-page-shell :is(.section-title,.home-title) { color: var(--sm-ink); }
+.site-page-shell :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  border-color: #d9c9df;
+  border-radius: .9rem;
+  color: var(--sm-ink);
+  background-color: #ffffff;
+}
+.site-page-shell :is(input,textarea)::placeholder {
+  color: #776d7c;
+  opacity: 1;
+}
+.site-page-shell .input,
+.site-page-shell .input-enhanced {
+  border-color: #d9c9df;
+  --tw-ring-color: rgba(139, 104, 152, .4);
+}
+.site-page-shell .page-hero::after {
+  background: radial-gradient(circle, rgba(139, 104, 152, .22), transparent 68%);
+}
+.site-page-shell .eyebrow {
+  border-color: #dfcde7;
+  background: var(--sm-mauve-100);
+  color: var(--sm-mauve-800);
+}
+.site-page-shell .link-enhanced { color: var(--sm-mauve-800); }
+.site-page-shell .link-enhanced::after { background: var(--sm-mauve-600); }
+
+/* Santé, plaidoyers et environnement : mêmes codes de marque que l'accueil. */
+.site-page-shell :is(.health-hero,.advocacy-page .page-hero-animated) {
+  background-color: var(--sm-mauve-900) !important;
+  background-image: linear-gradient(135deg, #35203d, #5b3568 72%, #72507d) !important;
+  border-color: var(--sm-mauve-700) !important;
+}
+.site-page-shell :is(.home-page .page-hero-animated,.vert-page > .relative.isolate) {
+  background-color: var(--sm-mauve-900) !important;
+}
+.site-page-shell .home-page .page-hero-animated > div[class*="bg-[radial-gradient"] {
+  background-image: linear-gradient(125deg, #35203d 0%, #45264f 58%, #72507d 100%) !important;
+}
+.site-page-shell .hero-slideshow {
+  border-color: rgba(139, 104, 152, .35);
+  box-shadow: 0 24px 70px rgba(53, 32, 61, .16);
+}
+.site-page-shell .slideshow-progress { background: var(--sm-orange-500) !important; }
+
+/* Signal-Moi Vert : suppression des fonds verts résiduels et correction du contraste. */
+.vert-page {
+  color: var(--sm-ink) !important;
+  background: #ffffff !important;
+}
+.vert-page > .relative.isolate {
+  background: linear-gradient(135deg, #35203d 0%, #45264f 58%, #72507d 100%) !important;
+  color: #ffffff !important;
+}
+.vert-page .vert-form-section,
+.vert-page .vert-domain-section > div:last-child,
+.vert-page .vert-coordination-section {
+  background: var(--sm-mauve-900) !important;
+  border-color: var(--sm-mauve-700) !important;
+  color: #ffffff !important;
+}
+.vert-page .vert-form-section :is(h1,h2,h3,h4,p,label,span),
+.vert-page .vert-domain-section > div:last-child :is(h1,h2,h3,h4,p,label,span),
+.vert-page .vert-coordination-section :is(h1,h2,h3,h4,p,label,span) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+}
+.vert-page .vert-form-section :is(input,textarea,select) {
+  background: #ffffff !important;
+  color: var(--sm-ink) !important;
+  -webkit-text-fill-color: var(--sm-ink) !important;
+}
+.vert-page .vert-method-section article {
+  background: var(--sm-mauve-100) !important;
+  border-color: var(--sm-border) !important;
+  color: var(--sm-ink) !important;
+}
+.vert-page .vert-method-section article :is(h3,p,span) {
+  color: var(--sm-ink) !important;
+  -webkit-text-fill-color: var(--sm-ink) !important;
+  opacity: 1 !important;
+}
+.vert-page .vert-category-card,
+.vert-page .vert-stat-card {
+  background: #ffffff !important;
+  border-color: var(--sm-border) !important;
+  color: var(--sm-ink) !important;
+}
+.vert-page .vert-category-card :is(h3,p),
+.vert-page .vert-stat-card :is(h3,p,span) {
+  color: var(--sm-ink) !important;
+  -webkit-text-fill-color: var(--sm-ink) !important;
+}
+
+/* Barre de thème mobile, y compris le navigateur Android et l'installation PWA. */
+.ios-install-icon {
+  background: linear-gradient(145deg, #45264f, #72507d) !important;
+  box-shadow: 0 10px 24px rgba(69, 38, 79, .24) !important;
+}
+.ios-install-steps li > span {
+  background: var(--sm-mauve-200) !important;
+  color: var(--sm-mauve-900) !important;
+}
+.ios-install-done {
+  background: var(--sm-orange-500) !important;
+}
+.ios-install-done:hover { background: var(--sm-orange-600) !important; }
+
+@media (max-width: 640px) {
+  .site-page-shell :is(.section-card,.hero-card,.surface-card,.card,.interactive-card) {
+    border-radius: 1.1rem;
+  }
+  .site-page-shell :is(button,a[class*="bg-"]) {
+    min-height: 2.75rem;
+  }
+  .vert-page > .relative.isolate { border-radius: 0 0 1.5rem 1.5rem; }
+}
+
+
+/* Navigation commune : logo, menu mobile et états actifs dans la même identité. */
+nav.fixed {
+  border-bottom-color: var(--sm-border) !important;
+  background-color: rgba(255,255,255,.96) !important;
+  box-shadow: 0 8px 28px rgba(53,32,61,.08) !important;
+}
+nav.fixed a span.bg-clip-text,
+nav.fixed a [class*="bg-clip-text"] {
+  --tw-gradient-from: #35203d var(--tw-gradient-from-position) !important;
+  --tw-gradient-via: #5b3568 var(--tw-gradient-via-position) !important;
+  --tw-gradient-to: #8b6898 var(--tw-gradient-to-position) !important;
+}
+nav.fixed button[aria-label="Toggle menu"] {
+  background: var(--sm-mauve-900) !important;
+  color: #ffffff !important;
+}
+nav.fixed a[class*="bg-emerald-"],
+nav.fixed a[class*="from-emerald-"] {
+  background-color: var(--sm-orange-500) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+nav.fixed a[class*="hover:text-emerald-"]:hover,
+nav.fixed a[class*="hover:text-teal-"]:hover {
+  color: var(--sm-mauve-800) !important;
+}
+nav.fixed a[aria-current="page"],
+nav.fixed button[aria-expanded="true"] {
+  background-color: var(--sm-mauve-900) !important;
+  color: #ffffff !important;
+}
