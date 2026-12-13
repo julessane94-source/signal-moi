@@ -752,3 +752,45 @@ nav.fixed.inset-x-0 :is(a,span,p),
   }
   .site-page-shell :is(button,a[class*="bg-"]) { min-height: 2.75rem; }
 }
+
+
+/* Correctif ciblé — pages publiques/À propos : contraste du bandeau clair sur mobile.
+   Le titre et le texte ne doivent jamais rester blancs sur le dégradé pastel. */
+body .public-page-shell .page-hero-animated,
+body .public-page-shell .about-hero,
+body .public-page-shell .public-hero {
+  color: #292333 !important;
+}
+body .public-page-shell .page-hero-animated :is(h1,h2,h3,h4,p,span,small),
+body .public-page-shell .about-hero :is(h1,h2,h3,h4,p,span,small),
+body .public-page-shell .public-hero :is(h1,h2,h3,h4,p,span,small) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+body .public-page-shell .page-hero-animated :is(.eyebrow,.badge,.hero-badge),
+body .public-page-shell .about-hero :is(.eyebrow,.badge,.hero-badge),
+body .public-page-shell .public-hero :is(.eyebrow,.badge,.hero-badge) {
+  color: #5b3568 !important;
+  -webkit-text-fill-color: #5b3568 !important;
+  background: #f5edf7 !important;
+  border-color: #e5d9e9 !important;
+}
+body .public-page-shell :is(.page-hero-animated,.about-hero,.public-hero) :is(button,a[class*="bg-"]) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+@media (max-width: 640px) {
+  body .public-page-shell :is(.page-hero-animated,.about-hero,.public-hero) {
+    padding-inline: 1.25rem !important;
+  }
+  body .public-page-shell :is(.page-hero-animated,.about-hero,.public-hero) h1 {
+    font-size: clamp(2rem, 9vw, 3rem) !important;
+    line-height: 1.12 !important;
+  }
+  body .public-page-shell :is(.page-hero-animated,.about-hero,.public-hero) p {
+    font-size: 1rem !important;
+    line-height: 1.65 !important;
+  }
+}
