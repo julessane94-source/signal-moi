@@ -2955,3 +2955,89 @@ a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   :where(button, a, [role="button"]) { transition: none !important; }
 }
+
+
+/* === Correctifs de contraste ciblés d'après les captures mobiles === */
+
+/* En-tête : le nom Signal-Moi reste lisible sur le fond blanc translucide. */
+nav[class*="fixed"][class*="top-0"] a[href="/"] span span {
+  color: #45264f !important;
+  -webkit-text-fill-color: #45264f !important;
+  background: none !important;
+  background-image: none !important;
+}
+nav[class*="fixed"][class*="top-0"] a[href="/"] {
+  opacity: 1 !important;
+}
+nav[class*="fixed"][class*="top-0"] a[href="/"] img {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Menu mobile : liens sur cartes blanches, texte mauve foncé. */
+nav[class*="fixed"][class*="top-0"] [class*="lg:hidden"] a:not([href="/download"]) {
+  color: #45264f !important;
+  -webkit-text-fill-color: #45264f !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e5d9e9 !important;
+  opacity: 1 !important;
+}
+nav[class*="fixed"][class*="top-0"] [class*="lg:hidden"] a:not([href="/download"]) :is(span,svg) {
+  color: #45264f !important;
+  -webkit-text-fill-color: #45264f !important;
+}
+nav[class*="fixed"][class*="top-0"] [class*="lg:hidden"] a[href="/download"] {
+  background: #45264f !important;
+  border: 1px solid #45264f !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+}
+nav[class*="fixed"][class*="top-0"] [class*="lg:hidden"] a[href="/download"] * {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* À propos : badge du haut contrasté, distinct du grand titre. */
+.about-page .page-hero-animated .hero-copy-enter > div:first-child {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: rgba(41, 23, 49, .42) !important;
+  border: 1px solid rgba(255,255,255,.58) !important;
+  box-shadow: 0 8px 22px rgba(25, 12, 31, .18) !important;
+  opacity: 1 !important;
+}
+
+/* Santé : l'intitulé turquoise pâle est remplacé par un mauve profond. */
+.public-page-shell:has(#annuaire-sante) .health-hero > p:first-child {
+  color: #45264f !important;
+  -webkit-text-fill-color: #45264f !important;
+  font-weight: 900 !important;
+  text-shadow: none !important;
+}
+.public-page-shell:has(#annuaire-sante) .health-hero {
+  border: 1px solid #dfcde7 !important;
+}
+.public-page-shell:has(#annuaire-sante) .health-hero :is(a,button) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Boutons pastel : fond mauve foncé et libellé blanc net quand ils servent d'action. */
+:where(button,a,[role="button"]):is([class*="bg-pink-"],[class*="bg-purple-50"],[class*="bg-purple-100"],[class*="bg-violet-50"],[class*="bg-violet-100"]):not(nav a) {
+  background-color: #45264f !important;
+  border-color: #45264f !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+@media (max-width: 640px) {
+  nav[class*="fixed"][class*="top-0"] [class*="lg:hidden"] a {
+    min-height: 3.25rem;
+    font-weight: 750 !important;
+  }
+  .about-page .page-hero-animated .hero-copy-enter > div:first-child {
+    max-width: 100%;
+    line-height: 1.45;
+    padding: .7rem 1rem !important;
+  }
+}
