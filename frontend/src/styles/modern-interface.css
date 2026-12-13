@@ -589,3 +589,25 @@ body :is(.public-page-shell,.site-page-shell) :is(.page-hero-animated,.about-her
     line-height: 1.65 !important;
   }
 }
+
+
+/* Accueil éditorial : mise en lumière de la participation et du leadership des femmes. */
+.women-highlight-section { background: linear-gradient(135deg,#fbf7fc 0%,#f8f0f8 48%,#f5f1fb 100%); }
+.women-highlight-gradient { background:linear-gradient(110deg,#8d3f79 0%,#b34f88 48%,#7050a1 100%);-webkit-background-clip:text;background-clip:text;color:transparent; }
+.women-highlight-panel { background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(250,240,250,.88)); }
+.women-highlight-orb { background:radial-gradient(circle,rgba(213,119,180,.34),rgba(151,117,190,.08) 68%,transparent 72%); }
+.women-value-card { display:flex;min-height:9.5rem;flex-direction:column;gap:.55rem;border:1px solid rgba(139,92,145,.14);border-radius:1.15rem;background:rgba(255,255,255,.82);padding:1rem;box-shadow:0 8px 24px rgba(69,38,79,.055); }
+.women-value-card span { color:#a34d83;font-size:.7rem;font-weight:900;letter-spacing:.12em; }
+.women-value-card strong { color:#45264f;font-size:.96rem; }
+.women-value-card p { color:#687080;font-size:.78rem;line-height:1.55; }
+@media(max-width:480px){.women-value-card{min-height:0;padding:.85rem;}}
+/* Navigation premium mauve : contraste net, interactions cohérentes sur tous les écrans. */
+.signal-navbar { border-color:rgba(69,38,79,.12)!important;background:rgba(255,252,255,.91)!important;box-shadow:0 10px 34px rgba(49,24,57,.10)!important; }
+.signal-navbar a:focus-visible,.signal-navbar button:focus-visible{outline-color:#a34d83;}
+.signal-navbar button[aria-label="Toggle menu"]{border-color:rgba(255,255,255,.2);border-radius:1rem;background:linear-gradient(145deg,#573260,#351d3d);box-shadow:0 8px 22px rgba(69,38,79,.2);}
+.signal-navbar a[href="/download"]{background:linear-gradient(110deg,#45264f,#78466f);box-shadow:0 8px 22px rgba(69,38,79,.2);}
+.signal-navbar a[href="/download"]:hover{filter:brightness(1.08);}
+.signal-navbar a[href="/voix-des-femmes"]{color:#85416f;}
+.signal-navbar a[href="/voix-des-femmes"]:hover{background:#f8edf5;color:#45264f;}
+@media(max-width:1023px){.signal-navbar>div:first-child{min-height:4.5rem;}.signal-navbar [class*="grid-cols-2"] a[href="/voix-des-femmes"]{border-color:#e7c5dc;background:linear-gradient(135deg,#fff7fb,#f7edf6);color:#713b69;}}
+@media(prefers-reduced-motion:reduce){.women-highlight-section *,.signal-navbar *{scroll-behavior:auto!important;transition-duration:.01ms!important;}}
