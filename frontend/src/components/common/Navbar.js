@@ -141,7 +141,7 @@ export default function Navbar() {
           <Link href="/" className="flex items-center gap-2.5 transition hover:opacity-80">
             <img src={getImageUrl(logoUrl)} alt="Logo Signal-Moi" className="h-10 w-10 rounded-2xl object-cover shadow-lg shadow-emerald-900/10 ring-1 ring-slate-900/5" />
             <span>
-              <span className="block text-xl font-extrabold tracking-tight bg-gradient-to-r from-slate-950 via-emerald-700 to-teal-600 bg-clip-text text-transparent">Signal-Moi</span>
+              <span className="block text-xl font-extrabold tracking-tight text-[#45264f]">Signal-Moi</span>
               <span className="hidden text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 sm:block">Citoyenneté active</span>
             </span>
           </Link>
