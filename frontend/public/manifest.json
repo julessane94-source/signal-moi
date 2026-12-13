@@ -4,7 +4,7 @@
   "description": "Plateforme citoyenne de signalement d’incidents pour un cadre de vie plus sûr.",
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#047857",
+  "theme_color": "#45264F",
   "background_color": "#ffffff",
   "orientation": "portrait",
   "lang": "fr",
