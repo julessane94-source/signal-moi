@@ -281,8 +281,8 @@ export default function Home() {
       </Head>
 
       <main className="home-page flex min-h-screen flex-col overflow-x-hidden bg-slate-50 pt-16">
-        <section className="page-hero-animated order-1 relative overflow-hidden bg-emerald-950 text-white">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(110,231,183,.34),transparent_48%),linear-gradient(125deg,#064e3b_0%,#0f766e_58%,#047857_100%)]" />
+        <section className="page-hero-animated order-1 relative overflow-hidden bg-[#24132f] text-white">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(244,114,182,.24),transparent_48%),radial-gradient(ellipse_at_bottom_left,rgba(196,181,253,.18),transparent_42%),linear-gradient(125deg,#24132f_0%,#45264f_54%,#713b69_100%)]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,78,59,0.12)_0%,rgba(6,78,59,0.02)_100%)]" />
           <div className="home-container relative py-12 sm:py-16 lg:py-20">
             <div className="grid min-w-0 grid-cols-1 items-center gap-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-10">
@@ -299,7 +299,7 @@ export default function Home() {
                 </p>
 
                 <div className="mt-9 flex max-w-full flex-col gap-3 sm:flex-row sm:flex-wrap">
-                  <Link href={user ? "/citizen/signalement" : "/login"} className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-emerald-400 px-7 py-3 text-center font-bold text-slate-950 shadow-lg shadow-emerald-400/20 transition hover:-translate-y-0.5 hover:bg-emerald-300 sm:w-auto">
+                  <Link href={user ? "/citizen/signalement" : "/login"} className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-[#f0b6d2] px-7 py-3 text-center font-bold text-slate-950 shadow-lg shadow-emerald-400/20 transition hover:-translate-y-0.5 hover:bg-[#f7d5e5] sm:w-auto">
                     Faire un signalement <span aria-hidden="true" className="ml-2">↗</span>
                   </Link>
                   <Link href="/signalements" className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-white/25 bg-white/10 px-7 py-3 text-center font-semibold text-white transition hover:bg-white/15 sm:w-auto">
@@ -389,6 +389,36 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="women-highlight-section relative isolate overflow-hidden py-16 sm:py-20 lg:py-24">
+          <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-fuchsia-300/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-20 h-80 w-80 rounded-full bg-violet-300/20 blur-3xl" />
+          <div className="home-container relative">
+            <div className="grid items-center gap-9 lg:grid-cols-[1.05fr_.95fr] lg:gap-14">
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center gap-2 rounded-full border border-fuchsia-200 bg-white/80 px-4 py-2 text-xs font-extrabold uppercase tracking-[.16em] text-[#713b69] shadow-sm">✦ L’égalité au cœur de l’action locale</span>
+                <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-[-.04em] text-[#321d3d] sm:text-4xl lg:text-5xl">Les femmes ont une voix. <span className="women-highlight-gradient">Leur engagement fait avancer nos territoires.</span></h2>
+                <p className="mt-5 max-w-xl text-base leading-8 text-slate-600 sm:text-lg">Signal-Moi valorise les idées, les initiatives et les contributions des femmes. Un espace pour s’exprimer, proposer des solutions et prendre pleinement part aux décisions qui façonnent la communauté.</p>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <Link href="/voix-des-femmes" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#45264f] px-6 py-3 font-bold text-white shadow-lg shadow-[#45264f]/20 transition hover:-translate-y-0.5 hover:bg-[#351d3d]">Découvrir la Voix des femmes <span aria-hidden="true" className="ml-2">↗</span></Link>
+                  <Link href="/register" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#dfc9e4] bg-white px-6 py-3 font-bold text-[#45264f] transition hover:border-[#b88ac5] hover:bg-[#fbf6fc]">Participer à la communauté</Link>
+                </div>
+              </div>
+              <div className="women-highlight-panel relative overflow-hidden rounded-[2rem] border border-white/70 p-6 shadow-[0_28px_80px_rgba(69,38,79,.16)] sm:p-8">
+                <div className="relative z-10">
+                  <p className="text-xs font-extrabold uppercase tracking-[.18em] text-[#7b4b78]">Voix • Leadership • Solidarité</p>
+                  <div className="mt-7 grid grid-cols-2 gap-3">
+                    <div className="women-value-card"><span>01</span><strong>Prendre la parole</strong><p>Partager les réalités et les priorités du terrain.</p></div>
+                    <div className="women-value-card"><span>02</span><strong>Proposer des idées</strong><p>Faire émerger des solutions concrètes.</p></div>
+                    <div className="women-value-card"><span>03</span><strong>Agir ensemble</strong><p>Faire grandir les initiatives collectives.</p></div>
+                    <div className="women-value-card"><span>04</span><strong>Être entendues</strong><p>Contribuer aux décisions locales.</p></div>
+                  </div>
+                  <div className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-white/70 bg-white/75 px-4 py-3"><span className="text-sm font-bold text-[#45264f]">Chaque voix compte.</span><span aria-hidden="true" className="text-xl text-[#a34d83]">✦</span></div>
+                </div>
+                <div aria-hidden="true" className="women-highlight-orb absolute -right-16 -top-16 h-48 w-48 rounded-full" />
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section className="home-section order-2 border-b border-emerald-100 bg-white py-10 sm:py-14">
           <div className="home-container">

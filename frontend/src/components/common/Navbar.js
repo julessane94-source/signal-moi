@@ -122,6 +122,7 @@ export default function Navbar() {
   const showPrivateNavigation = !loading && isLoggedIn
   const navigation = [
     { name: 'Accueil', href: '/', icon: Home },
+    { name: 'Voix des femmes', href: '/voix-des-femmes', icon: UserGroup },
     { name: 'A propos', href: '/about', icon: InformationCircle },
     { name: 'Signalements', href: '/signalements', icon: DocumentText },
     { name: 'Signal-Moi Vert', href: '/vert', icon: Heart },
@@ -129,14 +130,13 @@ export default function Navbar() {
     { name: 'Météo & climat', href: '/climat', icon: Heart },
     { name: 'Campagnes', href: '/campagnes', icon: UserGroup },
     { name: 'Plaidoyers', href: '/plaidoyers', icon: DocumentText },
-    { name: 'Voix des femmes', href: '/voix-des-femmes', icon: UserGroup },
     { name: 'Contact', href: '/contact', icon: Envelope },
   ]
   const mainNavigation = navigation.slice(0, 4)
   const exploreNavigation = navigation.slice(4)
 
   return (
-    <nav className="fixed inset-x-0 top-0 z-50 border-b border-[#eadfeb] bg-white/90 shadow-[0_12px_36px_rgba(49,24,57,0.10)] backdrop-blur-2xl">
+    <nav className="signal-navbar fixed inset-x-0 top-0 z-50 border-b border-[#eadfeb] bg-white/90 shadow-[0_12px_36px_rgba(49,24,57,0.10)] backdrop-blur-2xl">
       <div className="mx-auto flex max-w-[90rem] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <motion.div whileHover={{ scale: 1.05 }}>
           <Link href="/" className="flex items-center gap-2.5 transition hover:opacity-80">
