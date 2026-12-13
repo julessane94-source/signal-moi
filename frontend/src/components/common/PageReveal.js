@@ -24,6 +24,7 @@ export default function PageReveal() {
 
     const targets = [...root.querySelectorAll(selector)]
       .filter((element) => !element.closest('[data-no-reveal]'))
+    const firstContent = root.querySelector('main > section, main > div > section, main > div > div > section')
 
     if (reduceMotion) {
       targets.forEach((element) => element.classList.add('is-visible'))
@@ -32,6 +33,8 @@ export default function PageReveal() {
 
     targets.forEach((element, index) => {
       element.classList.add('content-reveal')
+      // Keep the first screen visible immediately; reveal only content below it.
+      if (element === firstContent) element.classList.add('is-visible')
       const siblings = element.parentElement?.classList.contains('card-stagger')
         ? [...element.parentElement.children]
         : null
