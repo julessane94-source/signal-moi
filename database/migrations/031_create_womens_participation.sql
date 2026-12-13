@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS signal_moi.women_consultations (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), title VARCHAR(220) NOT NULL, description TEXT NOT NULL, theme VARCHAR(80) NOT NULL, commune VARCHAR(120) NOT NULL, quartier VARCHAR(120), starts_at TIMESTAMPTZ, ends_at TIMESTAMPTZ, status VARCHAR(40) NOT NULL DEFAULT 'ouverte' CHECK(status IN ('preparation','ouverte','cloturee','synthese_en_cours','transmise','ordre_du_jour','reponse_publiee','engagement_en_cours','realisee','reportee','non_retenue')), recipient VARCHAR(220), created_by UUID REFERENCES signal_moi.users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS signal_moi.women_contributions (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), consultation_id UUID NOT NULL REFERENCES signal_moi.women_consultations(id) ON DELETE CASCADE, user_id UUID REFERENCES signal_moi.users(id) ON DELETE SET NULL, contribution_type VARCHAR(20) NOT NULL DEFAULT 'individuelle' CHECK(contribution_type IN ('individuelle','collective')), organization_name VARCHAR(180), display_name VARCHAR(100), title VARCHAR(220) NOT NULL, body TEXT NOT NULL, is_public BOOLEAN NOT NULL DEFAULT TRUE, status VARCHAR(30) NOT NULL DEFAULT 'reçue' CHECK(status IN ('reçue','en_examen','retenue','transmise','rejetee')), created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW(), CHECK(contribution_type <> 'collective' OR organization_name IS NOT NULL)
+);
+CREATE TABLE IF NOT EXISTS signal_moi.women_followups (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), consultation_id UUID NOT NULL REFERENCES signal_moi.women_consultations(id) ON DELETE CASCADE, contribution_id UUID REFERENCES signal_moi.women_contributions(id) ON DELETE SET NULL, event_type VARCHAR(40) NOT NULL CHECK(event_type IN ('synthese_transmise','ordre_du_jour','reponse_publiee','engagement','realisation','report','non_retenue')), description TEXT NOT NULL, evidence_url TEXT, institution VARCHAR(220), event_date DATE NOT NULL DEFAULT CURRENT_DATE, validated_by UUID REFERENCES signal_moi.users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_women_consultations_status ON signal_moi.women_consultations(status,ends_at);
+CREATE INDEX IF NOT EXISTS idx_women_consultations_commune ON signal_moi.women_consultations(commune);
+CREATE INDEX IF NOT EXISTS idx_women_contributions_consultation ON signal_moi.women_contributions(consultation_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_women_followups_consultation ON signal_moi.women_followups(consultation_id,event_date DESC);
