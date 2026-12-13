@@ -557,3 +557,240 @@ body {
 .site-page-shell :is(.hover\\:text-indigo-700, .hover\\:text-indigo-800):hover {
   color: var(--sm-brand-hover) !important;
 }
+
+
+/* ==========================================================================
+   Signal-Moi 2027 — identité moderne unifiée
+   Palette : mauve foncé, mauve clair, blanc et orange.
+   Couleurs d'état (urgence, succès, avertissement) conservées.
+   ========================================================================== */
+:root {
+  --sm-ink: #292333;
+  --sm-muted: #655a6b;
+  --sm-line: #e5d9e9;
+  --sm-surface: #ffffff;
+  --sm-brand: #5b3568;
+  --sm-brand-dark: #45264f;
+  --sm-brand-hover: #39203f;
+  --sm-brand-soft: #f5edf7;
+  --sm-orange: #f28c28;
+  --sm-orange-dark: #c96512;
+  --sm-page: #fcf9fd;
+  --sm-surface-muted: #f7f0fa;
+  --sm-text: #292333;
+  --sm-text-muted: #655a6b;
+  --sm-border: #e5d9e9;
+  --sm-focus: #8b6898;
+  --sm-glow: 0 18px 48px rgba(69, 38, 79, .09);
+  --sm-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+html {
+  background: var(--sm-page) !important;
+  scrollbar-color: #a984b8 #f7f0fa;
+}
+body {
+  color: var(--sm-ink) !important;
+  background:
+    radial-gradient(ellipse at 5% 0%, rgba(234, 220, 240, .62), transparent 34rem),
+    radial-gradient(ellipse at 96% 8%, rgba(242, 140, 40, .09), transparent 30rem),
+    var(--sm-page) !important;
+}
+::selection { color: #ffffff; background: #72547d; }
+:focus-visible {
+  outline: 3px solid rgba(139, 104, 152, .58) !important;
+  outline-offset: 3px;
+}
+.site-page-shell {
+  color: var(--sm-ink) !important;
+  background: transparent;
+}
+.site-page-shell :is(h1,h2,h3,h4) {
+  color: var(--sm-ink);
+  letter-spacing: -.035em;
+}
+.site-page-shell :is(p,li,label,small) { color: var(--sm-muted); }
+
+/* Navigation : verre blanc, texte lisible et accent mauve. */
+nav.fixed.inset-x-0,
+.site-page-shell header nav {
+  color: var(--sm-ink) !important;
+  background: rgba(255,255,255,.94) !important;
+  border-color: rgba(91,53,104,.12) !important;
+  box-shadow: 0 8px 28px rgba(69,38,79,.08) !important;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+nav.fixed.inset-x-0 :is(a,span,p),
+.site-page-shell header nav :is(a,span,p) {
+  color: var(--sm-ink);
+}
+.site-page-shell header nav a[aria-current="page"] { color: var(--sm-brand) !important; }
+
+/* Cartes et surfaces : blanc propre, bordure mauve très légère, ombre douce. */
+.site-page-shell :is(.card,.section-card,.hero-card,.interactive-card,.signalement-card,.home-panel,.filter-panel,.modal,[role="dialog"]) {
+  border-color: var(--sm-line);
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 32px rgba(69,38,79,.065);
+}
+.site-page-shell :is(.card,.section-card,.interactive-card,.signalement-card,.home-panel,.filter-panel) {
+  background-color: var(--sm-surface);
+  color: var(--sm-ink);
+}
+.site-page-shell :is(.card,.section-card,.interactive-card,.signalement-card,.home-panel,.filter-panel):hover {
+  border-color: #cbb5d3;
+  box-shadow: 0 18px 42px rgba(69,38,79,.11);
+}
+
+/* Supprimer les verts de marque des grands fonds et panneaux.
+   Les badges d'état et les petits indicateurs fonctionnels restent sémantiques. */
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-emerald-950"],
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-emerald-900"],
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-emerald-800"],
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-green-950"],
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-green-900"],
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-green-800"],
+.site-page-shell :is(section,article,aside,main,div)[class*="from-emerald-950"],
+.site-page-shell :is(section,article,aside,main,div)[class*="from-emerald-900"],
+.site-page-shell :is(section,article,aside,main,div)[class*="from-green-950"],
+.site-page-shell :is(section,article,aside,main,div)[class*="from-green-900"] {
+  background-color: var(--sm-brand-dark) !important;
+  background-image: none !important;
+  border-color: #72547d !important;
+  color: #ffffff !important;
+}
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-emerald-950"] :is(h1,h2,h3,h4,p,li,label,span),
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-emerald-900"] :is(h1,h2,h3,h4,p,li,label,span),
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-emerald-800"] :is(h1,h2,h3,h4,p,li,label,span),
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-green-950"] :is(h1,h2,h3,h4,p,li,label,span),
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-green-900"] :is(h1,h2,h3,h4,p,li,label,span),
+.site-page-shell :is(section,article,aside,main,div)[class*="bg-green-800"] :is(h1,h2,h3,h4,p,li,label,span) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+/* Les textes blancs hérités sur les surfaces pastel doivent redevenir foncés. */
+.site-page-shell :is(.bg-white,.bg-slate-50,.bg-gray-50,.bg-mauve-50,.bg-purple-50,.bg-orange-50,.bg-\[\#fff\],.bg-\[\#ffffff\]) :is(.text-white,.text-slate-50,.text-gray-50,.text-emerald-50,.text-green-50) {
+  color: var(--sm-ink) !important;
+  -webkit-text-fill-color: var(--sm-ink) !important;
+}
+.site-page-shell :is(.bg-white,.bg-slate-50,.bg-gray-50,.bg-mauve-50,.bg-purple-50,.bg-orange-50) :is(h1,h2,h3,h4,p,li,label,span) {
+  color: var(--sm-ink);
+}
+
+/* Champs cohérents et accessibles sur mobile. */
+.site-page-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea,select) {
+  min-height: 3rem;
+  background: #ffffff !important;
+  color: var(--sm-ink) !important;
+  border: 1px solid #d8c9df !important;
+  border-radius: .9rem;
+  box-shadow: none;
+  -webkit-text-fill-color: var(--sm-ink);
+}
+.site-page-shell :is(input,textarea,select)::placeholder {
+  color: #766b7b !important;
+  opacity: 1;
+  -webkit-text-fill-color: #766b7b;
+}
+.site-page-shell :is(input,textarea,select):focus {
+  border-color: #8b6898 !important;
+  box-shadow: 0 0 0 4px rgba(139,104,152,.14) !important;
+  outline: none;
+}
+
+/* Actions : orange principal, mauve secondaire, sans modifier les alertes. */
+.site-page-shell :is(button,a)[class*="bg-orange-500"],
+.site-page-shell :is(button,a)[class*="bg-orange-600"],
+.site-page-shell :is(button,a)[class*="bg-primary-500"],
+.site-page-shell :is(button,a)[class*="bg-primary-600"] {
+  background-color: var(--sm-orange) !important;
+  border-color: var(--sm-orange) !important;
+  color: #ffffff !important;
+}
+.site-page-shell :is(button,a)[class*="bg-purple-"],
+.site-page-shell :is(button,a)[class*="bg-violet-"],
+.site-page-shell :is(button,a)[class*="bg-indigo-"] {
+  background-color: var(--sm-brand) !important;
+  border-color: var(--sm-brand) !important;
+  color: #ffffff !important;
+}
+.site-page-shell :is(.text-emerald-700,.text-emerald-800,.text-green-700,.text-green-800,.text-indigo-600,.text-violet-600) {
+  color: var(--sm-brand) !important;
+}
+
+/* Tableaux, filtres, listes et états vides. */
+.site-page-shell thead th {
+  color: #51425a !important;
+  background: #f3eaf6 !important;
+}
+.site-page-shell tbody tr:nth-child(even) { background: #fcf9fd; }
+.site-page-shell tbody tr:hover { background: #f5edf7; }
+.site-page-shell :is(.empty-state,.filter-panel) {
+  background: #ffffff !important;
+  border-color: var(--sm-line) !important;
+}
+
+/* Authentification et pages d'accueil : fond clair mauve/orange, pas de halo vert. */
+.auth-modern {
+  background:
+    radial-gradient(circle at 10% 10%, rgba(234,220,240,.72), transparent 32rem),
+    radial-gradient(circle at 90% 90%, rgba(242,140,40,.10), transparent 30rem),
+    var(--sm-page) !important;
+  color: var(--sm-ink) !important;
+}
+.auth-panel { border-color: var(--sm-line); box-shadow: var(--sm-glow); }
+
+/* Les zones de carte restent intactes et interactives. */
+.site-page-shell .leaflet-container,
+.site-page-shell .leaflet-container * { background-image: revert; }
+
+@media (max-width: 640px) {
+  .site-page-shell :is(.card,.section-card,.interactive-card,.signalement-card,article) {
+    border-radius: 1.1rem;
+  }
+  .site-page-shell :is(button,a[class*="bg-"]) { min-height: 2.75rem; }
+}
+
+
+/* Correctif ciblé — pages publiques/À propos : contraste du bandeau clair sur mobile.
+   Le titre et le texte ne doivent jamais rester blancs sur le dégradé pastel. */
+body .public-page-shell .page-hero-animated,
+body .public-page-shell .about-hero,
+body .public-page-shell .public-hero {
+  color: #292333 !important;
+}
+body .public-page-shell .page-hero-animated :is(h1,h2,h3,h4,p,span,small),
+body .public-page-shell .about-hero :is(h1,h2,h3,h4,p,span,small),
+body .public-page-shell .public-hero :is(h1,h2,h3,h4,p,span,small) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+body .public-page-shell .page-hero-animated :is(.eyebrow,.badge,.hero-badge),
+body .public-page-shell .about-hero :is(.eyebrow,.badge,.hero-badge),
+body .public-page-shell .public-hero :is(.eyebrow,.badge,.hero-badge) {
+  color: #5b3568 !important;
+  -webkit-text-fill-color: #5b3568 !important;
+  background: #f5edf7 !important;
+  border-color: #e5d9e9 !important;
+}
+body .public-page-shell :is(.page-hero-animated,.about-hero,.public-hero) :is(button,a[class*="bg-"]) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+@media (max-width: 640px) {
+  body .public-page-shell :is(.page-hero-animated,.about-hero,.public-hero) {
+    padding-inline: 1.25rem !important;
+  }
+  body .public-page-shell :is(.page-hero-animated,.about-hero,.public-hero) h1 {
+    font-size: clamp(2rem, 9vw, 3rem) !important;
+    line-height: 1.12 !important;
+  }
+  body .public-page-shell :is(.page-hero-animated,.about-hero,.public-hero) p {
+    font-size: 1rem !important;
+    line-height: 1.65 !important;
+  }
+}
