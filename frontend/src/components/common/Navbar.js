@@ -129,6 +129,7 @@ export default function Navbar() {
     { name: 'Météo & climat', href: '/climat', icon: Heart },
     { name: 'Campagnes', href: '/campagnes', icon: UserGroup },
     { name: 'Plaidoyers', href: '/plaidoyers', icon: DocumentText },
+    { name: 'Voix des femmes', href: '/voix-des-femmes', icon: UserGroup },
     { name: 'Contact', href: '/contact', icon: Envelope },
   ]
   const mainNavigation = navigation.slice(0, 5)
