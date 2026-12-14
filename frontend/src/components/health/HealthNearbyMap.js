@@ -5,10 +5,8 @@ import { getSmartPosition, formatLocationAccuracy } from '../../utils/smartGeolo
 
 const RADIUS_METERS = 10000
 const OVERPASS_URLS = [
-  'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.nchc.org.tw/api/interpreter'
+  'https://overpass-api.de/api/interpreter'
 ]
 const FILTERS = [
   ['all', 'Tout voir'],
@@ -107,11 +105,19 @@ export default function HealthNearbyMap() {
           directoryCount++
         })
       } catch (e) { directoryError = true }
+      // Afficher immédiatement les structures validées de l'annuaire, sans attendre Overpass.
+      const directoryResults = Array.from(unique.values()).sort((a, b) => a.distance - b.distance)
+      setItems(directoryResults)
+      setLoading(false)
+      setPermissionMessage(directoryResults.length
+        ? directoryResults.length + ' structure(s) Signal-Moi affichée(s). Recherche cartographique complémentaire en cours…'
+        : 'Recherche des structures proches en cours…')
+      if (directoryError) setError('Annuaire Signal-Moi temporairement indisponible ; recherche cartographique en cours.')
       let lastError
       for (const endpoint of OVERPASS_URLS) {
         try {
           const controller = new AbortController()
-          const timeoutId = setTimeout(() => controller.abort(), 55000)
+          const timeoutId = setTimeout(() => controller.abort(), 12000)
           let response
           try {
             response = await fetch(endpoint, {
