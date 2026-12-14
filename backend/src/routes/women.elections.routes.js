@@ -88,8 +88,8 @@ router.get('/reports', auth, requireManager, async (req, res) => {
     );
     res.set('Cache-Control', 'no-store');
     await db.query(
-      "INSERT INTO signal_moi.women_election_report_audit (report_id, actor_user_id, action, metadata) SELECT id, $1, 'consultation_lot', jsonb_build_object('count', $2::int) FROM signal_moi.women_election_reports WHERE id = ANY($3::uuid[])",
-      [req.user.id, result.rows.length, result.rows.map(row => row.id)]
+      "INSERT INTO signal_moi.women_election_report_audit (report_id, actor_user_id, action, metadata) VALUES (NULL, $1, 'consultation_lot', $2::jsonb)",
+      [req.user.id, JSON.stringify({ count: result.rows.length })]
     );
     res.json(result.rows.map(row => ({
       ...row, details: open(row.details_ciphertext), details_ciphertext: undefined
