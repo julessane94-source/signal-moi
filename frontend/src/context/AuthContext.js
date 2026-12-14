@@ -121,7 +121,7 @@ export const AuthProvider = ({ children }) => {
       responsable_national_voix_femmes: '/voix-des-femmes/espace',
       citoyen: '/citizen/dashboard',
     }
-    const currentDashboard = ['/admin/dashboard', '/police/dashboard', '/collaborator/dashboard', '/vert/espace', '/sante/espace', '/voix-des-femmes/espace', '/citizen/dashboard'].includes(router.pathname)
+    const currentDashboard = ['/admin/dashboard', '/police/dashboard', '/collaborator/dashboard', '/vert/espace', '/sante/espace', '/voix-des-femmes/espace', '/citizen/dashboard'].includes(router.pathname) && !(normalizeRole(user.role) === 'admin' && router.pathname === '/sante/espace')
     const expectedDashboard = dashboardRoutes[normalizeRole(user.role)]
     if (currentDashboard && expectedDashboard && router.pathname !== expectedDashboard) {
       router.replace(expectedDashboard)
