@@ -3108,3 +3108,21 @@ nav[class*="fixed"][class*="top-0"] [class*="lg:hidden"] a[href="/download"] * {
     text-align: center;
   }
 }
+
+
+/* Voix des femmes : contraste robuste du premier raccourci, y compris mobile. */
+.women-voice-page .women-section-nav-primary,
+.women-voice-page .women-section-nav-primary:visited,
+.women-voice-page .women-section-nav-primary:hover,
+.women-voice-page .women-section-nav-primary:focus-visible {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background-color: #321b3c !important;
+  border: 1px solid #321b3c;
+  opacity: 1 !important;
+  text-shadow: none;
+}
+.women-voice-page .women-section-nav-primary:focus-visible {
+  outline: 3px solid #c084fc;
+  outline-offset: 3px;
+}
