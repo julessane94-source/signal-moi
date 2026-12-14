@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Build Android APK with Expo EAS
+    name: Build Android APK (free GitHub runner)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:
@@ -35,44 +35,34 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install mobile dependencies
         run: npm ci
 
-      - name: Check Expo configuration
+      - name: Validate Expo configuration
         run: npx expo config --type public
 
-      - name: Install EAS CLI
-        run: npm install --global eas-cli
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install --clean
 
-      - name: Check Expo authentication
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      - name: Build installable debug APK
+        working-directory: mobile/android
         run: |
-          if [ -z "$EXPO_TOKEN" ]; then
-            echo "::error::Repository secret EXPO_TOKEN is missing. Add an Expo access token in GitHub Actions secrets."
-            exit 1
-          fi
-          eas whoami
-
-      - name: Build APK
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: eas build --platform android --profile preview --non-interactive --wait
-
-      - name: Download generated APK
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: |
-          mkdir -p ../artifacts
-          BUILD_JSON="$(eas build:list --platform android --limit 1 --status finished --json)"
-          APK_URL="$(printf '%s' "$BUILD_JSON" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const b=JSON.parse(s);const x=Array.isArray(b)?b[0]:b;const u=x?.artifacts?.applicationArchiveUrl;if(!u)process.exit(2);process.stdout.write(u);})')"
-          curl --fail --location "$APK_URL" --output ../artifacts/signal-moi-android.apk
-          test -s ../artifacts/signal-moi-android.apk
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: signal-moi-android-apk
-          path: artifacts/signal-moi-android.apk
+          name: signal-moi-android-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
