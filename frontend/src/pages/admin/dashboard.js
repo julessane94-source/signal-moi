@@ -75,6 +75,8 @@ export default function AdminDashboard() {
   const [signalementTypes, setSignalementTypes] = useState([])
   const [errors, setErrors] = useState({})
   const [signalements, setSignalements] = useState([])
+  const [mapItems, setMapItems] = useState([])
+  const [mapItemsLoading, setMapItemsLoading] = useState(false)
   const [campagnes, setCampagnes] = useState([])
   const [deleteReason, setDeleteReason] = useState('')
   const [itemToDelete, setItemToDelete] = useState(null)
@@ -168,6 +170,40 @@ export default function AdminDashboard() {
       fetchStats()
     }
   }, [user, loading])
+
+  const fetchMapItems = async () => {
+    setMapItemsLoading(true)
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${API_BASE}/api/admin/map-moderation/items`, { headers: { Authorization: `Bearer ${token}` } })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || 'Chargement cartographique impossible')
+      setMapItems(Array.isArray(payload.items) ? payload.items : [])
+    } catch (error) { toast.error(error.message || 'Impossible de charger les points cartographiques') }
+    finally { setMapItemsLoading(false) }
+  }
+
+  const moderateMapItem = async (item, action) => {
+    let reason = ''
+    if (action === 'remove') {
+      reason = window.prompt('Motif obligatoire du retrait de toutes les cartes :') || ''
+      if (!reason.trim()) return
+      if (!window.confirm('Retirer ce point de toutes les cartes publiques et administratives ? Le dossier sera conservé.')) return
+    } else if (!window.confirm('Rétablir ce point sur toutes les cartes ?')) return
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${API_BASE}/api/admin/map-moderation/${item.item_type}/${item.id}/${action}`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(action === 'remove' ? { reason } : {})
+      })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || 'Action impossible')
+      toast.success(payload.message || 'Carte mise à jour')
+      await fetchMapItems()
+    } catch (error) { toast.error(error.message || 'Action cartographique impossible') }
+  }
+
+  useEffect(() => { if (activeTab === 'cartographie' && isAdminRole(user?.role)) fetchMapItems() }, [activeTab, user])
 
   const fetchUsers = async () => {
     try {
@@ -759,6 +795,7 @@ export default function AdminDashboard() {
               { id: 'dashboard', label: 'Tableau de bord', icon: BarChart },
               { id: 'users', label: 'Utilisateurs', icon: Users },
               { id: 'signalements', label: 'Signalements', icon: DocumentText },
+              { id: 'cartographie', label: 'Cartes', icon: BuildingOffice2 },
               { id: 'campagnes', label: 'Campagnes', icon: BarChart },
               { id: 'blog', label: 'Blog', icon: DocumentText },
               { id: 'config', label: 'Configuration', icon: Cog },
@@ -1262,6 +1299,43 @@ export default function AdminDashboard() {
               )}
             </motion.div>
           )}
+          {activeTab === 'cartographie' && (
+            <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
+              <Card className="p-5">
+                <h2 className="text-xl font-bold text-slate-900">Modération de toutes les cartes</h2>
+                <p className="mt-1 text-sm text-slate-600">Retirez une structure ou un signalement des cartes publiques et administratives sans supprimer son dossier. Une justification est obligatoire ; chaque retrait peut être annulé.</p>
+                <div className="mt-4 flex flex-wrap gap-3 text-sm">
+                  <Badge variant="info">{mapItems.filter(item => !item.removed).length} point(s) affiché(s)</Badge>
+                  <Badge variant="warning">{mapItems.filter(item => item.removed).length} retrait(s) actif(s)</Badge>
+                </div>
+              </Card>
+              {mapItemsLoading ? <LoadingSkeleton /> : mapItems.length === 0 ? (
+                <EmptyState icon="🗺️" title="Aucun point cartographique" description="Aucune structure ou aucun signalement géolocalisé à modérer." />
+              ) : (
+                <div className="grid gap-3">
+                  {mapItems.map(item => (
+                    <Card key={item.item_type + '-' + item.id} className="p-4">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <strong className="text-slate-900">{item.title || 'Élément cartographique'}</strong>
+                            <Badge variant={item.removed ? 'warning' : 'success'}>{item.removed ? 'Retiré des cartes' : 'Visible sur les cartes'}</Badge>
+                          </div>
+                          <p className="mt-1 text-sm text-slate-600">{({ citizen: 'Signalement citoyen / violence', vert: 'Signal-Moi Vert', health_structure: 'Structure de santé', health_report: 'Signalement Santé' })[item.item_type]} · {item.category || 'Non classé'}</p>
+                          <p className="text-sm text-slate-500">{item.location || 'Localisation non renseignée'}</p>
+                          {item.removed && item.reason && <p className="mt-1 text-xs text-amber-800">Motif : {item.reason}</p>}
+                        </div>
+                        <button type="button" onClick={() => moderateMapItem(item, item.removed ? 'restore' : 'remove')} className={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold ${item.removed ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-rose-600 text-white hover:bg-rose-700'}`}>
+                          {item.removed ? 'Rétablir le point' : 'Retirer des cartes'}
+                        </button>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          )}
+
           {activeTab === 'config' && (
             <motion.div
               initial={{ opacity: 0, x: 20 }}
