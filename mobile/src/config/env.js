@@ -2,8 +2,8 @@ import Constants from 'expo-constants'
 
 const extra = Constants.expoConfig?.extra || Constants.manifest?.extra || {}
 
-export const API_URL = extra.apiUrl || process.env.EXPO_PUBLIC_API_URL || 'https://signal-moi.sn/api'
-export const SOCKET_URL = extra.socketUrl || process.env.EXPO_PUBLIC_SOCKET_URL || 'https://signal-moi.sn'
+export const API_URL = extra.apiUrl || process.env.EXPO_PUBLIC_API_URL || 'https://signal-moi-backend.onrender.com/api'
+export const SOCKET_URL = extra.socketUrl || process.env.EXPO_PUBLIC_SOCKET_URL || 'https://signal-moi-backend.onrender.com'
 export const API_ORIGIN = API_URL.replace(/\/api\/?$/, '')
 export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || ''
 export const GOOGLE_ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || ''
@@ -19,19 +19,20 @@ export function resolveMediaUrl(url) {
   return `${API_ORIGIN}/${value}`
 }
 
+// Palette Signal-Moi : mauve fonce, fonds clairs et contrastes lisibles.
 export const COLORS = {
-  primary: '#0f766e',
-  primaryDark: '#134e4a',
-  primaryLight: '#ccfbf1',
-  accent: '#f59e0b',
-  accentSoft: '#fef3c7',
-  danger: '#dc2626',
-  dangerSoft: '#fef2f2',
-  ink: '#10201d',
-  muted: '#667085',
-  surface: '#ffffff',
-  soft: '#f0fdfa',
-  border: '#d8e6e2',
-  police: '#2563eb',
-  policeSoft: '#eff6ff'
+  primary: '#5B2A63',
+  primaryDark: '#35163D',
+  primaryLight: '#F1E6F3',
+  accent: '#D6A84F',
+  accentSoft: '#FBF4E5',
+  danger: '#C62828',
+  dangerSoft: '#FDECEC',
+  ink: '#241B29',
+  muted: '#716778',
+  surface: '#FFFFFF',
+  soft: '#FAF7FB',
+  border: '#E7DCE9',
+  police: '#344E8C',
+  policeSoft: '#EEF2FA'
 }

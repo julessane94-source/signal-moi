@@ -4,7 +4,7 @@ export default {
     name: 'Signal Moi',
     slug: 'signal-moi-mobile',
     scheme: 'signalmoi',
-    version: '0.1.23',
+    version: '0.1.24',
     orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'light',
@@ -13,21 +13,21 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: 'sn.signalmoi.mobile',
-      buildNumber: '16',
+      buildNumber: '17',
       config: {
         usesNonExemptEncryption: false
       },
       infoPlist: {
-        NSCameraUsageDescription: 'Signal Moi utilise la camera pour envoyer une preuve ou lancer un live.',
-        NSMicrophoneUsageDescription: 'Signal Moi utilise le micro pendant les lives citoyens.',
-        NSLocationWhenInUseUsageDescription: 'Signal Moi utilise votre position reelle pour orienter les secours.',
+        NSCameraUsageDescription: 'Signal Moi utilise la caméra pour envoyer une preuve ou lancer un direct.',
+        NSMicrophoneUsageDescription: 'Signal Moi utilise le micro pendant les directs citoyens.',
+        NSLocationWhenInUseUsageDescription: 'Signal Moi utilise votre position pour localiser les signalements.',
         NSPhotoLibraryUsageDescription: 'Signal Moi utilise vos photos et vidéos comme preuves de signalement.',
         NSPhotoLibraryAddUsageDescription: 'Signal Moi peut enregistrer une preuve avec votre autorisation.'
       }
     },
     android: {
       package: 'sn.signalmoi.mobile',
-      versionCode: 24,
+      versionCode: 25,
       permissions: [
         'ACCESS_FINE_LOCATION',
         'ACCESS_COARSE_LOCATION',
@@ -46,13 +46,13 @@ export default {
       [
         'expo-camera',
         {
-          cameraPermission: 'Signal Moi utilise la camera pour prendre des photos des incidents.'
+          cameraPermission: 'Signal Moi utilise la caméra pour prendre des photos des incidents.'
         }
       ],
       [
         'expo-notifications',
         {
-          color: '#ffffff',
+          color: '#5B2A63',
           enableBackgroundRemoteNotifications: true
         }
       ],
