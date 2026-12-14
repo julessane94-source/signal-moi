@@ -46,6 +46,7 @@ const environmentalRoutes = require('./routes/environmental.routes');
 const environmentalObservatoryRoutes = require('./routes/environmental.observatory.routes');
 const environmentalOperationsRoutes = require('./routes/environmental.operations.routes');
 const healthRoutes = require('./routes/health.routes');
+const mapModerationRoutes = require('./routes/map-moderation.routes');
 const womenRoutes = require('./routes/women.routes');
 const womenDirectoryRoutes = require('./routes/women.directory.routes');
 const womenElectionsRoutes = require('./routes/women.elections.routes');
@@ -168,6 +169,7 @@ app.use('/api/environmental', environmentalRoutes.router); // Registre Signal-Mo
 app.use('/api/environmental', environmentalObservatoryRoutes); // Cartographie, biodiversité, relevés et rapports
 app.use('/api/environmental', environmentalOperationsRoutes); // Missions synchronisées et alertes climatiques
 app.use('/api/health', healthRoutes); // Santé communautaire, annuaire, campagnes et observatoire
+app.use('/api/admin/map-moderation', mapModerationRoutes); // Retrait cartographique réversible
 app.use('/api/women', womenRoutes); // Participation des femmes : consultations, contributions et suivi
 app.use('/api/women', womenDirectoryRoutes); // Répertoire, représentantes et canal confidentiel
 app.use('/api/women/elections', womenElectionsRoutes); // Veille citoyenne électorale des femmes
