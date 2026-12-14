@@ -1,9 +1,9 @@
 const express=require('express');
-const {protect}=require('../middleware/auth.middleware');
+const jwt=require('jsonwebtoken');
 const {v4:uuidv4}=require('uuid');
 const db=require('../config/database');
 const router=express.Router();
-const auth=protect;
+const auth=(req,res,next)=>{try{const token=req.headers.authorization?.replace(/^Bearer\\s+/i,'');if(!token||!process.env.JWT_SECRET)return res.status(401).json({error:'Connexion requise.'});req.user=jwt.verify(token,process.env.JWT_SECRET);next();}catch(_){return res.status(401).json({error:'Session invalide.'});}};
 const role=req=>String(req.user?.role||'').trim().toLowerCase();
 const NATIONAL=new Set(['admin','administrateur','responsable_national_voix_femmes']);
 const LOCAL=new Set(['representante','facilitatrice','moderatrice','point_focal_voix_femmes']);
