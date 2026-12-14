@@ -8,7 +8,7 @@ const clean=(v,n=3000)=>String(v??'').trim().slice(0,n);
 const roles=['admin','administrateur','responsable_violences','referente_violences','point_focal_violences'];
 const auth=(req,res,next)=>{try{const t=req.headers.authorization?.replace(/^Bearer\\s+/i,'');if(!t||!process.env.JWT_SECRET)return res.status(401).json({error:'Connexion requise.'});req.user=jwt.verify(t,process.env.JWT_SECRET);next();}catch(_){return res.status(401).json({error:'Session invalide.'});}};
 const canManage=req=>roles.includes(String(req.user?.role||'').toLowerCase());
-const encryptionKey=()=>{const raw=process.env.WOMEN_REPORT_ENCRYPTION_KEY||'';if(!/^[a-f0-9]{64}$/i.test(raw))throw new Error('WOMEN_REPORT_ENCRYPTION_KEY must be 32-byte hex');return Buffer.from(raw,'hex');};
+const encryptionKey=()=>{if(!process.env.JWT_SECRET)throw new Error('Service de chiffrement indisponible');return Buffer.from(crypto.hkdfSync('sha256',Buffer.from(process.env.JWT_SECRET,'utf8'),Buffer.from('signal-moi-women-reports-v1'),Buffer.from('confidential-report-encryption'),32));};
 const seal=value=>{if(!value)return null;const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',encryptionKey(),iv);const data=Buffer.concat([cipher.update(String(value),'utf8'),cipher.final()]);return [iv.toString('base64'),cipher.getAuthTag().toString('base64'),data.toString('base64')].join('.');};
 const open=value=>{if(!value)return null;const [iv,tag,data]=value.split('.');const decipher=crypto.createDecipheriv('aes-256-gcm',encryptionKey(),Buffer.from(iv,'base64'));decipher.setAuthTag(Buffer.from(tag,'base64'));return Buffer.concat([decipher.update(Buffer.from(data,'base64')),decipher.final()]).toString('utf8');};
 
