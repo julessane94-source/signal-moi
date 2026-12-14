@@ -66,7 +66,7 @@ export default function ElectionsFemmes() {
 
   return <>
     <Head><title>Femmes, citoyenneté et élections | Signal-Moi</title><meta name="description" content="Information civique, participation des femmes et signalement citoyen neutre."/></Head>
-    <main className="min-h-screen bg-slate-50 px-4 pb-16 pt-28 text-slate-900">
+    <main className="women-elections-page min-h-screen bg-slate-50 px-4 pb-16 pt-24 text-slate-900">
       <div className="mx-auto max-w-6xl">
         <Link href="/voix-des-femmes"><a className="text-sm font-bold text-[#62406c]">← Retour à Voix des femmes</a></Link>
         <header className="mt-4 rounded-3xl bg-[#321b3c] p-7 text-white sm:p-10">
