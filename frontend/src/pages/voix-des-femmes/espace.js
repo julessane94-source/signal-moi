@@ -10,21 +10,21 @@ export default function EspaceVoixFemmes(){
  const {user,loading}=useAuth()
  const [consultations,setConsultations]=useState([]),[mine,setMine]=useState([]),[selected,setSelected]=useState('')
  const [form,setForm]=useState({contribution_type:'individuelle',organization_name:'',display_name:'',title:'',body:'',is_public:false})
- const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('')
+ const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),[indicators,setIndicators]=useState(null)
  const load=useCallback(async()=>{
   const token=typeof window!=='undefined'?localStorage.getItem('token'):null
   if(!token)return
   setBusy(true);setError('')
   try{
    const headers={Authorization:'Bearer '+token}
-   const [c,m]=await Promise.all([fetch(API_BASE+'/api/women/consultations'),fetch(API_BASE+'/api/women/my/contributions',{headers})])
-   const [cd,md]=await Promise.all([c.json(),m.json()])
+   const teamRoles=['representante','facilitatrice','moderatrice','point_focal_voix_femmes','responsable_national_voix_femmes','admin','administrateur']; const isTeam=teamRoles.includes(String(user?.role||'').toLowerCase()); const requests=[fetch(API_BASE+'/api/women/consultations'),fetch(API_BASE+'/api/women/my/contributions',{headers})]; if(isTeam)requests.push(fetch(API_BASE+'/api/women/dashboard/indicators',{headers})); const [c,m,stats]=await Promise.all(requests)
+   const [cd,md,sd]=await Promise.all([c.json(),m.json(),stats?stats.json():Promise.resolve(null)])
    if(!c.ok)throw new Error(cd.error||'Consultations indisponibles.')
    if(!m.ok)throw new Error(md.error||'Votre historique est indisponible.')
-   setConsultations(Array.isArray(cd)?cd:[]);setMine(Array.isArray(md)?md:[])
+   setConsultations(Array.isArray(cd)?cd:[]);setMine(Array.isArray(md)?md:[]);if(stats?.ok)setIndicators(sd)
    if(!selected&&Array.isArray(cd)&&cd.length)setSelected(cd.find(x=>x.status==='ouverte')?.id||cd[0].id)
   }catch(e){setError(e.message||'Chargement impossible.')}finally{setBusy(false)}
- },[selected])
+ },[selected,user])
  useEffect(()=>{if(user)load()},[user,load])
  const submit=async e=>{
   e.preventDefault();if(!selected){setError('Choisissez une consultation ouverte.');return}
@@ -41,10 +41,14 @@ export default function EspaceVoixFemmes(){
  if(loading)return <main className="min-h-screen px-4 pt-32 text-center">Chargement de votre espace…</main>
  if(!user)return <main className="min-h-screen px-4 pt-32 text-center"><h1 className="text-2xl font-black">Connectez-vous pour accéder à votre espace citoyen</h1><Link href="/login" className="mt-4 inline-flex rounded-xl bg-[#45264f] px-5 py-3 font-bold text-white">Se connecter</Link></main>
  const open=consultations.filter(c=>c.status==='ouverte')
+ const role=String(user.role||'citoyen').toLowerCase()
+ const roleTitles={participante:'Espace participante',representante:'Espace représentante',facilitatrice:'Espace facilitatrice',moderatrice:'Espace modération',point_focal_voix_femmes:'Coordination locale',responsable_national_voix_femmes:'Supervision nationale',admin:'Administration',administrateur:'Administration'}
+ const team=['representante','facilitatrice','moderatrice','point_focal_voix_femmes','responsable_national_voix_femmes','admin','administrateur'].includes(role)
  return <><Head><title>Mon espace | Voix des femmes · Signal-Moi</title><meta name="description" content="Participez aux consultations citoyennes et suivez vos propositions."/></Head>
  <main className="min-h-screen bg-[#faf7fb] px-4 pb-16 pt-28 text-slate-900"><div className="mx-auto max-w-6xl">
-  <header className="rounded-3xl bg-[#321b3c] p-6 text-white sm:p-9"><p className="text-xs font-bold uppercase tracking-[.18em] text-fuchsia-200">Signal-Moi · Participation des femmes</p><h1 className="mt-2 text-3xl font-black sm:text-4xl">Mon espace Voix des femmes</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-fuchsia-50">Exprimez vos priorités, contribuez individuellement ou au nom d’une organisation et suivez le traitement de vos propositions.</p><div className="mt-5 flex flex-wrap gap-3"><Link href="/voix-des-femmes" className="rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-[#321b3c]">Découvrir le programme</Link><Link href="/voix-des-femmes/reseau" className="rounded-xl border border-white/40 px-4 py-2.5 text-sm font-bold text-white">Réseau et accompagnement</Link></div></header>
+  <header className="rounded-3xl bg-[#321b3c] p-6 text-white sm:p-9"><p className="text-xs font-bold uppercase tracking-[.18em] text-fuchsia-200">Signal-Moi · Participation des femmes</p><h1 className="mt-2 text-3xl font-black sm:text-4xl">{roleTitles[role]||'Mon espace Voix des femmes'}</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-fuchsia-50">Exprimez vos priorités, contribuez individuellement ou au nom d’une organisation et suivez le traitement de vos propositions.</p><div className="mt-5 flex flex-wrap gap-3"><Link href="/voix-des-femmes" className="rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-[#321b3c]">Découvrir le programme</Link><Link href="/voix-des-femmes/reseau" className="rounded-xl border border-white/40 px-4 py-2.5 text-sm font-bold text-white">Réseau et accompagnement</Link></div></header>
   {error&&<p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}{notice&&<p role="status" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">{notice}</p>}
+  {team&&<section className="mt-6 rounded-2xl border border-[#eadfeb] bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-black">Tableau de suivi de l’équipe</h2><p className="mt-1 text-sm text-slate-600">Périmètre : {indicators?.scope||user.quartier||'à affecter'}</p></div><span className="rounded-full bg-[#f4edf6] px-3 py-1 text-xs font-bold text-[#45264f]">{roleTitles[role]||role}</span></div>{indicators?.byCommune?.length?<div className="mt-4 grid gap-3 sm:grid-cols-3">{indicators.byCommune.map(x=><article key={x.commune} className="rounded-xl bg-[#faf7fb] p-4"><p className="font-bold">{x.commune}</p><p className="mt-2 text-sm text-slate-600">{x.consultations} consultations · {x.public_contributions} contributions publiques · {x.contributions_transmitted} transmises</p></article>)}</div>:<p className="mt-4 text-sm text-slate-600">Aucun indicateur disponible pour ce périmètre, ou commune à affecter au compte.</p>}<p className="mt-3 text-xs text-slate-500">Les indicateurs sont agrégés. Les contributions privées ne sont pas affichées dans ce tableau.</p></section>}
   <div className="mt-6 grid gap-4 sm:grid-cols-3">{[['Consultations ouvertes',open.length],['Mes contributions',mine.length],['Transmises aux décideurs',mine.filter(x=>x.status==='transmise').length]].map(([label,value])=><article key={label} className="rounded-2xl border border-[#eadfeb] bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-black text-[#45264f]">{value}</p></article>)}</div>
   <section className="mt-7 grid gap-6 lg:grid-cols-[1fr_1fr]">
    <form onSubmit={submit} className="rounded-2xl border border-[#eadfeb] bg-white p-5 sm:p-7"><h2 className="text-xl font-black">Déposer une proposition</h2><p className="mt-1 text-sm text-slate-500">Choisissez une consultation ouverte. Vous pouvez contribuer à titre individuel ou collectif.</p>
