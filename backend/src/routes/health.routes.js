@@ -23,12 +23,10 @@ const staff=(req,res)=>{if(!STAFF.has(role(req))){res.status(403).json({success:
 // Annuaire public : seules les structures validées et publiées sont exposées.
 router.get('/facilities',async(req,res)=>{try{const vals=[],w=['is_published=TRUE'];const c=clean(req.query.commune,120);if(c){vals.push(c);w.push('LOWER(commune)=LOWER($'+vals.length+')');}vals.push(Math.min(Math.max(Number(req.query.limit)||100,1),200));const q=await db.query('SELECT id,name,facility_type,region,commune,locality,address,phone,services,latitude,longitude FROM signal_moi.health_facilities WHERE '+w.join(' AND ')+' ORDER BY region,commune,name LIMIT $'+vals.length,vals);res.json({success:true,facilities:q.rows});}catch(e){console.error('[HEALTH FACILITIES]',e.message);res.status(500).json({success:false,error:'Annuaire sanitaire indisponible.'});}});
 router.get('/facilities/pending',protect,async(req,res)=>{
- if(!manager(req))return res.status(403).json({success:false,error:'Accès réservé aux responsables Santé.'});
+ if(!admin(req))return res.status(403).json({success:false,error:'Accès administrateur requis.'});
  try{
-  const values=[];let where='is_published=FALSE';
-  if(!global(req)){values.push(scope(req));where+=' AND LOWER(commune)=LOWER($1)';}
   const q=await db.query(`SELECT id,name,facility_type,region,commune,locality,address,phone,latitude,longitude,position_status,created_at
-   FROM signal_moi.health_facilities WHERE ${where} ORDER BY created_at ASC LIMIT 300`,values);
+   FROM signal_moi.health_facilities WHERE is_published=FALSE ORDER BY created_at ASC LIMIT 300`);
   res.json({success:true,facilities:q.rows});
  }catch(e){console.error('[HEALTH FACILITIES PENDING]',e.message);res.status(500).json({success:false,error:'Structures en attente indisponibles.'});}
 });
