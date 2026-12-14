@@ -1,0 +1,78 @@
+name: Build Signal-Moi Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signal-moi-android-apk
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    name: Build Android APK with Expo EAS
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        run: npm ci
+
+      - name: Check Expo configuration
+        run: npx expo config --type public
+
+      - name: Install EAS CLI
+        run: npm install --global eas-cli
+
+      - name: Check Expo authentication
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Repository secret EXPO_TOKEN is missing. Add an Expo access token in GitHub Actions secrets."
+            exit 1
+          fi
+          eas whoami
+
+      - name: Build APK
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: eas build --platform android --profile preview --non-interactive --wait
+
+      - name: Download generated APK
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          mkdir -p ../artifacts
+          BUILD_JSON="$(eas build:list --platform android --limit 1 --status finished --json)"
+          APK_URL="$(printf '%s' "$BUILD_JSON" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const b=JSON.parse(s);const x=Array.isArray(b)?b[0]:b;const u=x?.artifacts?.applicationArchiveUrl;if(!u)process.exit(2);process.stdout.write(u);})')"
+          curl --fail --location "$APK_URL" --output ../artifacts/signal-moi-android.apk
+          test -s ../artifacts/signal-moi-android.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: signal-moi-android-apk
+          path: artifacts/signal-moi-android.apk
+          if-no-files-found: error
+          retention-days: 14
