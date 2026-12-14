@@ -6,6 +6,7 @@ on:
     branches:
       - master
       - nouvelle-application-mobile
+      - mobile/apk-v1-0-2-mauve
     paths:
       - "application-mobile/**"
       - ".github/workflows/mobile-application-apk.yml"
@@ -126,4 +127,4 @@ jobs:
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create android-v1.0.1 output/signal-moi-citoyen.apk --title "Signal-Moi Android v1.0.1" --notes "Mise à jour Signal-Moi Android avec synchronisation des alertes climatiques. APK construit et testé par le workflow Android." --latest
+        run: gh release create android-v1.0.2 output/signal-moi-citoyen.apk --title "Signal-Moi Android v1.0.2" --notes "Nouvelle version mobile Signal-Moi avec palette mauve harmonisée et fonctionnalités citoyennes, environnementales et de suivi. APK construit et testé sur émulateur." --latest
