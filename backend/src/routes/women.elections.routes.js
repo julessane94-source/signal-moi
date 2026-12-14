@@ -8,7 +8,8 @@ const db = require('../config/database');
 const router = express.Router();
 const clean = (value, max = 3000) => String(value ?? '').trim().slice(0, max);
 const categories = ['achat_voix','intimidation','violence','entrave_participation','acces_bureau_vote','desinformation','pression','autre'];
-const managers = ['admin','administrateur','coordinateur_electoral','responsable_elections','observateur_electoral'];
+// Seuls les administrateurs existants sont habilités. Les rôles électoraux dédiés ne sont pas encore provisionnés dans l'administration.
+const managers = ['admin','administrateur'];
 
 const key = () => {
   if (!process.env.JWT_SECRET) throw new Error('Chiffrement indisponible');
@@ -86,6 +87,10 @@ router.get('/reports', auth, requireManager, async (req, res) => {
       'SELECT id, reference_code, category, commune, location_description, incident_date, details_ciphertext, status, review_note, created_at FROM signal_moi.women_election_reports ORDER BY created_at DESC LIMIT 300'
     );
     res.set('Cache-Control', 'no-store');
+    await db.query(
+      "INSERT INTO signal_moi.women_election_report_audit (report_id, actor_user_id, action, metadata) SELECT id, $1, 'consultation_lot', jsonb_build_object('count', $2::int) FROM signal_moi.women_election_reports WHERE id = ANY($3::uuid[])",
+      [req.user.id, result.rows.length, result.rows.map(row => row.id)]
+    );
     res.json(result.rows.map(row => ({
       ...row, details: open(row.details_ciphertext), details_ciphertext: undefined
     })));
@@ -105,6 +110,10 @@ router.patch('/reports/:id', auth, requireManager, async (req, res) => {
       [status, clean(req.body.review_note, 1000) || null, req.user.id, req.params.id]
     );
     if (!result.rows.length) return res.status(404).json({ error: 'Signalement introuvable.' });
+    await db.query(
+      'INSERT INTO signal_moi.women_election_report_audit (report_id, actor_user_id, action, metadata) VALUES ($1,$2,$3,$4::jsonb)',
+      [result.rows[0].id, req.user.id, 'changement_statut', JSON.stringify({ status })]
+    );
     res.set('Cache-Control', 'no-store');
     res.json(result.rows[0]);
   } catch (error) {
