@@ -2,6 +2,12 @@ name: Build Signal-Moi Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-android.yml"
   push:
     branches:
       - master
