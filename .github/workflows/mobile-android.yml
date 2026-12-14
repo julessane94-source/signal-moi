@@ -18,9 +18,9 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Build Android APK (free GitHub runner)
+    name: Build, verify and install-test Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: mobile
@@ -44,7 +44,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
 
       - name: Install mobile dependencies
         run: npm ci
@@ -59,12 +59,54 @@ jobs:
         working-directory: mobile/android
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK archive, package and signature
+        working-directory: .
+        run: |
+          APK="mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee /tmp/signal-moi-badging.txt
+          grep -q "package: name='sn.signalmoi.mobile'" /tmp/signal-moi-badging.txt
+          grep -q "application-label:'Signal Moi'" /tmp/signal-moi-badging.txt
+          sha256sum "$APK"
+
+      - name: Install and launch APK on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        timeout-minutes: 30
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 900
+          cores: 2
+          ram-size: 2048
+          heap-size: 512
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save
+          script: |
+            APK="$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+            adb wait-for-device
+            adb install -r "$APK"
+            adb shell monkey -p sn.signalmoi.mobile 1
+            sleep 20
+            if ! adb shell pidof sn.signalmoi.mobile; then
+              echo "Signal-Moi n'est pas restée ouverte après le lancement."
+              adb logcat -d -t 1200 > "$GITHUB_WORKSPACE/signal-moi-logcat.txt"
+              grep -i -E "FATAL EXCEPTION|AndroidRuntime|signal.?moi" "$GITHUB_WORKSPACE/signal-moi-logcat.txt" | tail -n 120 || true
+              exit 1
+            fi
+            echo "Installation et lancement initial confirmés sur émulateur."
 
       - name: Upload APK artifact
+        if: always() && steps.build-apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: signal-moi-android-debug-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          path: |
+            mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            signal-moi-logcat.txt
+          if-no-files-found: warn
           retention-days: 14
