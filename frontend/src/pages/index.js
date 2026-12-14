@@ -281,7 +281,7 @@ export default function Home() {
       </Head>
 
       <main className="home-page flex min-h-screen flex-col overflow-x-hidden bg-slate-50 pt-16">
-        <section className="page-hero-animated order-1 relative overflow-hidden bg-[#24132f] text-white">
+        <section className="page-hero-animated  relative overflow-hidden bg-[#24132f] text-white">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(244,114,182,.24),transparent_48%),radial-gradient(ellipse_at_bottom_left,rgba(196,181,253,.18),transparent_42%),linear-gradient(125deg,#24132f_0%,#45264f_54%,#713b69_100%)]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,78,59,0.12)_0%,rgba(6,78,59,0.02)_100%)]" />
           <div className="home-container relative py-12 sm:py-16 lg:py-20">
@@ -420,7 +420,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section order-2 border-b border-emerald-100 bg-white py-10 sm:py-14">
+        <section className="home-section  border-b border-emerald-100 bg-white py-10 sm:py-14">
           <div className="home-container">
             <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div><p className="home-eyebrow text-emerald-700">La vie de la communauté</p><h2 className="home-title mt-2 text-slate-950">Publications et actions à découvrir</h2><p className="home-copy mt-2 text-slate-600">Actualités, causes citoyennes et campagnes publiées sur Signal-Moi.</p></div>
@@ -433,7 +433,7 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <section className="home-pillars-section home-section order-2 relative overflow-hidden bg-emerald-50 text-slate-900">
+        <section className="home-pillars-section home-section  relative overflow-hidden bg-emerald-50 text-slate-900">
           <div className="pointer-events-none absolute -right-24 top-0 h-80 w-80 rounded-full bg-emerald-200/50 blur-3xl" />
           <div className="home-container relative">
             <div className="mx-auto mb-10 max-w-3xl text-center">
@@ -475,7 +475,7 @@ export default function Home() {
         </section>
 
 
-        <section className="home-section order-3 relative overflow-hidden bg-emerald-50">
+        <section className="home-section  relative overflow-hidden bg-emerald-50">
           <div className="home-container grid items-center gap-10 lg:grid-cols-[.85fr_1.15fr]">
             <div>
               <p className="home-eyebrow text-emerald-800">Signal-Moi Vert · du terrain à l’action</p>
@@ -490,7 +490,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section order-7 bg-white">
+        <section className="home-section  bg-white">
           <div className="home-container">
             <div className="mb-8 max-w-3xl">
               <p className="home-eyebrow text-emerald-700">Ancrage territorial</p>
@@ -517,7 +517,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section order-9 bg-white">
+        <section className="home-section  bg-white">
           <div className="home-container">
             <div className="home-panel grid items-center gap-6 border-emerald-200 bg-emerald-50/80 p-6 md:grid-cols-[1.2fr_0.8fr] md:p-8">
               <div>
@@ -536,7 +536,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section order-4 border-b border-slate-200 bg-white">
+        <section className="home-section  border-b border-slate-200 bg-white">
           <div className="home-container">
             <div className="mb-8 max-w-2xl">
               <p className="home-eyebrow text-emerald-700">Accès à la plateforme</p>
@@ -563,7 +563,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section order-5 bg-slate-50">
+        <section className="home-section  bg-slate-50">
           <div className="home-container">
             <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
               <div className="min-w-0">
@@ -584,7 +584,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section order-6 bg-white">
+        <section className="home-section  bg-white">
           <div className="home-container">
             <div className="grid min-w-0 gap-8 lg:grid-cols-2">
               <div className="home-panel min-w-0 border-slate-200 p-6 sm:p-8">
@@ -614,7 +614,7 @@ export default function Home() {
         </section>
 
         {/* Blog */}
-        <section className="home-section order-8 bg-slate-50">
+        <section className="home-section  bg-slate-50">
           <div className="home-container">
             <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div className="min-w-0">
@@ -660,7 +660,7 @@ export default function Home() {
         </section>
 
         {/* Community CTA */}
-        <section className="order-10 px-4 pb-6 pt-2 sm:px-6 sm:pb-10">
+        <section className=" px-4 pb-6 pt-2 sm:px-6 sm:pb-10">
           <div className="home-container rounded-3xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-12 text-center text-white shadow-xl sm:px-10 sm:py-14">
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Rejoignez notre communauté</h2>
             <p className="mx-auto mb-8 mt-4 max-w-2xl text-base leading-7 text-emerald-50 sm:text-lg">Des milliers de citoyens engagés améliorent déjà leur quartier ensemble.</p>
