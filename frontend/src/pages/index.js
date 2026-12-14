@@ -60,9 +60,9 @@ export default function Home() {
   const [collaboratorCampaigns, setCollaboratorCampaigns] = useState([])
 
   const features = [
-    { title: 'Alerter rapidement', text: 'Un formulaire court, une localisation claire et des preuves envoyées aux bons acteurs.', icon: '01' },
-    { title: 'Coordonner les réponses', text: 'Police, collaborateurs et administrateurs suivent les cas depuis des espaces dédiés.', icon: '02' },
-    { title: 'Mesurer l’impact', text: 'Les statistiques aident à prioriser les quartiers, les types d’incidents et les actions.', icon: '03' },
+    { title: 'Alerter rapidement', text: 'Décrivez la situation et ajoutez une photo si besoin.', icon: '01' },
+    { title: 'Coordonner les réponses', text: 'Chaque équipe reçoit les informations qui la concernent.', icon: '02' },
+    { title: 'Mesurer l’impact', text: 'Les données aident à mieux agir sur le terrain.', icon: '03' },
   ]
 
   const localStats = [
@@ -295,7 +295,7 @@ export default function Home() {
                   {config.home_page?.title || 'Un signalement clair pour une réponse plus rapide'}
                 </h1>
                 <p className="mt-6 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">
-                  {config.home_page?.heroText || 'Aidez les quartiers de Sédhiou à remonter les urgences, les preuves et les besoins de terrain aux équipes concernées.'}
+                  {config.home_page?.heroText || 'Un problème dans votre quartier ? Signalez-le. Une idée à partager ? Faites-la entendre.'}
                 </p>
 
                 <div className="mt-9 flex max-w-full flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -309,7 +309,7 @@ export default function Home() {
 
                 <div className="mt-6 max-w-2xl rounded-2xl border border-emerald-300/25 bg-emerald-300/10 p-4 backdrop-blur-sm">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0"><p className="text-sm font-bold text-white">📍 Localisation GPS</p><p className="mt-1 text-xs leading-5 text-slate-300">Autorisez votre téléphone à partager votre position uniquement lorsque vous le décidez.</p></div>
+                    <div className="min-w-0"><p className="text-sm font-bold text-white">📍 Localisation GPS</p><p className="mt-1 text-xs leading-5 text-slate-300">Votre position n’est partagée que si vous l’autorisez.</p></div>
                     <button type="button" onClick={requestHomepageLocation} disabled={locationStatus === 'loading'} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-bold text-emerald-900 transition hover:bg-emerald-50 disabled:opacity-60">{locationStatus === 'loading' ? 'Recherche…' : locationStatus === 'success' ? 'Actualiser ma position' : 'Activer ma position'}</button>
                   </div>
                   {locationMessage && <p role="status" aria-live="polite" className={`mt-3 text-xs leading-5 ${locationStatus === 'success' ? 'text-emerald-200' : 'text-amber-200'}`}>{locationMessage}</p>}
@@ -346,7 +346,7 @@ export default function Home() {
                         <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3 text-white">
                           <div>
                             <p className="text-xs font-medium text-emerald-200">Signal-Moi sur le terrain</p>
-                            <p className="mt-1 text-sm font-bold sm:text-base">Découvrez les actions de la communauté</p>
+                            <p className="mt-1 text-sm font-bold sm:text-base">Les actions près de chez vous</p>
                           </div>
                           <span className="shrink-0 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold backdrop-blur-md">{slideIndex + 1} / {slideshowImages.length}</span>
                         </div>
@@ -366,7 +366,7 @@ export default function Home() {
                     <div className="flex h-[340px] w-full flex-col items-center justify-center rounded-[1.45rem] bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,.22),transparent_58%),linear-gradient(145deg,#0f172a,#064e3b)] text-center text-white sm:h-[440px]">
                       <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-3xl" aria-hidden="true">📍</span>
                       <p className="text-lg font-bold">Sédhiou, Sénégal</p>
-                      <p className="mt-2 max-w-xs px-5 text-sm text-emerald-100/80">La communauté Signal-Moi agit sur le terrain.</p>
+                      <p className="mt-2 max-w-xs px-5 text-sm text-emerald-100/80">Ensemble, faisons avancer Sédhiou.</p>
                     </div>
                   )}
                 </div>
@@ -396,8 +396,8 @@ export default function Home() {
             <div className="grid items-center gap-9 lg:grid-cols-[1.05fr_.95fr] lg:gap-14">
               <div className="max-w-2xl">
                 <span className="inline-flex items-center gap-2 rounded-full border border-fuchsia-200 bg-white/80 px-4 py-2 text-xs font-extrabold uppercase tracking-[.16em] text-[#713b69] shadow-sm">✦ L’égalité au cœur de l’action locale</span>
-                <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-[-.04em] text-[#321d3d] sm:text-4xl lg:text-5xl">Les femmes ont une voix. <span className="women-highlight-gradient">Leur engagement fait avancer nos territoires.</span></h2>
-                <p className="mt-5 max-w-xl text-base leading-8 text-slate-600 sm:text-lg">Signal-Moi valorise les idées, les initiatives et les contributions des femmes. Un espace pour s’exprimer, proposer des solutions et prendre pleinement part aux décisions qui façonnent la communauté.</p>
+                <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-[-.04em] text-[#321d3d] sm:text-4xl lg:text-5xl">Les femmes font entendre leur voix et font avancer nos communes.</h2>
+                <p className="mt-5 max-w-xl text-base leading-8 text-slate-600 sm:text-lg">Un espace pour partager vos idées, faire entendre vos besoins et agir ensemble.</p>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   <Link href="/voix-des-femmes" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#45264f] px-6 py-3 font-bold text-white shadow-lg shadow-[#45264f]/20 transition hover:-translate-y-0.5 hover:bg-[#351d3d]">Découvrir la Voix des femmes <span aria-hidden="true" className="ml-2">↗</span></Link>
                   <Link href="/register" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#dfc9e4] bg-white px-6 py-3 font-bold text-[#45264f] transition hover:border-[#b88ac5] hover:bg-[#fbf6fc]">Participer à la communauté</Link>
@@ -407,10 +407,10 @@ export default function Home() {
                 <div className="relative z-10">
                   <p className="text-xs font-extrabold uppercase tracking-[.18em] text-[#7b4b78]">Voix • Leadership • Solidarité</p>
                   <div className="mt-7 grid grid-cols-2 gap-3">
-                    <div className="women-value-card"><span>01</span><strong>Prendre la parole</strong><p>Partager les réalités et les priorités du terrain.</p></div>
-                    <div className="women-value-card"><span>02</span><strong>Proposer des idées</strong><p>Faire émerger des solutions concrètes.</p></div>
-                    <div className="women-value-card"><span>03</span><strong>Agir ensemble</strong><p>Faire grandir les initiatives collectives.</p></div>
-                    <div className="women-value-card"><span>04</span><strong>Être entendues</strong><p>Contribuer aux décisions locales.</p></div>
+                    <div className="women-value-card"><span>01</span><strong>Prendre la parole</strong><p>Dire ce qui compte.</p></div>
+                    <div className="women-value-card"><span>02</span><strong>Proposer des idées</strong><p>Proposer des idées.</p></div>
+                    <div className="women-value-card"><span>03</span><strong>Agir ensemble</strong><p>Agir ensemble.</p></div>
+                    <div className="women-value-card"><span>04</span><strong>Être entendues</strong><p>Faire bouger les choses.</p></div>
                   </div>
                   <div className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-white/70 bg-white/75 px-4 py-3"><span className="text-sm font-bold text-[#45264f]">Chaque voix compte.</span><span aria-hidden="true" className="text-xl text-[#a34d83]">✦</span></div>
                 </div>
@@ -423,7 +423,7 @@ export default function Home() {
         <section className="home-section  border-b border-emerald-100 bg-white py-10 sm:py-14">
           <div className="home-container">
             <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div><p className="home-eyebrow text-emerald-700">La vie de la communauté</p><h2 className="home-title mt-2 text-slate-950">Publications et actions à découvrir</h2><p className="home-copy mt-2 text-slate-600">Actualités, causes citoyennes et campagnes publiées sur Signal-Moi.</p></div>
+              <div><p className="home-eyebrow text-emerald-700">La vie de la communauté</p><h2 className="home-title mt-2 text-slate-950">Publications et actions à découvrir</h2><p className="home-copy mt-2 text-slate-600">Ce qui se passe dans nos communes.</p></div>
               <Link href="/blog" className="inline-flex min-h-10 items-center font-bold text-emerald-700">Toutes les publications ↗</Link>
             </div>
             <div className="grid gap-6 lg:grid-cols-3">
@@ -447,28 +447,28 @@ export default function Home() {
                   {slideshowImages[0] ? <Image src={getImageUrl(slideshowImages[0], { preferApi: true })} alt="Actions citoyennes Signal-Moi" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-5xl text-white">🤝</span>}
                   <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/65 px-3 py-1 text-xs font-bold text-white">01 · Citoyenneté</span>
                 </div>
-                <div className="p-3"><h3 className="text-xl font-extrabold">Signal-Moi Citoyen</h3><p className="mt-3 text-sm leading-6 text-slate-700">Participation citoyenne, signalement des préoccupations et suivi des réponses avec les acteurs concernés.</p><span className="mt-5 inline-flex font-bold text-emerald-700">Découvrir <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
+                <div className="p-3"><h3 className="text-xl font-extrabold">Signal-Moi Citoyen</h3><p className="mt-3 text-sm leading-6 text-slate-700">Signalez un problème et suivez son évolution.</p><span className="mt-5 inline-flex font-bold text-emerald-700">Découvrir <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
               </Link>
               <Link href="/vert" className="home-pillar-card home-pillar-card-featured group overflow-hidden rounded-3xl border border-emerald-300 bg-emerald-100 p-3 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-lg">
                 <div className="relative h-40 overflow-hidden rounded-2xl bg-gradient-to-br from-green-950 via-emerald-700 to-lime-500">
                   {slideshowImages[1] ? <Image src={getImageUrl(slideshowImages[1], { preferApi: true })} alt="Actions environnementales Signal-Moi Vert" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-5xl text-white">🌿</span>}
                   <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/65 px-3 py-1 text-xs font-bold text-white">02 · Environnement</span>
                 </div>
-                <div className="p-3"><h3 className="text-xl font-extrabold">Signal-Moi Vert</h3><p className="mt-3 text-sm leading-6 text-emerald-950">Veille environnementale, biodiversité, gestion des déchets et résilience climatique à l’échelle locale.</p><span className="mt-5 inline-flex font-bold text-emerald-800">Explorer l’espace Vert <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
+                <div className="p-3"><h3 className="text-xl font-extrabold">Signal-Moi Vert</h3><p className="mt-3 text-sm leading-6 text-emerald-950">Protégeons notre cadre de vie.</p><span className="mt-5 inline-flex font-bold text-emerald-800">Explorer l’espace Vert <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
               </Link>
               <Link href="/campagnes" className="home-pillar-card group overflow-hidden rounded-3xl border border-emerald-100 bg-white p-3 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg">
                 <div className="relative h-40 overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-950 via-teal-700 to-cyan-500">
                   {slideshowImages[2] ? <Image src={getImageUrl(slideshowImages[2], { preferApi: true })} alt="Initiatives locales de la communauté" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-700 group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-5xl text-white">🚀</span>}
                   <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/65 px-3 py-1 text-xs font-bold text-white">03 · Mobilisation</span>
                 </div>
-                <div className="p-3"><h3 className="text-xl font-extrabold">Initiatives locales</h3><p className="mt-3 text-sm leading-6 text-slate-700">Campagnes de sensibilisation, actions collectives et collaboration entre citoyens et partenaires.</p><span className="mt-5 inline-flex font-bold text-cyan-800">Voir les initiatives <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
+                <div className="p-3"><h3 className="text-xl font-extrabold">Initiatives locales</h3><p className="mt-3 text-sm leading-6 text-slate-700">Retrouvez les actions et initiatives près de chez vous.</p><span className="mt-5 inline-flex font-bold text-cyan-800">Voir les initiatives <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
               </Link>
               <Link href="/sante" className="home-pillar-card group overflow-hidden rounded-3xl border border-teal-100 bg-white p-3 text-slate-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-teal-300 hover:shadow-lg">
                 <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-teal-950 via-teal-700 to-cyan-600">
                   <span aria-hidden="true" className="text-6xl">🩺</span>
                   <span className="absolute bottom-3 left-3 rounded-full bg-slate-950/65 px-3 py-1 text-xs font-bold text-white">04 · Santé communautaire</span>
                 </div>
-                <div className="p-3"><h3 className="text-xl font-extrabold">Signal-Moi Santé</h3><p className="mt-3 text-sm leading-6 text-slate-700">Accès aux structures sanitaires, campagnes de prévention et remontée des difficultés collectives, dans le respect de la vie privée.</p><span className="mt-5 inline-flex font-bold text-teal-800">Découvrir Santé <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
+                <div className="p-3"><h3 className="text-xl font-extrabold">Signal-Moi Santé</h3><p className="mt-3 text-sm leading-6 text-slate-700">Trouvez les services de santé et les actions de prévention.</p><span className="mt-5 inline-flex font-bold text-teal-800">Découvrir Santé <span className="ml-2 transition group-hover:translate-x-1">→</span></span></div>
               </Link>
             </div>
           </div>
@@ -569,7 +569,7 @@ export default function Home() {
               <div className="min-w-0">
                 <p className="home-eyebrow text-emerald-700">Une démarche collective</p>
                 <h2 className="home-title mt-3">De l’alerte à l’action, dans un même parcours.</h2>
-                <p className="home-copy mt-4">Chaque signalement rassemble les informations utiles: description, localisation, pièces jointes et suivi. Les équipes peuvent alors prioriser sans perdre de temps.</p>
+                <p className="home-copy mt-4">Vous signalez. Les équipes concernées prennent le relais.</p>
               </div>
               <div className="card-stagger grid min-w-0 gap-4 md:grid-cols-3">
                 {features.map((feature, index) => (
@@ -602,7 +602,7 @@ export default function Home() {
               <div className="home-panel min-w-0 border-emerald-200 bg-emerald-50 p-6 sm:p-8">
                 <p className="home-eyebrow text-emerald-700">Priorités locales</p>
                 <h2 className="home-title mt-3 text-2xl">Des données utiles pour Sédhiou</h2>
-                <p className="home-copy mt-4 text-slate-700">Les tableaux de bord aident à repérer les zones récurrentes, les urgences de sécurité et les besoins d’intervention. Les statistiques d’âge ignorent les profils sans date de naissance afin de garder des analyses propres.</p>
+                <p className="home-copy mt-4 text-slate-700">Les informations recueillies aident les équipes à mieux comprendre les besoins et à agir là où c’est nécessaire.</p>
                 <div className="mt-6 grid gap-3 sm:grid-cols-2">
                   {['Sécurité publique', 'Voirie et éclairage', 'Incidents urgents', 'Actions communautaires'].map((item) => (
                     <div key={item} className="border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800">{item}</div>

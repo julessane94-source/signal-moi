@@ -43,7 +43,7 @@ export default function PlaidoyersPage() {
             <p className="mb-4 text-sm font-bold uppercase tracking-[0.26em] text-emerald-200">Mobilisation citoyenne</p>
             <h1 className="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight md:text-5xl">Plaidoyers en action</h1>
             <p className="mx-auto mb-8 mt-5 max-w-3xl text-base leading-7 text-slate-200 md:text-lg">
-              Explorez les plaidoyers publics qui récoltent des signatures et mobilisent la communauté pour faire bouger les choses.
+              Des causes locales à soutenir. Une signature peut faire avancer les choses.
             </p>
             <div className="flex flex-col justify-center gap-3 sm:flex-row">
               <Link href="/contact" className="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/20">
@@ -55,9 +55,9 @@ export default function PlaidoyersPage() {
             </div>
             <div className="card-stagger mx-auto mt-9 grid max-w-3xl gap-3 text-left sm:grid-cols-3">
               {[
-                ['Signer', 'Soutenez une cause locale'],
-                ['Mobiliser', 'Faites circuler les idées'],
-                ['Agir', 'Suivez les avancées']
+                ['Signer', 'Signez pour une cause'],
+                ['Mobiliser', 'Parlez-en autour de vous'],
+                ['Agir', 'Voyez les avancées']
               ].map(([title, text], index) => (
                 <div key={title} style={{ '--card-index': index }} className="interactive-card rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-md">
                   <p className="font-bold text-white">{title}</p>
@@ -86,7 +86,7 @@ export default function PlaidoyersPage() {
           ) : (
             <div className="card-stagger grid md:grid-cols-2 gap-6">
               {plaidoyers.length === 0 ? (
-                <div className="md:col-span-2 overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm"><div className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 px-6 py-10 text-center text-white sm:px-12"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-4xl">🌱</div><p className="mt-5 text-xs font-extrabold uppercase tracking-[.22em] text-emerald-200">Votre voix compte</p><h3 className="mt-3 text-2xl font-extrabold">Aucun plaidoyer publié pour le moment</h3><p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-emerald-50">Les causes portées par les citoyens et les acteurs locaux seront présentées ici dès leur publication. Vous avez une préoccupation collective à défendre ? Faites-nous-en part.</p><div className="mt-6 flex flex-wrap justify-center gap-3"><Link href="/contact" className="inline-flex items-center justify-center rounded-xl bg-emerald-300 px-5 py-3 text-sm font-extrabold text-emerald-950 transition hover:bg-emerald-200">Proposer une cause</Link><Link href="/campagnes" className="inline-flex items-center justify-center rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20">Découvrir les campagnes</Link></div></div></div>
+                <div className="md:col-span-2 overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm"><div className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 px-6 py-10 text-center text-white sm:px-12"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-4xl">🌱</div><p className="mt-5 text-xs font-extrabold uppercase tracking-[.22em] text-emerald-200">Votre voix compte</p><h3 className="mt-3 text-2xl font-extrabold">Aucun plaidoyer publié pour le moment</h3><p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-emerald-50">Aucun plaidoyer pour le moment. Vous avez une cause à proposer ? Contactez-nous.</p><div className="mt-6 flex flex-wrap justify-center gap-3"><Link href="/contact" className="inline-flex items-center justify-center rounded-xl bg-emerald-300 px-5 py-3 text-sm font-extrabold text-emerald-950 transition hover:bg-emerald-200">Proposer une cause</Link><Link href="/campagnes" className="inline-flex items-center justify-center rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20">Découvrir les campagnes</Link></div></div></div>
               ) : (
                 plaidoyers.map((p, index) => (
                   <article key={p.id} style={{ '--card-index': index }} className="interactive-card overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
