@@ -47,6 +47,7 @@ const environmentalObservatoryRoutes = require('./routes/environmental.observato
 const environmentalOperationsRoutes = require('./routes/environmental.operations.routes');
 const healthRoutes = require('./routes/health.routes');
 const womenRoutes = require('./routes/women.routes');
+const womenDirectoryRoutes = require('./routes/women.directory.routes');
 const { runClimateNotifications } = require('./services/environmental-climate.service');
 
 const app = express();
@@ -167,6 +168,7 @@ app.use('/api/environmental', environmentalObservatoryRoutes); // Cartographie, 
 app.use('/api/environmental', environmentalOperationsRoutes); // Missions synchronisées et alertes climatiques
 app.use('/api/health', healthRoutes); // Santé communautaire, annuaire, campagnes et observatoire
 app.use('/api/women', womenRoutes); // Participation des femmes : consultations, contributions et suivi
+app.use('/api/women', womenDirectoryRoutes); // Répertoire, représentantes et canal confidentiel
 
 // Debug routes (dev only)
 if (process.env.NODE_ENV === 'development') {
