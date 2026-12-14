@@ -47,7 +47,7 @@ jobs:
       - run: npm run build
 
   postgres-migration:
-    name: PostgreSQL migrations 021–031 smoke test
+    name: PostgreSQL migrations 021–034 smoke test
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -100,3 +100,19 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "DO \$\$ BEGIN IF to_regclass('signal_moi.women_consultations') IS NULL OR to_regclass('signal_moi.women_contributions') IS NULL OR to_regclass('signal_moi.women_followups') IS NULL THEN RAISE EXCEPTION 'Women participation migration 031 incompletely applied'; END IF; END \$\$;"
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "DO \$\$ BEGIN IF (SELECT COUNT(*) FROM pg_indexes WHERE schemaname='signal_moi' AND indexname IN ('idx_women_consultations_status','idx_women_consultations_commune','idx_women_contributions_consultation','idx_women_followups_consultation')) <> 4 THEN RAISE EXCEPTION 'Women participation indexes missing'; END IF; IF (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema='signal_moi' AND table_name IN ('women_consultations','women_contributions','women_followups') AND constraint_type IN ('FOREIGN KEY','CHECK')) < 8 THEN RAISE EXCEPTION 'Women participation constraints missing'; END IF; END \$\$;"
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT table_name FROM information_schema.tables WHERE table_schema='signal_moi' AND table_name LIKE 'women_%' ORDER BY table_name;"
+
+      - name: Apply women directory and election migrations 032–034 twice
+        env:
+          PGPASSWORD: postgres
+        run: |
+          for migration in 032_women_instances_representatives_violence.sql 033_create_women_election_watch.sql 034_women_election_report_audit.sql; do
+            psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f "database/migrations/$migration"
+            psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -f "database/migrations/$migration"
+          done
+      - name: Verify women directory, election reports and audit schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "DO \$\$ BEGIN IF to_regclass('signal_moi.women_instances') IS NULL OR to_regclass('signal_moi.women_representatives') IS NULL OR to_regclass('signal_moi.women_violence_reports') IS NULL OR to_regclass('signal_moi.women_election_reports') IS NULL OR to_regclass('signal_moi.women_election_report_audit') IS NULL THEN RAISE EXCEPTION 'Women migrations 032–034 incompletely applied'; END IF; END \$\$;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "DO \$\$ BEGIN IF (SELECT COUNT(*) FROM pg_indexes WHERE schemaname='signal_moi' AND indexname IN ('idx_women_instances_public','idx_women_representatives_public','idx_women_violence_reports_status','idx_women_election_reports_status','idx_women_election_reports_commune','idx_women_election_audit_report')) <> 6 THEN RAISE EXCEPTION 'Women migrations 032–034 indexes missing'; END IF; END \$\$;"
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d signal_moi_test -c "SELECT table_name FROM information_schema.tables WHERE table_schema='signal_moi' AND table_name IN ('women_instances','women_representatives','women_violence_reports','women_election_reports','women_election_report_audit') ORDER BY table_name;"
