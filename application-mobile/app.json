@@ -2,22 +2,18 @@
   "expo": {
     "name": "Signal-Moi",
     "slug": "signal-moi-citoyen",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "signalmoi",
-    "splash": {
-      "backgroundColor": "#F4F8F5"
-    },
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "sn.signalmoi.citoyen"
-    },
+    "splash": { "backgroundColor": "#FAF7FB" },
+    "ios": { "supportsTablet": true, "bundleIdentifier": "sn.signalmoi.citoyen" },
     "android": {
       "package": "sn.signalmoi.citoyen",
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#dc2626"
+        "backgroundColor": "#3E1948"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
@@ -30,41 +26,27 @@
       ]
     },
     "plugins": [
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Signal-Moi utilise la caméra pour transmettre un direct.",
-          "microphonePermission": "Signal-Moi utilise le micro pendant le direct.",
-          "recordAudioAndroid": true
-        }
-      ],
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Signal-Moi utilise vos photos pour documenter vos signalements.",
-          "cameraPermission": "Signal-Moi utilise la caméra pour documenter une situation.",
-          "microphonePermission": false
-        }
-      ],
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Votre position est utilisée uniquement si vous choisissez de localiser un signalement."
-        }
-      ],
+      ["expo-camera", {
+        "cameraPermission": "Signal-Moi utilise la caméra pour transmettre un direct.",
+        "microphonePermission": "Signal-Moi utilise le micro pendant le direct.",
+        "recordAudioAndroid": true
+      }],
+      ["expo-image-picker", {
+        "photosPermission": "Signal-Moi utilise vos photos pour documenter vos signalements.",
+        "cameraPermission": "Signal-Moi utilise la caméra pour documenter une situation.",
+        "microphonePermission": false
+      }],
+      ["expo-location", {
+        "locationWhenInUsePermission": "Votre position est utilisée uniquement si vous choisissez de localiser un signalement."
+      }],
       "expo-secure-store",
-      [
-        "expo-notifications",
-        {
-          "icon": "./assets/icon.png",
-          "color": "#087B55",
-          "defaultChannel": "signal-moi-alerts"
-        }
-      ]
+      ["expo-notifications", {
+        "icon": "./assets/icon.png",
+        "color": "#54265F",
+        "defaultChannel": "signal-moi-alerts"
+      }]
     ],
-    "extra": {
-      "apiUrl": "https://signal-moi-backend.onrender.com/api"
-    },
+    "extra": { "apiUrl": "https://signal-moi-backend.onrender.com/api" },
     "icon": "./assets/icon.png"
   }
 }

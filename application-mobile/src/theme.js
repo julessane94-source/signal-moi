@@ -1,20 +1,20 @@
 export const C = {
-  green: '#087B55',
-  greenDark: '#075B42',
-  greenSoft: '#E8F5EE',
-  lime: '#C7E8A1',
-  ink: '#14231C',
-  muted: '#718078',
-  line: '#E6ECE8',
-  paper: '#F4F8F5',
+  green: '#54265F',
+  greenDark: '#3E1948',
+  greenSoft: '#F1EAF3',
+  lime: '#D9C2E0',
+  ink: '#241A28',
+  muted: '#786C7B',
+  line: '#E9E1EB',
+  paper: '#FAF7FB',
   white: '#FFFFFF',
-  orange: '#E58B36',
-  red: '#D84D4D',
-  blue: '#3C79B8'
+  orange: '#D98235',
+  red: '#C74755',
+  blue: '#4776A8'
 };
 export const shadow = {
-  shadowColor: '#173B2C',
-  shadowOpacity: 0.07,
+  shadowColor: '#32183A',
+  shadowOpacity: 0.08,
   shadowRadius: 16,
   shadowOffset: { width: 0, height: 6 },
   elevation: 2
