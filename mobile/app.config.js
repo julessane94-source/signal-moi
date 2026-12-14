@@ -34,11 +34,7 @@ export default {
         'CAMERA',
         'RECORD_AUDIO',
         'POST_NOTIFICATIONS'
-      ],
-      adaptiveIcon: {
-        foregroundImage: './assets/adaptive-icon.png',
-        backgroundColor: '#35163D'
-      }
+      ]
     },
     plugins: [
       [
