@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 100" role="img" aria-labelledby="title">
+  <title id="title">PayPal</title>
+  <path fill="#003087" d="M32 14h48c27 0 39 15 34 38-5 23-20 34-45 34H51l-5 14H20L32 14zm25 22-8 34h20c13 0 21-6 24-18 2-11-3-16-16-16H57z"/>
+  <path fill="#009cde" d="M48 8h47c25 0 38 14 33 36-4 20-18 31-42 31H67l-5 15H35L48 8zm25 22-8 32h19c12 0 20-6 22-17 2-10-3-15-15-15H73z"/>
+  <text x="132" y="66" fill="#003087" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="700">PayPal</text>
+</svg>
