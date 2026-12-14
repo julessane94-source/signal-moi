@@ -1321,7 +1321,7 @@ export default function AdminDashboard() {
                             <strong className="text-slate-900">{item.title || 'Élément cartographique'}</strong>
                             <Badge variant={item.removed ? 'warning' : 'success'}>{item.removed ? 'Retiré des cartes' : 'Visible sur les cartes'}</Badge>
                           </div>
-                          <p className="mt-1 text-sm text-slate-600">{({ citizen: 'Signalement citoyen / violence', vert: 'Signal-Moi Vert', health_structure: 'Structure de santé', health_report: 'Signalement Santé' })[item.item_type]} · {item.category || 'Non classé'}</p>
+                          <p className="mt-1 text-sm text-slate-600">{({ citizen: 'Signalement citoyen', vert: 'Signal-Moi Vert', health_structure: 'Structure de santé', health_report: 'Signalement Santé' })[item.item_type]} · {item.category || 'Non classé'}</p>
                           <p className="text-sm text-slate-500">{item.location || 'Localisation non renseignée'}</p>
                           {item.removed && item.reason && <p className="mt-1 text-xs text-amber-800">Motif : {item.reason}</p>}
                         </div>
