@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 100" role="img" aria-labelledby="title">
   <title id="title">Wave</title>
-  <rect width="120" height="120" rx="28" fill="#1DA1F2"/>
-  <path fill="#fff" d="M25 38h16l11 37 12-30h12l12 30 11-37h16L98 84H85L70 52 56 84H43z"/>
+  <rect x="2" y="2" width="82" height="82" rx="22" fill="#1dc8ff"/>
+  <ellipse cx="43" cy="43" rx="19" ry="27" fill="#111827"/>
+  <ellipse cx="43" cy="49" rx="12" ry="17" fill="#fff"/>
+  <ellipse cx="37" cy="32" rx="3" ry="4" fill="#fff"/><ellipse cx="49" cy="32" rx="3" ry="4" fill="#fff"/>
+  <path d="M39 39l4 4 4-4" fill="#ff8a00"/><path d="M34 67l-7 7h14zM52 67l7 7H48z" fill="#ff8a00"/>
+  <text x="96" y="60" fill="#101828" font-family="Arial, Helvetica, sans-serif" font-size="42" font-weight="700">wave</text>
 </svg>
