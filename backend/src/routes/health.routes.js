@@ -14,7 +14,7 @@ const role=req=>String(req.user?.role||'').trim().toLowerCase();
 const global=req=>GLOBAL.has(role(req));
 const manager=req=>MANAGERS.has(role(req));
 const admin=req=>['admin','administrateur'].includes(role(req));
-const scope=req=>global(req)?null:clean(req.user?.quartier,120);
+const scope=req=>global(req)?null:clean(req.user?.commune,120)||clean(req.user?.quartier,120);
 const norm=v=>clean(v,120).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const inScope=(req,c)=>global(req)||(!!scope(req)&&norm(scope(req))===norm(c));
 const coords=b=>{const lat=b.latitude==null||b.latitude===''?null:Number(b.latitude),lon=b.longitude==null||b.longitude===''?null:Number(b.longitude);return (lat===null)!==(lon===null)||(lat!==null&&(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lon)||lon < -180||lon>180))?{error:'Coordonnées GPS invalides.'}:{lat,lon};};
