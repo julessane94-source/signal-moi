@@ -67,7 +67,7 @@ export default function Campagnes() {
             <div className="max-w-4xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200/25 bg-emerald-200/10 px-4 py-2 text-xs font-extrabold uppercase tracking-[.2em] text-emerald-100">Signal-Moi · Actions collectives</span>
               <h1 className="mt-6 text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-6xl">Les idées prennent vie <span className="text-emerald-300">sur le terrain.</span></h1>
-              <p className="mt-6 max-w-2xl text-base leading-8 text-emerald-50 sm:text-lg">Retrouvez les initiatives proposées par les acteurs de la communauté. Découvrez leurs objectifs, les lieux et les dates, puis inscrivez-vous pour prendre part à l’action.</p>
+              <p className="mt-6 max-w-2xl text-base leading-8 text-emerald-50 sm:text-lg">Des actions près de chez vous. Choisissez celle qui vous donne envie de participer.</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a href="#liste-campagnes" className="rounded-xl bg-emerald-300 px-6 py-3 font-extrabold text-emerald-950 shadow-lg shadow-emerald-950/30 transition hover:-translate-y-1 hover:bg-emerald-200">Découvrir les campagnes ↓</a>
                 <Link href="/contact" className="rounded-xl border border-white/25 bg-white/10 px-6 py-3 font-bold text-white transition hover:bg-white/20">Proposer une initiative</Link>
@@ -75,9 +75,9 @@ export default function Campagnes() {
             </div>
             <div className="mt-12 grid max-w-3xl gap-3 sm:grid-cols-3">
               {[
-                ['01', 'Découvrir', 'Parcourir les actions ouvertes à la communauté.'],
-                ['02', 'Participer', 'Choisir une initiative et consulter ses informations.'],
-                ['03', 'S’engager', 'S’inscrire et contribuer à sa réalisation.']
+                ['01', 'Découvrir', 'Voir les actions'],
+                ['02', 'Participer', 'Choisir une action'],
+                ['03', 'S’engager', 'Rejoindre l’équipe']
               ].map(([number, title, description]) => (
                 <article key={number} className="rounded-2xl border border-white/15 bg-white/[.08] p-5 backdrop-blur-md">
                   <span className="text-sm font-black text-emerald-300">{number}</span>
@@ -95,7 +95,7 @@ export default function Campagnes() {
               <div>
                 <p className="text-xs font-extrabold uppercase tracking-[.2em] text-emerald-300">Le calendrier citoyen</p>
                 <h2 className="mt-2 text-3xl font-black text-white sm:text-4xl">Campagnes et initiatives</h2>
-                <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">Les informations ci-dessous proviennent des campagnes publiées sur Signal-Moi.</p>
+                <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">Les rendez-vous de la communauté.</p>
               </div>
               {!loading && <span className="rounded-full border border-emerald-200/20 bg-emerald-300/10 px-4 py-2 text-sm font-bold text-emerald-100">{filtered.length} résultat{filtered.length > 1 ? 's' : ''}</span>}
             </div>
