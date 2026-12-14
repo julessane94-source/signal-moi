@@ -762,6 +762,7 @@ export default function AdminDashboard() {
               { id: 'campagnes', label: 'Campagnes', icon: BarChart },
               { id: 'blog', label: 'Blog', icon: DocumentText },
               { id: 'config', label: 'Configuration', icon: Cog },
+              { id: 'sante', label: 'Structures de santé', icon: BuildingOffice2 },
               { id: 'settings', label: 'Paramètres', icon: Cog }
             ].map((tab) => {
               const TabIcon = tab.icon
@@ -769,7 +770,7 @@ export default function AdminDashboard() {
               <motion.button
                 key={tab.id}
                 whileHover={{ y: -2 }}
-                onClick={() => tab.id === 'blog' ? window.location.assign('/admin/blog') : setActiveTab(tab.id)}
+                onClick={() => tab.id === 'blog' ? window.location.assign('/admin/blog') : tab.id === 'sante' ? window.location.assign('/sante/espace') : setActiveTab(tab.id)}
                 className={`flex-none shrink-0 whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-3 font-semibold transition-all ${
                   activeTab === tab.id
                     ? 'bg-slate-950 text-white shadow-lg'
