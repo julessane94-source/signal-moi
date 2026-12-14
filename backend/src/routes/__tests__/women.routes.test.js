@@ -147,4 +147,19 @@ describe('API Voix des femmes — sécurité et règles métier', () => {
     });
     expect(result.status).toBe(400);
   });
+  test('un citoyen ne peut pas consulter la file de modération', async () => {
+    const result = await request('/moderation/queue', { bearer: token('citoyen') });
+    expect(result.status).toBe(403);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  test('la file de modération ne retourne que les contributions publiques hors protection', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ id: 'public-1' }] });
+    const result = await request('/moderation/queue', { bearer: token('admin') });
+    expect(result.status).toBe(200);
+    expect(result.data).toHaveLength(1);
+    expect(db.query.mock.calls[0][0]).toContain('p.is_public=true');
+    expect(db.query.mock.calls[0][0]).toContain("c.theme <> 'Sécurité et protection'");
+  });
+
 });

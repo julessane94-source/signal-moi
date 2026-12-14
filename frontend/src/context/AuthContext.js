@@ -19,6 +19,16 @@ const normalizeRole = (role) => {
   if (['environnementaliste', 'environmentalist'].includes(value)) return 'environnementaliste'
   if (['coordinateur vert', 'coordinateur environnement'].includes(value)) return 'coordinateur_vert'
   if (['relais vert', 'agent relais vert', 'relais environnemental'].includes(value)) return 'relais_vert'
+  if (['relais sante', 'relais santé'].includes(value)) return 'relais_sante'
+  if (['agent sante', 'agent santé'].includes(value)) return 'agent_sante'
+  if (['responsable sante', 'responsable santé'].includes(value)) return 'responsable_sante'
+  if (['sante', 'santé'].includes(value)) return 'sante'
+  if (['participante'].includes(value)) return 'participante'
+  if (['representante', 'représentante'].includes(value)) return 'representante'
+  if (['facilitatrice'].includes(value)) return 'facilitatrice'
+  if (['moderatrice', 'modératrice'].includes(value)) return 'moderatrice'
+  if (['point focal voix femmes', 'point focal voix des femmes'].includes(value)) return 'point_focal_voix_femmes'
+  if (['responsable national voix femmes', 'responsable national voix des femmes'].includes(value)) return 'responsable_national_voix_femmes'
   if (['citoyen', 'citizen', 'user'].includes(value)) return 'citoyen'
   return value
 }
@@ -103,9 +113,15 @@ export const AuthProvider = ({ children }) => {
       responsable_sante: '/sante/espace',
       agent_sante: '/sante/espace',
       relais_sante: '/sante/espace',
+      participante: '/voix-des-femmes/espace',
+      representante: '/voix-des-femmes/espace',
+      facilitatrice: '/voix-des-femmes/espace',
+      moderatrice: '/voix-des-femmes/espace',
+      point_focal_voix_femmes: '/voix-des-femmes/espace',
+      responsable_national_voix_femmes: '/voix-des-femmes/espace',
       citoyen: '/citizen/dashboard',
     }
-    const currentDashboard = ['/admin/dashboard', '/police/dashboard', '/collaborator/dashboard', '/vert/espace', '/sante/espace', '/citizen/dashboard'].includes(router.pathname)
+    const currentDashboard = ['/admin/dashboard', '/police/dashboard', '/collaborator/dashboard', '/vert/espace', '/sante/espace', '/voix-des-femmes/espace', '/citizen/dashboard'].includes(router.pathname)
     const expectedDashboard = dashboardRoutes[normalizeRole(user.role)]
     if (currentDashboard && expectedDashboard && router.pathname !== expectedDashboard) {
       router.replace(expectedDashboard)
@@ -122,7 +138,7 @@ export const AuthProvider = ({ children }) => {
       setUser(normalizeUser(userData))
       toast.success(`Bienvenue ${userData.prenom} !`)
       const role = normalizeRole(userData.role)
-      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', environnement: '/vert/espace', environnementaliste: '/vert/espace', coordinateur_vert: '/vert/espace', relais_vert: '/vert/espace', sante: '/sante/espace', responsable_sante: '/sante/espace', agent_sante: '/sante/espace', relais_sante: '/sante/espace', citoyen: '/citizen/dashboard' }
+      const routes = { admin: '/admin/dashboard', commissariat: '/police/dashboard', police: '/police/dashboard', collaborateur: '/collaborator/dashboard', environnement: '/vert/espace', environnementaliste: '/vert/espace', coordinateur_vert: '/vert/espace', relais_vert: '/vert/espace', sante: '/sante/espace', responsable_sante: '/sante/espace', agent_sante: '/sante/espace', relais_sante: '/sante/espace', participante: '/voix-des-femmes/espace', representante: '/voix-des-femmes/espace', facilitatrice: '/voix-des-femmes/espace', moderatrice: '/voix-des-femmes/espace', point_focal_voix_femmes: '/voix-des-femmes/espace', responsable_national_voix_femmes: '/voix-des-femmes/espace', citoyen: '/citizen/dashboard' }
       // eslint-disable-next-line react-hooks/exhaustive-deps
       setTimeout(() => router.push(routes[role] || '/'), 100)
       return true
