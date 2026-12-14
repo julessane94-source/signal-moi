@@ -3041,3 +3041,70 @@ nav[class*="fixed"][class*="top-0"] [class*="lg:hidden"] a[href="/download"] * {
     padding: .7rem 1rem !important;
   }
 }
+
+
+/* Signal-Moi — lisibilité des espaces Voix des femmes (correctif mobile). */
+.women-elections-page > div > header,
+.women-network-page > div > header,
+.women-voice-page header {
+  background-color: #321b3c !important;
+  color: #ffffff !important;
+}
+.women-elections-page > div > header :is(h1,p,span,strong),
+.women-network-page > div > header :is(h1,p,span,strong),
+.women-voice-page header :is(h1,h2,h3,p,span,strong) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  background-image: none !important;
+  text-shadow: none !important;
+}
+.women-elections-page > div > header h1,
+.women-network-page > div > header h1,
+.women-voice-page header h1 {
+  font-weight: 850 !important;
+  line-height: 1.15 !important;
+  overflow-wrap: anywhere;
+}
+.women-elections-page :is(button,a)[class*="bg-"],
+.women-network-page :is(button,a)[class*="bg-"],
+.women-voice-page :is(button,a)[class*="bg-"] {
+  opacity: 1 !important;
+}
+.women-elections-page button[class*="bg-[#45264f"],
+.women-network-page button[class*="bg-[#45264f"],
+.women-voice-page button[class*="bg-[#45264f"] {
+  background: #45264f !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.women-network-page > div > div[ class*="flex"] button {
+  line-height: 1.35 !important;
+  white-space: normal !important;
+}
+.women-elections-page :is(input,select,textarea),
+.women-network-page :is(input,select,textarea),
+.women-voice-page :is(input,select,textarea) {
+  color: #292333 !important;
+  background-color: #ffffff !important;
+  -webkit-text-fill-color: #292333 !important;
+}
+@media (max-width: 640px) {
+  .women-elections-page > div > header,
+  .women-network-page > div > header,
+  .women-voice-page header {
+    padding: 1.5rem !important;
+    border-radius: 1.5rem !important;
+  }
+  .women-elections-page > div > header h1,
+  .women-network-page > div > header h1,
+  .women-voice-page header h1 {
+    font-size: clamp(1.8rem, 8vw, 2.35rem) !important;
+    line-height: 1.18 !important;
+  }
+  .women-network-page > div > div button {
+    max-width: 100%;
+    white-space: normal !important;
+    text-align: center;
+  }
+}
