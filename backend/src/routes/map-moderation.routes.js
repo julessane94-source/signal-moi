@@ -6,6 +6,28 @@ const TABLES={citizen:'signal_moi.signalements',vert:'signal_moi.environmental_r
 const admin=req=>['admin','administrateur'].includes(String(req.user?.role||'').trim().toLowerCase());
 const reasonOf=req=>typeof req.body?.reason==='string'?req.body.reason.trim().slice(0,2000):'';
 router.use(protect,(req,res,next)=>admin(req)?next():res.status(403).json({success:false,error:'Action réservée à l’administrateur.'}));
+
+router.get('/items',async(req,res)=>{
+ try{
+  const queries=[
+   `SELECT 'citizen' AS item_type,s.id,s.titre AS title,s.type AS category,s.localisation AS location,s.latitude,s.longitude,r.id IS NOT NULL AS removed,r.reason,r.removed_at
+    FROM signal_moi.signalements s LEFT JOIN signal_moi.map_item_removals r ON r.item_type='citizen' AND r.item_id=s.id AND r.restored_at IS NULL
+    WHERE (s.latitude IS NOT NULL AND s.longitude IS NOT NULL) OR r.id IS NOT NULL`,
+   `SELECT 'vert' AS item_type,s.id,s.title,s.category,s.commune || COALESCE(' · '||s.locality,'') AS location,s.latitude,s.longitude,r.id IS NOT NULL AS removed,r.reason,r.removed_at
+    FROM signal_moi.environmental_reports s LEFT JOIN signal_moi.map_item_removals r ON r.item_type='vert' AND r.item_id=s.id AND r.restored_at IS NULL
+    WHERE (s.latitude IS NOT NULL AND s.longitude IS NOT NULL) OR r.id IS NOT NULL`,
+   `SELECT 'health_structure' AS item_type,s.id,s.name AS title,s.facility_type AS category,s.commune || COALESCE(' · '||s.locality,'') AS location,s.latitude,s.longitude,r.id IS NOT NULL AS removed,r.reason,r.removed_at
+    FROM signal_moi.health_facilities s LEFT JOIN signal_moi.map_item_removals r ON r.item_type='health_structure' AND r.item_id=s.id AND r.restored_at IS NULL
+    WHERE (s.latitude IS NOT NULL AND s.longitude IS NOT NULL) OR r.id IS NOT NULL`,
+   `SELECT 'health_report' AS item_type,s.id,s.title,s.category,s.commune || COALESCE(' · '||s.locality,'') AS location,s.latitude,s.longitude,r.id IS NOT NULL AS removed,r.reason,r.removed_at
+    FROM signal_moi.health_reports s LEFT JOIN signal_moi.map_item_removals r ON r.item_type='health_report' AND r.item_id=s.id AND r.restored_at IS NULL
+    WHERE (s.latitude IS NOT NULL AND s.longitude IS NOT NULL) OR r.id IS NOT NULL`
+  ];
+  const rows=await Promise.all(queries.map(sql=>db.query(sql)));
+  return res.json({success:true,items:rows.flatMap(result=>result.rows)});
+ }catch(e){console.error('[MAP ITEMS]',e.message);return res.status(500).json({success:false,error:'Éléments cartographiques indisponibles.'});}
+});
+
 router.post('/:type/:id/remove',async(req,res)=>{
  const table=TABLES[req.params.type],reason=reasonOf(req);
  if(!table)return res.status(400).json({success:false,error:'Type cartographique invalide.'});
