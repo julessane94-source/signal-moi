@@ -24,7 +24,7 @@ const paymentMethods = [
   {
     id: 'wave',
     name: 'Wave',
-    description: 'Transfert mobile rapide vers le numero officiel Wave.',
+    description: 'Un paiement simple avec Wave.',
     detail: SUPPORT_PHONE,
     actionLabel: 'Payer avec Wave',
     logo: '/payments/wave.svg',
@@ -36,7 +36,7 @@ const paymentMethods = [
   {
     id: 'orange',
     name: 'Orange Money',
-    description: 'Paiement mobile Orange Money avec montant pre-rempli autant que possible.',
+    description: 'Payez avec Orange Money.',
     detail: SUPPORT_PHONE,
     actionLabel: 'Payer avec Orange Money',
     logo: '/payments/orange-money.svg',
@@ -48,7 +48,7 @@ const paymentMethods = [
   {
     id: 'paypal',
     name: 'PayPal',
-    description: 'Paiement international securise par carte ou compte PayPal.',
+    description: 'Pour soutenir Signal-Moi depuis l’étranger.',
     detail: PAYPAL_URL,
     actionLabel: 'Ouvrir PayPal',
     icon: CreditCard,
@@ -58,7 +58,7 @@ const paymentMethods = [
   {
     id: 'bank',
     name: 'Virement bancaire',
-    description: 'Demandez les coordonnees bancaires et une facture.',
+    description: 'Besoin d’un virement ? Écrivez-nous.',
     detail: SUPPORT_EMAIL,
     actionLabel: 'Envoyer un email',
     icon: Banknotes,
@@ -130,14 +130,14 @@ export default function Donate() {
             </div>
             <h1 className="mt-4 text-4xl font-bold tracking-tight text-slate-950 md:text-5xl">Soutenir Signal-Moi</h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600 md:text-lg">
-              Votre contribution finance l'hebergement, la maintenance, la securisation des preuves et l'amelioration des alertes citoyennes.
+              Chaque soutien nous aide à faire vivre Signal-Moi. Merci !
             </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-slate-950 p-6 text-white shadow-sm">
             <p className="text-sm font-medium text-emerald-300">Don selectionne</p>
             <p className="mt-2 text-4xl font-bold">{activeAmount.toLocaleString('fr-FR')} FCFA</p>
-            <p className="mt-2 text-sm text-slate-300">Reference conseillee : Signal-Moi + votre nom ou telephone.</p>
+            <p className="mt-2 text-sm text-slate-300">Référence : Signal-Moi + votre nom.</p>
             <div className="mt-5 grid grid-cols-3 gap-3 text-center text-sm">
               <div className="rounded-xl bg-white/10 p-3"><strong>Serveurs</strong><span className="mt-1 block text-slate-300">24/7</span></div>
               <div className="rounded-xl bg-white/10 p-3"><strong>Preuves</strong><span className="mt-1 block text-slate-300">videos</span></div>
