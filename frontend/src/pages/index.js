@@ -131,17 +131,6 @@ export default function Home() {
   }, [])
 
   useEffect(() => {
-    try {
-      if (!window.localStorage.getItem('signal_moi_first_visit_setup_done')) {
-        const timer = window.setTimeout(() => setShowFirstVisitSetup(true), 650)
-        return () => window.clearTimeout(timer)
-      }
-    } catch (error) {
-      setShowFirstVisitSetup(true)
-    }
-  }, [])
-
-  useEffect(() => {
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
     const isIOS = /iPhone|iPad|iPod/.test(window.navigator.userAgent) ||
       (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1)
@@ -663,7 +652,7 @@ export default function Home() {
         <section className=" px-4 pb-6 pt-2 sm:px-6 sm:pb-10">
           <div className="home-container rounded-3xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-12 text-center text-white shadow-xl sm:px-10 sm:py-14">
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Rejoignez notre communauté</h2>
-            <p className="mx-auto mb-8 mt-4 max-w-2xl text-base leading-7 text-emerald-50 sm:text-lg">Des milliers de citoyens engagés améliorent déjà leur quartier ensemble.</p>
+            <p className="mx-auto mb-8 mt-4 max-w-2xl text-base leading-7 text-emerald-50 sm:text-lg">Chaque habitant peut contribuer à améliorer son quartier, en signalant un problème ou en participant aux actions locales.</p>
 
             <div className="flex flex-col gap-4 md:flex-row md:justify-center">
               <Link href={user ? ( ["admin", "administrateur"].includes(String(user.role || "").toLowerCase()) ? "/admin/dashboard" : ["commissariat", "commissaire", "police", "policier", "gendarmerie", "force_ordre"].includes(String(user.role || "").toLowerCase()) ? "/police/dashboard" : ["collaborateur", "collaborator"].includes(String(user.role || "").toLowerCase()) ? "/collaborator/dashboard" : "/citizen/dashboard") : "/register"} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-white px-6 py-3 font-semibold text-teal-700 transition hover:bg-emerald-50 md:w-auto">
