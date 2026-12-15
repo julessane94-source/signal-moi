@@ -1002,11 +1002,26 @@ export default function NewSignalement() {
         } catch {
           error = { error: rawError }
         }
-        toast.error(error.error || `Envoi refusé par le serveur (code ${response.status}).`)
+        const friendlyErrors = {
+          400: 'Certaines informations sont incomplètes ou incorrectes. Vérifiez le type, la description et le lieu du signalement.',
+          401: 'Votre session a expiré. Reconnectez-vous pour envoyer votre signalement.',
+          403: 'Votre compte ne permet pas cette action. Reconnectez-vous ou contactez l’équipe Signal-Moi.',
+          413: 'Les fichiers ajoutés sont trop volumineux. Réduisez leur taille ou envoyez le signalement sans pièce jointe.',
+          429: 'Trop de tentatives ont été effectuées. Patientez un instant avant de réessayer.',
+          500: 'Le serveur rencontre un problème. Votre signalement n’a pas été confirmé ; réessayez un peu plus tard.',
+          503: 'Le service est momentanément indisponible. Réessayez dans quelques instants.'
+        }
+        const serverMessage = typeof error.error === 'string' && error.error.trim()
+          ? error.error.trim()
+          : ''
+        const safeServerMessage = serverMessage && serverMessage.length <= 220 && !/stack|exception|sql|database|postgres|undefined|null/i.test(serverMessage)
+          ? serverMessage
+          : ''
+        toast.error(safeServerMessage || friendlyErrors[response.status] || `L’envoi n’a pas abouti (erreur ${response.status}). Vos informations restent dans le formulaire : vous pouvez réessayer.`)
       }
     } catch (error) {
       console.error('[NewSignalement] Error:', error)
-      toast.error('Erreur réseau : impossible de créer le signalement')
+      toast.error('Connexion interrompue. Votre signalement n’a pas été confirmé ; vérifiez votre réseau puis réessayez.')
     } finally {
       setLoading(false)
     }
