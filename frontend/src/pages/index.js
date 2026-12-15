@@ -147,6 +147,20 @@ export default function Home() {
     return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
   }, [])
 
+  // Proposer les autorisations une seule fois par navigateur, sans bloquer la navigation.
+  // La version v2 réactive la demande même pour les visiteurs ayant terminé l'ancien parcours.
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('signal_moi_permissions_setup_v2_done') !== 'true') {
+        setSetupStep(1)
+        setShowFirstVisitSetup(true)
+      }
+    } catch (error) {
+      setSetupStep(1)
+      setShowFirstVisitSetup(true)
+    }
+  }, [])
+
   // Slideshow state for hero right column
   const [slideIndex, setSlideIndex] = useState(0)
   useEffect(() => {
@@ -204,7 +218,7 @@ export default function Home() {
   }
 
   const finishFirstVisitSetup = () => {
-    try { window.localStorage.setItem('signal_moi_first_visit_setup_done', 'true') } catch (error) { /* stockage facultatif */ }
+    try { window.localStorage.setItem('signal_moi_permissions_setup_v2_done', 'true') } catch (error) { /* stockage facultatif */ }
     setShowFirstVisitSetup(false)
   }
 
@@ -668,8 +682,8 @@ export default function Home() {
             <button type="button" onClick={finishFirstVisitSetup} className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xl text-slate-600 hover:bg-slate-200" aria-label="Fermer">×</button>
             <p className="text-xs font-extrabold uppercase tracking-[.18em] text-emerald-700">Bienvenue sur Signal-Moi</p>
             <h2 id="first-visit-title" className="mt-2 pr-8 text-2xl font-extrabold tracking-tight text-slate-950">Préparons votre expérience</h2>
-            <div className="mt-5 flex items-center gap-2" aria-label={`Étape ${setupStep + 1} sur 3`}>
-              {[0,1,2].map((step) => <span key={step} className={`h-1.5 flex-1 rounded-full ${step <= setupStep ? 'bg-emerald-600' : 'bg-slate-200'}`} />)}
+            <div className="mt-5 flex items-center gap-2" aria-label={`Étape ${setupStep} sur 2`}>
+              {[1,2].map((step) => <span key={step} className={`h-1.5 flex-1 rounded-full ${step <= setupStep ? 'bg-emerald-600' : 'bg-slate-200'}`} />)}
             </div>
             {setupStep === 0 && (
               <div className="mt-6">
