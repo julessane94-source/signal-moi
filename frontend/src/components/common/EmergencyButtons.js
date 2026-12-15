@@ -17,10 +17,9 @@ export default function EmergencyButtons() {
     return () => { mounted = false }
   }, [])
 
-  if (!config) return null
-  const police = config.emergencyPolice || config.emergency_police || null
-  const fire = config.emergencyFire || config.emergency_fire || null
-  if (!police && !fire) return null
+  // Numéros officiels nationaux par défaut; la configuration administrateur peut les remplacer.
+  const police = config?.emergencyPolice || config?.emergency_police || '17'
+  const fire = config?.emergencyFire || config?.emergency_fire || '18'
 
   return (
     <div className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-3 z-50 flex flex-col items-end gap-2 sm:bottom-6 sm:right-4 sm:gap-3">

@@ -353,6 +353,20 @@ export default function Navbar() {
                 })}
               </div>
             )}
+            <section className="mt-2 rounded-2xl border border-rose-200 bg-rose-50 p-4" aria-label="Numéros d'urgence au Sénégal">
+              <div className="mb-3 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-rose-900">
+                <span aria-hidden="true">🚨</span> Urgences au Sénégal · 24h/24
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <a href="tel:17" className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 py-3 text-center text-sm font-extrabold text-white shadow-sm transition hover:bg-blue-800">
+                  <span aria-hidden="true">🚓</span><span>Police<br/><strong className="text-lg">17</strong></span>
+                </a>
+                <a href="tel:18" className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-red-700 px-3 py-3 text-center text-sm font-extrabold text-white shadow-sm transition hover:bg-red-800">
+                  <span aria-hidden="true">🚒</span><span>Sapeurs-pompiers<br/><strong className="text-lg">18</strong></span>
+                </a>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-rose-800">En cas de danger immédiat, appelez directement le service compétent. Signal-Moi ne remplace pas les secours officiels.</p>
+            </section>
             <div className="space-y-2 py-4">
               <Link href="/vert" onClick={() => setMobileMenuOpen(false)}>
                 <motion.a className="flex items-center justify-center gap-2 w-full rounded-full border border-emerald-200 bg-emerald-50 px-4 py-3 font-semibold text-emerald-900 transition hover:bg-emerald-100">
