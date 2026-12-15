@@ -812,7 +812,8 @@ router.get('/policiers', authMiddleware, async (req, res) => {
                                                      END FROM signal_moi.users me WHERE me.id = $1), $1::uuid)
                       OR (s.assigned_to IS NULL AND EXISTS (
                         SELECT 1 FROM signal_moi.users active_user
-                        WHERE active_user.id = $1 AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat', 'police', 'policier', 'gendarmerie', 'force ordre'])
+                        WHERE active_user.id = $1
+                          AND LOWER(REPLACE(REPLACE(active_user.role, '_', ' '), '-', ' ')) = ANY(ARRAY['commissariat', 'compte commissariat'])
                       ))
                     )`;
 
