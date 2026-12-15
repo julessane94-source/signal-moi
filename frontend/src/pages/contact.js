@@ -19,7 +19,6 @@ export default function Contact() {
     contactEmail: 'julessane94@gmail.com',
     contactPhone: '+221778851691',
     address: 'Sédhiou, Sénégal',
-    country: 'SN',
     contactPage: { 
       title: 'Contactez-nous', 
       content: 'Pour toute question ou suggestion, n\'hésitez pas à nous contacter. Notre équipe est disponible pour vous aider.',
@@ -39,56 +38,9 @@ export default function Contact() {
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    detectLocation()
     fetchConfig()
   }, [])
 
-  const detectLocation = () => {
-    // Détecte le pays/fuseau horaire automatiquement
-    try {
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
-      
-      // Mapper les fuseaux horaires aux pays
-      const timezoneToCountry = {
-        'Africa/Dakar': 'SN',
-        'Africa/Abidjan': 'CI',
-        'Africa/Lagos': 'NG',
-        'Africa/Douala': 'CM',
-        'Africa/Kinshasa': 'CD',
-        'Africa/Bangui': 'CF',
-        'Africa/Accra': 'GH'
-      }
-
-      const detectedCountry = timezoneToCountry[timezone] || 'SN'
-      
-      // Configurer les infos selon le pays détecté
-      const countryConfigs = {
-        SN: {
-          contactEmail: 'julessane94@gmail.com',
-          contactPhone: '+221778851691',
-          address: 'Sédhiou, Sénégal',
-          country: 'SN'
-        },
-        CM: {
-          contactEmail: 'julessane94@gmail.com',
-          contactPhone: '+221778851691',
-          address: 'Sédhiou, Sénégal',
-          country: 'CM'
-        },
-        CI: {
-          contactEmail: 'julessane94@gmail.com',
-          contactPhone: '+221778851691',
-          address: 'Abidjan, Côte d\'Ivoire',
-          country: 'CI'
-        }
-      }
-
-      const config = countryConfigs[detectedCountry] || countryConfigs.SN
-      setSiteConfig(prev => ({ ...prev, ...config }))
-    } catch (err) {
-      console.error('Erreur detectLocation:', err)
-    }
-  }
 
   const fetchConfig = async () => {
     try {
@@ -546,7 +498,7 @@ export default function Contact() {
                 width="100%"
                 height="450"
                 frameBorder="0"
-                src={siteConfig.country === 'CM' ? 'https://www.openstreetmap.org/export/embed.html?bbox=11.4385%2C3.8333%2C11.5485%2C3.9133&layer=mapnik&marker=3.8733%2C11.4933' : 'https://www.openstreetmap.org/export/embed.html?bbox=-17.5246%2C14.6414%2C-17.3946%2C14.7614&layer=mapnik&marker=14.7014%2C-17.4596'}
+                src={false ? 'https://www.openstreetmap.org/export/embed.html?bbox=11.4385%2C3.8333%2C11.5485%2C3.9133&layer=mapnik&marker=3.8733%2C11.4933' : 'https://www.openstreetmap.org/export/embed.html?bbox=-17.5246%2C14.6414%2C-17.3946%2C14.7614&layer=mapnik&marker=14.7014%2C-17.4596'}
                 allowFullScreen=""
                 loading="lazy"
               ></iframe>
