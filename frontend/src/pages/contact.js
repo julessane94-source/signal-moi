@@ -498,7 +498,7 @@ export default function Contact() {
                 width="100%"
                 height="450"
                 frameBorder="0"
-                src={false ? 'https://www.openstreetmap.org/export/embed.html?bbox=11.4385%2C3.8333%2C11.5485%2C3.9133&layer=mapnik&marker=3.8733%2C11.4933' : 'https://www.openstreetmap.org/export/embed.html?bbox=-17.5246%2C14.6414%2C-17.3946%2C14.7614&layer=mapnik&marker=14.7014%2C-17.4596'}
+                src='https://www.openstreetmap.org/export/embed.html?bbox=-15.62%2C12.65%2C-15.48%2C12.78&layer=mapnik&marker=12.708%2C-15.556'
                 allowFullScreen=""
                 loading="lazy"
               ></iframe>
