@@ -35,6 +35,8 @@ export default function SignalMoiVertWorkspace() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [gpsLoading, setGpsLoading] = useState(false)
+  const [gpsAccuracy, setGpsAccuracy] = useState(null)
   const [form, setForm] = useState({
     commune: hasCommune ? assignedCommune : '',
     locality: '',
@@ -82,8 +84,47 @@ export default function SignalMoiVertWorkspace() {
 
   useEffect(() => { load() }, [load])
 
+  const captureGps = () => {
+    if (!navigator.geolocation) {
+      setError('La géolocalisation n’est pas disponible sur cet appareil.')
+      return
+    }
+    setGpsLoading(true)
+    setError('')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setForm((current) => ({
+          ...current,
+          latitude: String(coords.latitude),
+          longitude: String(coords.longitude),
+        }))
+        setGpsAccuracy(Math.round(coords.accuracy))
+        setNotice('Position GPS récupérée. Vérifiez qu’elle correspond bien au lieu observé avant de transmettre.')
+        setGpsLoading(false)
+      },
+      (geoError) => {
+        setError(geoError.code === 1
+          ? 'Autorisez la localisation dans les réglages du téléphone, puis réessayez.'
+          : 'Position GPS non récupérée. Vérifiez le signal GPS et réessayez, ou saisissez les coordonnées manuellement.')
+        setGpsLoading(false)
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    )
+  }
+
   const submitObservation = async (event) => {
     event.preventDefault()
+    const hasLatitude = form.latitude !== ''
+    const hasLongitude = form.longitude !== ''
+    if (hasLatitude !== hasLongitude) {
+      setError('Renseignez les deux coordonnées GPS, ou laissez les deux champs vides.')
+      return
+    }
+    if (hasLatitude && (!Number.isFinite(Number(form.latitude)) || Number(form.latitude) < -90 || Number(form.latitude) > 90 ||
+      !Number.isFinite(Number(form.longitude)) || Number(form.longitude) < -180 || Number(form.longitude) > 180)) {
+      setError('Les coordonnées GPS ne sont pas valides. Vérifiez la latitude et la longitude.')
+      return
+    }
     setSaving(true)
     setError('')
     setNotice('')
@@ -166,8 +207,17 @@ export default function SignalMoiVertWorkspace() {
             <label className="text-sm font-semibold text-slate-700">Unité<input className={inputClass + ' mt-1'} maxLength={40} value={form.unit} onChange={(e) => setForm((v) => ({ ...v, unit: e.target.value }))} placeholder="sites, kg, mètres…" /></label>
             <label className="text-sm font-semibold text-slate-700">Niveau de gravité<select className={inputClass + ' mt-1'} value={form.severity} onChange={(e) => setForm((v) => ({ ...v, severity: e.target.value }))}>{SEVERITIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label className="text-sm font-semibold text-slate-700">Date du constat<input className={inputClass + ' mt-1'} type="date" value={form.observedAt} onChange={(e) => setForm((v) => ({ ...v, observedAt: e.target.value }))} /></label>
-            <label className="text-sm font-semibold text-slate-700">Latitude GPS<input className={inputClass + ' mt-1'} type="number" step="any" value={form.latitude} onChange={(e) => setForm((v) => ({ ...v, latitude: e.target.value }))} placeholder="Facultatif" /></label>
-            <label className="text-sm font-semibold text-slate-700">Longitude GPS<input className={inputClass + ' mt-1'} type="number" step="any" value={form.longitude} onChange={(e) => setForm((v) => ({ ...v, longitude: e.target.value }))} placeholder="Facultatif" /></label>
+            <div className="sm:col-span-2 rounded-2xl border border-sky-200 bg-sky-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-sm font-bold text-sky-950">Localiser le constat (facultatif)</p><p className="mt-1 text-xs leading-5 text-sky-900">Sur place, récupérez votre position GPS. Vérifiez toujours qu’elle correspond au lieu observé.</p></div>
+                <button type="button" onClick={captureGps} disabled={gpsLoading} className="rounded-xl bg-sky-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-900 disabled:opacity-50">{gpsLoading ? 'Localisation…' : 'Utiliser ma position GPS'}</button>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="text-sm font-semibold text-slate-700">Latitude<input aria-label="Latitude GPS du constat" className={inputClass + ' mt-1'} type="number" min="-90" max="90" step="any" value={form.latitude} onChange={(e) => { setGpsAccuracy(null); setForm((v) => ({ ...v, latitude: e.target.value })) }} placeholder="Facultatif" /></label>
+                <label className="text-sm font-semibold text-slate-700">Longitude<input aria-label="Longitude GPS du constat" className={inputClass + ' mt-1'} type="number" min="-180" max="180" step="any" value={form.longitude} onChange={(e) => { setGpsAccuracy(null); setForm((v) => ({ ...v, longitude: e.target.value })) }} placeholder="Facultatif" /></label>
+              </div>
+              {gpsAccuracy !== null && <p className="mt-2 text-xs font-semibold text-sky-900">Précision annoncée par l’appareil : environ {gpsAccuracy} m. Cette valeur peut varier selon le téléphone et le lieu.</p>}
+            </div>
             <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Notes et détails<textarea className={inputClass + ' mt-1 min-h-24'} maxLength={3000} value={form.notes} onChange={(e) => setForm((v) => ({ ...v, notes: e.target.value }))} placeholder="Décrire le constat, les risques et les éléments utiles…" /></label>
             <div className="sm:col-span-2"><button type="submit" disabled={saving || (!isNational && !hasCommune)} className="rounded-xl bg-emerald-800 px-6 py-3 font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">{saving ? 'Enregistrement…' : 'Transmettre le relevé'}</button></div>
           </form>
