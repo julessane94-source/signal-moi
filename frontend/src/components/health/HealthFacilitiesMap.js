@@ -10,7 +10,7 @@ const facilityIcon = (facility) => {
   const cross = '<span style="position:absolute;left:50%;top:50%;width:24px;height:8px;border-radius:2px;background:#fff;transform:translate(-50%,-50%)"></span><span style="position:absolute;left:50%;top:50%;width:8px;height:24px;border-radius:2px;background:#fff;transform:translate(-50%,-50%)"></span>'
   return L.divIcon({
     className: 'signal-health-map-marker',
-    html: `<span role="img" aria-label="${isPharmacy ? 'Pharmacie' : 'Structure de santé'}" style="position:relative;display:block;width:34px;height:34px;border:2px solid #fff;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:${color};box-shadow:0 2px 8px rgba(20,20,30,.35)">${cross}</span>`,
+    html: `<span role="img" aria-label="${isPharmacy ? 'Pharmacie' : 'Structure de santé'}" style="position:relative;display:block;width:34px;height:34px;border:2px solid #fff;border-radius:50%;background:${color};box-shadow:0 2px 8px rgba(20,20,30,.35)">${cross}</span>`,
     iconSize: [34, 42],
     iconAnchor: [17, 40],
     popupAnchor: [0, -36]
