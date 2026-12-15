@@ -4,11 +4,11 @@ import { motion } from 'framer-motion'
 import { API_BASE } from '../config/api'
 
 export default function About() {
-  const [stats, setStats] = useState([
-    { value: 'Chargement...', label: 'Signalements traites' },
-    { value: 'Chargement...', label: 'Citoyens engages' },
-    { value: 'Chargement...', label: 'Campagnes organisees' },
-    { value: '24/7', label: 'Support disponible' },
+  const [stats] = useState([
+    { value: 'Écoute', label: 'Prendre en compte la parole des habitants' },
+    { value: 'Respect', label: 'Protéger le choix et la dignité de chacun' },
+    { value: 'Transparence', label: 'Expliquer le suivi des signalements' },
+    { value: 'Proximité', label: 'Agir au plus près des réalités locales' },
   ])
 
   const [collaborators, setCollaborators] = useState([])
@@ -31,7 +31,6 @@ export default function About() {
   ]
 
   useEffect(() => {
-    fetchStats()
     fetchConfig()
     fetchPartners()
   }, [])
@@ -78,42 +77,6 @@ export default function About() {
     }
   }
 
-  const fetchStats = async () => {
-    try {
-      const token = localStorage.getItem('token')
-      const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {}
-      const signalementsEndpoint = token ? `${API_BASE}/api/admin/signalements` : `${API_BASE}/api/signalements/public?limit=80`
-
-      const [sigRes, campRes, usersRes] = await Promise.all([
-        fetch(signalementsEndpoint, { headers: authHeaders }),
-        fetch(`${API_BASE}/api/campagnes?limit=50`, { headers: authHeaders }),
-        token ? fetch(`${API_BASE}/api/admin/users`, { headers: authHeaders }) : Promise.resolve({ ok: false })
-      ])
-
-      const sigData = sigRes.ok ? await sigRes.json() : []
-      const campData = campRes.ok ? await campRes.json() : []
-      const usersData = usersRes.ok ? await usersRes.json() : []
-
-      const treatedCount = Array.isArray(sigData)
-        ? sigData.filter((s) => s.statut === 'traite').length
-        : 0
-
-      setStats([
-        { value: `${treatedCount || 0}+`, label: 'Signalements traites' },
-        { value: usersRes.ok ? `${usersData.length || 0}+` : '—', label: 'Citoyens engages' },
-        { value: `${campData.length || 0}+`, label: 'Campagnes organisees' },
-        { value: '24/7', label: 'Support disponible' },
-      ])
-    } catch (err) {
-      console.error('Erreur fetchStats:', err)
-      setStats([
-        { value: '500+', label: 'Signalements traites' },
-        { value: '1000+', label: 'Citoyens engages' },
-        { value: '50+', label: 'Campagnes organisees' },
-        { value: '24/7', label: 'Support disponible' },
-      ])
-    }
-  }
 
   return (
     <>
@@ -152,7 +115,7 @@ export default function About() {
           </div>
         </section>
 
-        {/* Statistiques */}
+        {/* Nos engagements */}
         <section className="py-16 bg-white">
           <div className="max-w-6xl mx-auto px-4">
             <div className="card-stagger grid grid-cols-2 md:grid-cols-4 gap-8">
