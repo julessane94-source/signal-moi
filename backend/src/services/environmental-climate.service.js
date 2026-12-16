@@ -200,7 +200,9 @@ async function forecast(commune) {
     retrievedAt: new Date().toISOString(),
     notice: 'Prévisions indicatives automatisées. Elles ne remplacent pas les bulletins et alertes officielles de l’ANACIM.'
   };
-  weatherCache.set(key, { value, until: Date.now() + 20 * 60 * 1000 });
+  // Les tâches tournent toutes les 3 h : conserver la prévision au moins 6 h
+  // évite de solliciter inutilement Open-Meteo à chaque cycle et amortit les quotas.
+  weatherCache.set(key, { value, until: Date.now() + 6 * 60 * 60 * 1000 });
   return value;
 }
 
